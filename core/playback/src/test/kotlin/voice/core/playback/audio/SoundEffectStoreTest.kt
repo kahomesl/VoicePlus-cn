@@ -27,7 +27,7 @@ class SoundEffectStoreTest {
     store.save(first, global)
     store.setIndependent(first, true, 4f)
     assertEquals(global, store.playing.value)
-    val custom = global.withBand(3, 11).copy(boost = 18f)
+    val custom = global.copy(preset = SoundPreset.Custom).withBand(3, 11).copy(boost = 18f)
     store.save(first, custom)
     store.select(second, 0f)
     assertEquals(global, store.playing.value)

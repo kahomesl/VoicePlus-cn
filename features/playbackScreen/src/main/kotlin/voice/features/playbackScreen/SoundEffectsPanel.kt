@@ -71,7 +71,7 @@ internal fun SoundEffectsPanel(book: BookId, fallback: Float, store: SoundEffect
         val boost = stringResource(StringsR.string.volume_boost)
         Text("$boost  +${profile.boost} dB", style = MaterialTheme.typography.titleSmall)
         Slider(
-          value = profile.boost, valueRange = 0f..18f, steps = 35, enabled = profile.enabled,
+          value = profile.boost, valueRange = 0f..18f, steps = 35,
           onValueChange = { value -> edit { it.copy(boost = (value * 2).roundToInt() / 2f) } },
           modifier = Modifier.semantics { contentDescription = boost },
         )
@@ -81,7 +81,7 @@ internal fun SoundEffectsPanel(book: BookId, fallback: Float, store: SoundEffect
           Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(label, Modifier.width(52.dp), style = MaterialTheme.typography.labelMedium)
             Slider(
-              value = gain.toFloat(), valueRange = -12f..12f, steps = 23, enabled = profile.enabled,
+              value = gain.toFloat(), valueRange = -12f..12f, steps = 23, enabled = profile.canEditBands,
               onValueChange = { value -> edit { it.withBand(index, value.roundToInt()) } },
               modifier = Modifier.weight(1f).semantics { contentDescription = label },
             )

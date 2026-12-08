@@ -25,6 +25,19 @@ class SoundDspTest {
     return ShortArray(samples.size) { output.short }
   }
 
+  @Test fun presetsKeepTheirCurvesAndSavedCustomBands() {
+    val custom = SoundProfile(enabled = true, preset = SoundPreset.Custom).withBand(5, 9)
+    for (preset in SoundPreset.entries.filter { it != SoundPreset.Custom }) {
+      val fixed = custom.copy(preset = preset)
+      assertEquals(fixed, fixed.withBand(5, -12))
+      val boosted = fixed.copy(boost = 13f)
+      assertEquals(preset.bands, boosted.bands)
+      assertEquals(custom.bands, boosted.copy(preset = SoundPreset.Custom).bands)
+    }
+    val disabled = custom.copy(enabled = false)
+    assertEquals(disabled, disabled.withBand(5, -12))
+  }
+
   @Test fun dryPathsAreBitExact() {
     val source = ShortArray(65536) { it.toShort() }
     for (profile in listOf(SoundProfile(enabled = true), SoundProfile(preset = SoundPreset.Vocal, boost = 18f))) {
@@ -38,7 +51,7 @@ class SoundDspTest {
         if (i % 2 == 0) (4000 * sin(2 * PI * 1000 * (i / 2) / rate)).roundToInt().toShort() else 0
       }
       for (gain in listOf(-12, 12)) {
-        val profile = SoundProfile(enabled = true).withBand(5, gain)
+        val profile = SoundProfile(enabled = true, preset = SoundPreset.Custom).withBand(5, gain)
         val samples = render(SoundDsp(rate, 2, profile), profile, signal)
         var energy = 0.0
         var dry = 0.0
@@ -66,7 +79,7 @@ class SoundDspTest {
 
   @Test fun liveSwitchesAreContinuousAndReturnToBypass() {
     val dry = SoundProfile()
-    val extreme = SoundProfile(enabled = true, boost = 18f).withBand(0, 12)
+    val extreme = SoundProfile(enabled = true, preset = SoundPreset.Custom, boost = 18f).withBand(0, 12)
     val engine = SoundDsp(48000, 1, dry)
     val signal = ShortArray(73) { 5000 }
     var previous = 5000
@@ -82,7 +95,7 @@ class SoundDspTest {
   }
 
   @Test fun outOfRangeBandsStayDryAndBlocksPreserveState() {
-    val high = SoundProfile(enabled = true).withBand(9, 12)
+    val high = SoundProfile(enabled = true, preset = SoundPreset.Custom).withBand(9, 12)
     val input = ShortArray(4096) { ((it * 997) % 12000).toShort() }
     assertArrayEquals(input, render(SoundDsp(16000, 1, high), high, input))
     for (preset in SoundPreset.entries) {
