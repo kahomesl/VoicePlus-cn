@@ -4,7 +4,7 @@
   android:id="@+id/wholeWidget"
   android:layout_width="match_parent"
   android:layout_height="match_parent"
-  tools:ignore="ContentDescription,HardcodedText">
+  tools:ignore="ContentDescription">
 
   <ImageView
     android:id="@+id/widgetBackground"
@@ -57,7 +57,7 @@
           android:ellipsize="end"
           android:fontFamily="sans-serif-medium"
           android:maxLines="1"
-          android:text="The Count of Monte Cristo"
+          android:text="@string/widget_preview_title"
           android:textColor="@color/widget_text_primary"
           android:textSize="@dimen/widget_title_size" />
 
@@ -67,7 +67,7 @@
           android:layout_height="wrap_content"
           android:ellipsize="end"
           android:maxLines="1"
-          android:text="Chapter 05 - Marseille"
+          android:text="@string/widget_preview_chapter"
           android:textColor="@color/widget_text_secondary"
           android:textSize="@dimen/widget_summary_size" />
 

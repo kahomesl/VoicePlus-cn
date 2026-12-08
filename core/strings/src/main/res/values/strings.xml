@@ -623,4 +623,13 @@
     <string name="up_next_hint">Drag to reorder · swipe a book away to remove it</string>
     <string name="up_next_empty">Long-press a book in your library to add it to Up next.</string>
     <string name="up_next_length">%1$dh %2$02dm</string>
+    <string name="pref_app_credit">Based on Voice by Paul Woitaschek</string>
+    <string name="developer_menu_unlocked">Developer Menu unlocked</string>
+    <string name="widget_preview_title">The Count of Monte Cristo</string>
+    <string name="widget_preview_chapter">Chapter 05 - Marseille</string>
+    <string name="duration_hours_minutes">%1$dh %2$dm</string>
+    <string name="duration_minutes_seconds">%1$dm %2$ds</string>
+    <string name="duration_minutes">%dm</string>
+    <string name="duration_seconds">%ds</string>
+    <string name="chapter_number">Chapter %d</string>
 </resources>

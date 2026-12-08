@@ -1109,15 +1109,16 @@ private fun SectionTitle(
   )
 }
 
-fun formatDuration(ms: Long): String {
+@Composable
+private fun formatDuration(ms: Long): String {
   val hours = ms / 3_600_000
   val minutes = (ms % 3_600_000) / 60_000
   val seconds = (ms % 60_000) / 1_000
   return when {
-    hours > 0 -> "${hours}h ${minutes}m"
-    minutes > 0 -> "${minutes}m ${seconds}s"
-    seconds > 0 -> "${seconds}s"
-    else -> "0m"
+    hours > 0 -> stringResource(StringsR.string.duration_hours_minutes, hours, minutes)
+    minutes > 0 -> stringResource(StringsR.string.duration_minutes_seconds, minutes, seconds)
+    seconds > 0 -> stringResource(StringsR.string.duration_seconds, seconds)
+    else -> stringResource(StringsR.string.duration_minutes, 0)
   }
 }
 

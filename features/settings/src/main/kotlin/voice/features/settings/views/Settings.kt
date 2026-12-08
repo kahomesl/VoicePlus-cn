@@ -428,7 +428,7 @@ fun Settings() {
   val viewModel = retain<SettingsViewModel> { rootGraphAs<SettingsGraph>().settingsViewModel }
   val snackbarHostState = remember { SnackbarHostState() }
   val viewState = viewModel.viewState()
-  val currentDeveloperMenuUnlockedMessage = rememberUpdatedState("Developer Menu unlocked")
+  val currentDeveloperMenuUnlockedMessage = rememberUpdatedState(stringResource(StringsR.string.developer_menu_unlocked))
   LaunchedEffect(viewModel) {
     viewModel.viewEffects.collect { viewEffect ->
       when (viewEffect) {

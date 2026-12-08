@@ -38,7 +38,7 @@ internal fun AppVersion(
     headlineContent = { Text(text = stringResource(StringsR.string.pref_app_version)) },
     supportingContent = {
       Text(
-        text = "Based on Voice by Paul Woitaschek",
+        text = stringResource(StringsR.string.pref_app_credit),
         color = LocalContentColor.current.copy(alpha = 0.7F),
         style = MaterialTheme.typography.bodySmall,
       )

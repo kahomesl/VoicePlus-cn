@@ -1,6 +1,10 @@
 package voice.core.ui
 
+import android.content.res.Resources
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalResources
 import java.util.concurrent.TimeUnit
+import voice.core.strings.R as StringsR
 
 fun formatTime(
   timeMs: Long,
@@ -25,11 +29,20 @@ fun formatTime(
 }
 
 /** A length at a glance: "14h 20m", or "45m" under an hour. Never "0m" for time that is still there. */
-fun formatShortTime(timeMs: Long): String {
-  if (timeMs in 1 until 60_000) return "1m"
+@Composable
+fun formatShortTime(timeMs: Long): String = formatShortTime(timeMs, LocalResources.current)
+
+fun formatShortTime(
+  timeMs: Long,
+  resources: Resources,
+): String {
   val h = timeMs.hours()
-  val m = timeMs.minutes()
-  return if (h > 0) "${h}h ${m}m" else "${m}m"
+  val m = if (timeMs in 1 until 60_000) 1L else timeMs.minutes()
+  return if (h > 0) {
+    resources.getString(StringsR.string.duration_hours_minutes, h, m)
+  } else {
+    resources.getString(StringsR.string.duration_minutes, m)
+  }
 }
 
 private fun Long.digits(): Int {

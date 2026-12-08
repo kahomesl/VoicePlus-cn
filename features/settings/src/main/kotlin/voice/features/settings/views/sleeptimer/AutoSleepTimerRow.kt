@@ -30,7 +30,7 @@ internal fun AutoSleepTimerRow(
     Icon(
       modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp),
       imageVector = Icons.Outlined.Bedtime,
-      contentDescription = stringResource(StringsR.string.auto_sleep_timer_subtitle),
+      contentDescription = null,
     )
     Column(
       Modifier

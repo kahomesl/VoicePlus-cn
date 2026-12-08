@@ -7,11 +7,13 @@ import org.ebml.EBMLReader
 import org.ebml.Element
 import org.ebml.matroska.MatroskaDocTypes
 import voice.core.data.MarkData
+import voice.core.strings.R
 import java.util.Locale
 
 internal class MatroskaMetaDataExtractor(
   private val dataSource: SafSeekableDataSource,
   private val reader: EBMLReader,
+  private val context: Context,
 ) : AutoCloseable {
 
   @Inject
@@ -19,7 +21,7 @@ internal class MatroskaMetaDataExtractor(
     fun create(uri: Uri): MatroskaMetaDataExtractor {
       val dataSource = SafSeekableDataSource(context.contentResolver, uri)
       val reader = EBMLReader(dataSource)
-      return MatroskaMetaDataExtractor(dataSource, reader)
+      return MatroskaMetaDataExtractor(dataSource, reader, context)
     }
   }
 
@@ -66,7 +68,7 @@ internal class MatroskaMetaDataExtractor(
       chapters = chapters.mapIndexed { index, chapter ->
         MarkData(
           chapter.startTime / 1000000,
-          chapter.bestName(preferredLanguages) ?: "Chapter ${index + 1}",
+          chapter.bestName(preferredLanguages) ?: context.getString(R.string.chapter_number, index + 1),
         )
       },
     )
