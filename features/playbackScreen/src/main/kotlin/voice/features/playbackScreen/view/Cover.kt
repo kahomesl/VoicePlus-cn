@@ -62,7 +62,7 @@ internal fun Cover(
     label = "coverGlowColor",
   )
   // The jacket's corner radius matches BookshelfCover's.
-  val shape = RoundedCornerShape(if (bookJacket) 3.dp else 20.dp)
+  val shape = RoundedCornerShape(if (bookJacket) 16.dp else 20.dp)
   val glowAndDoubleTap = Modifier
     // A coloured drop shadow: the platform elevation shadow is too faint to carry a colour.
     .dropShadow(shape) {

@@ -12,6 +12,7 @@ dependencies {
   implementation(projects.core.data.api)
   implementation(projects.core.featureflag)
   implementation(projects.core.ui)
+  implementation(projects.core.documentfile)
   implementation(projects.core.sleepTimer.api)
   implementation(projects.features.sleepTimer)
   implementation(projects.features.upNext)

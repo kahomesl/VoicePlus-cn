@@ -275,10 +275,10 @@
     <string name="pref_library_view">书库视图</string>
     <string name="library_view_list">列表</string>
     <string name="library_view_grid">网格</string>
-    <string name="library_view_books">书本</string>
+    <string name="library_view_books">海报</string>
     <string name="pref_books_per_row">每行书籍数量</string>
     <string name="books_per_row_count">每行 %1$d 本</string>
-    <string name="cover_crop_book">书本（2:3）</string>
+    <string name="cover_crop_book">海报（4:5）</string>
     <string name="cover_crop_square">正方形（1:1）</string>
     <string name="pref_report_issue">报告问题</string>
     <string name="pref_help_translating">帮助翻译 VoicePlus</string>

@@ -30,8 +30,6 @@ internal fun BookshelfBook(
   overline: String? = null,
   onCoverReady: () -> Unit = {},
   compact: Boolean = false,
-  /** A series stack's shade, kept by the jacket behind while it flies out of the stack: see [stackShade]. */
-  coverShade: Float = 0f,
 ) {
   Column(
     modifier = modifier
@@ -51,13 +49,11 @@ internal fun BookshelfBook(
         sharedTransitionScope,
         onCoverReady,
         compact,
-        shade = coverShade,
       )
       if (book.finished) {
         CompletedMedal(size = if (compact) 24.dp else 32.dp, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp))
       }
-      // On the jacket's front: past the binding, which is up to 16dp wide, and short of the page edges.
-      TileTimeChip(book, compact, chipModifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 10.dp, bottom = 10.dp))
+      TileTimeChip(book, compact, chipModifier.align(Alignment.BottomStart).padding(start = 8.dp, end = 8.dp, bottom = 8.dp))
     }
     TileDetails(book, title, overline, compact, detailsModifier)
   }

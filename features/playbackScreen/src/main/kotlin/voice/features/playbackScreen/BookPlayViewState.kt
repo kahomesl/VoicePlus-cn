@@ -1,11 +1,12 @@
 package voice.features.playbackScreen
 
 import androidx.compose.runtime.Immutable
+import kotlin.time.Duration
+import voice.core.data.ChapterId
 import voice.core.data.PlaybackToolbarAction
 import voice.core.playback.misc.Decibel
 import voice.core.ui.ImmutableFile
 import voice.features.sleepTimer.SleepTimerViewState
-import kotlin.time.Duration
 
 @Immutable
 data class BookPlayViewState(
@@ -22,7 +23,7 @@ data class BookPlayViewState(
   val bookTimeLeft: Duration,
   val playing: Boolean,
   val cover: ImmutableFile?,
-  /** Draw the cover as a 2:3 book jacket, matching the library's Books layout. */
+  /** Use the library's portrait poster format. */
   val bookJacket: Boolean,
   val coverGlow: Boolean,
   /** Show the chapter's time left in place of its length. */
@@ -33,6 +34,8 @@ data class BookPlayViewState(
   val toolbarActions: Set<PlaybackToolbarAction>,
   /** Ask for a rating: the book has ended, is unrated, and has not been asked about before. */
   val ratePrompt: Boolean,
+  val audioFile: ChapterId? = null,
+  val filePositionMs: Long = 0,
 ) {
 
   sealed interface SleepTimerViewState {

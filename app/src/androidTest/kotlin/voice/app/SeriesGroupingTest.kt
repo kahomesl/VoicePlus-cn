@@ -10,7 +10,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
@@ -40,13 +39,16 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.swipe
-import androidx.compose.ui.unit.dp
 import androidx.datastore.core.DataStore
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import dev.zacsweers.metro.Inject
 import io.kotest.matchers.shouldBe
+import java.io.File
+import java.time.Instant
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -63,10 +65,6 @@ import voice.core.data.store.BooksPerRowStore
 import voice.core.data.store.GridModeStore
 import voice.core.data.store.OnboardingCompletedStore
 import voice.core.scanner.MediaScanTrigger
-import java.io.File
-import java.time.Instant
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 class SeriesGroupingTest {
   @get:Rule
@@ -238,30 +236,12 @@ class SeriesGroupingTest {
             if (mode == GridMode.BOOKS) {
               val front = compose.onNodeWithTag("${stackKey()}:cover:0", useUnmergedTree = true).getUnclippedBoundsInRoot()
               val single = compose.onNodeWithTag("library-book-cover:${ids[3].value}", useUnmergedTree = true).getUnclippedBoundsInRoot()
-              // The front jacket gives up width to the books behind it, but stands on the same shelf line.
+              val rear = compose.onNodeWithTag("${stackKey()}:cover:1", useUnmergedTree = true).getUnclippedBoundsInRoot()
               val frontWidth = (front.right - front.left).value
               val singleWidth = (single.right - single.left).value
-              check(frontWidth < singleWidth && frontWidth > singleWidth * 0.8f) { "Front jacket $frontWidth vs single $singleWidth" }
-              check(abs((front.bottom - single.bottom).value) <= 1f) { "Series and single jackets must share a shelf line" }
-              check(front.left >= stack.left - 1.dp && front.right <= stack.right + 1.dp) {
-                "The front jacket must stay inside its tile: $front vs $stack"
-              }
-              // Semantic bounds of the front cover, as placed.
-              val frontPixels = compose.onNodeWithTag("${stackKey()}:cover:0", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-              // One book behind, stepping out up and to the left, the front one's size.
-              compose.onAllNodes(hasTestTag("${stackKey()}:cover:2"), useUnmergedTree = true).assertCountEquals(0)
-              val rear = compose.onNodeWithTag("${stackKey()}:cover:1", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-              check(rear.left < frontPixels.left && rear.top < frontPixels.top) {
-                "The book behind must step out up-left: $rear vs $frontPixels"
-              }
-              check(abs(rear.width - frontPixels.width) <= 1f && abs(rear.height - frontPixels.height) <= 1f) {
-                "Both books are the same size"
-              }
-              val tileLeft = with(compose.density) { stack.left.toPx() }
-              val tileTop = with(compose.density) { stack.top.toPx() }
-              check(rear.left >= tileLeft - 1f && rear.top >= tileTop - 1f) {
-                "The book behind must stay inside the tile: $rear vs $stack"
-              }
+              check(frontWidth in (singleWidth * 0.63f)..(singleWidth * 0.68f))
+              check(rear.left >= front.right && abs((rear.bottom - front.bottom).value) <= 1f)
+              check(abs((front.bottom - single.bottom).value) <= 1f)
               // As in Grid: 6dp, the 3dp bar, 6dp, then the title, and the author 2dp under it.
               check(abs((stackTitle.top - front.bottom).value - 15f) <= 1f) { "Series cover/title gap must be 15dp" }
               val authorBounds = compose.onNode(

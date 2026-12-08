@@ -48,6 +48,12 @@ VoicePlus 是一款开源的 Android 本地有声书播放器。你可以按书�
 
 各版本的功能变更见[更新日志](CHANGELOG.md)。上游原版也可通过 [F-Droid](https://f-droid.org/packages/com.github.mistermo_vibecode.voiceplus/) 下载。
 
+## 开发版中的海报视图与同步字幕
+
+当前主分支的书库提供 4:5 海报封面和系列拼图。原来使用「书本」视图的用户升级后会自动使用「海报」，仍可在「设置 → 外观」选择列表或网格。
+
+将字幕与对应的音频放在同一个文件夹，使用相同的文件名，例如 `第一章.mp3` 和 `第一章.lrc`。在 VoicePlus 中添加这个文件夹，进入播放器即可看到当前字幕。每个音频文件的时间戳从零开始，例如 `[00:12.50]清晨，我们沿江出发。`。单独授权一个音频文件时，Android 可能不允许读取旁边的字幕，请改为授权所在文件夹。
+
 ## 从源码构建
 
 先准备 Android SDK 和 JDK 21 编译工具链。仓库的 Gradle 守护进程使用 Azul Zulu JDK 25。环境配置与测试步骤见[开发说明](docs/development.md)，依赖版本见[版本目录](gradle/libs.versions.toml)。

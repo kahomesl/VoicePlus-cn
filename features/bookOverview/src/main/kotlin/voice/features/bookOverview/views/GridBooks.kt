@@ -36,13 +36,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
@@ -59,12 +54,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import java.text.NumberFormat
+import kotlin.math.floor
 import voice.core.data.BookId
 import voice.core.ui.RatingLabel
-import voice.core.ui.shadeFilter
 import voice.core.ui.sharedBookCover
 import voice.features.bookOverview.overview.BookOverviewItemViewState
 import voice.features.bookOverview.overview.BookOverviewLayoutMode
@@ -72,8 +67,6 @@ import voice.features.bookOverview.shelves.LibraryEntryTile
 import voice.features.bookOverview.shelves.LibrarySection
 import voice.features.bookOverview.shelves.LibraryShelfDragState
 import voice.features.bookOverview.shelves.boundsInRootOrNull
-import java.text.NumberFormat
-import kotlin.math.floor
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
 
@@ -266,28 +259,9 @@ internal fun GridBookBody(
   onCoverReady: () -> Unit = {},
   sharedTransitionScope: SharedTransitionScope? = null,
   compact: Boolean = false,
-  /** A series stack's look, kept by a card while it flies out of the stack: see [stackShade]. */
-  coverShade: Float = 0f,
-  /**
-   * How strongly the cover is raised on a stack's shadow, from 0 to 1, read while drawing: a card flying
-   * out of a stack lets it go as it lands. See [stackLift].
-   */
-  coverLift: (() -> Float)? = null,
 ) {
   Column(modifier.fillMaxWidth()) {
     Box {
-      // Behind the cover, so the cover's clip doesn't cut it. The same cached blur as the stack's, faded
-      // as it draws: no new blur and no recomposition while the card flies.
-      coverLift?.let { lift ->
-        Box(
-          Modifier.matchParentSize()
-            .graphicsLayer {
-              compositingStrategy = CompositingStrategy.ModulateAlpha
-              alpha = lift()
-            }
-            .dropShadow(MaterialTheme.shapes.medium, stackLift()),
-        )
-      }
       Box(
         modifier = coverModifier
           .fillMaxWidth()
@@ -307,7 +281,6 @@ internal fun GridBookBody(
           error = painterResource(id = UiR.drawable.album_art),
           onSuccess = { onCoverReady() },
           onError = { onCoverReady() },
-          colorFilter = shadeFilter(coverShade),
           contentDescription = null,
         )
         if (book.finished) {
@@ -435,26 +408,6 @@ internal fun CoverChip(
     )
   }
 }
-
-/**
- * Material's depth cues for a series stack, both cheap. The book behind sits a tone darker, more so
- * in a dark theme, where shadows barely show; see [stackLift] for the one in front.
- */
-@Composable
-internal fun stackShade(): Float = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) 0.35f else 0.2f
-
-/**
- * The soft shadow that raises the front cover of a Grid stack off the book behind: a low Material
- * elevation, blurred once and reused while scrolling. Jackets carry a shadow of their own.
- */
-@Composable
-internal fun stackLift(): Shadow {
-  val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-  return Shadow(radius = 8.dp, color = Color.Black.copy(alpha = if (dark) 0.6f else 0.3f), offset = DpOffset(0.dp, 2.dp))
-}
-
-/** How far a stack's front cover's shadow reaches past it: its blur radius and offset. */
-internal val StackLiftReach = 10.dp
 
 internal val GridTileSpacing = 6.dp
 internal val GridBarHeight = 3.dp

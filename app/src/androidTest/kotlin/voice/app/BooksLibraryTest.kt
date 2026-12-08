@@ -24,6 +24,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import dev.zacsweers.metro.Inject
 import io.kotest.matchers.shouldBe
+import java.io.File
+import java.time.Instant
+import kotlin.math.abs
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -43,9 +46,6 @@ import voice.core.data.store.OnboardingCompletedStore
 import voice.core.scanner.MediaScanTrigger
 import voice.navigation.Destination
 import voice.navigation.Navigator
-import java.io.File
-import java.time.Instant
-import kotlin.math.abs
 
 /** Real navigation/settings with long titles. Optional local artwork is never bundled in the app. */
 @OptIn(ExperimentalTestApi::class)
@@ -145,24 +145,24 @@ class BooksLibraryTest {
         compose.onNodeWithContentDescription("Settings").performClick()
         // Appearance stays compact on the main settings page and opens its focused editor.
         compose.onNodeWithText("Appearance").assertIsDisplayed()
-        compose.onNodeWithText("System theme · Books · 2 per row").assertIsDisplayed()
+        compose.onNodeWithText("System theme · Posters · 2 per row").assertIsDisplayed()
         compose.onNode(hasText("Appearance") and hasClickAction()).performClick()
         compose.onNodeWithText("Library view").assertIsDisplayed()
-        listOf("List", "Grid", "Books").forEach { label ->
+        listOf("List", "Grid", "Posters").forEach { label ->
           compose.onNode(hasText(label) and hasClickAction()).assertIsDisplayed()
         }
-        val choiceHeights = listOf("List", "Grid", "Books").map { label ->
+        val choiceHeights = listOf("List", "Grid", "Posters").map { label ->
           compose.onNode(hasText(label) and hasClickAction()).fetchSemanticsNode().boundsInRoot.height
         }
         choiceHeights.distinct().size shouldBe 1
-        compose.onNode(hasText("Books") and hasClickAction()).assertIsSelected()
+        compose.onNode(hasText("Posters") and hasClickAction()).assertIsSelected()
         UiDevice.getInstance(instrumentation).waitForIdle()
         UiDevice.getInstance(instrumentation).takeScreenshot(File(directory, "library-settings.png"))
         compose.onNode(hasText("List") and hasClickAction()).performClick()
         compose.waitUntil { runBlocking { layout.data.first() == GridMode.LIST } }
         compose.onNode(hasText("Grid") and hasClickAction()).performClick()
         compose.waitUntil { runBlocking { layout.data.first() == GridMode.GRID } }
-        compose.onNode(hasText("Books") and hasClickAction()).performClick()
+        compose.onNode(hasText("Posters") and hasClickAction()).performClick()
         compose.waitUntil { runBlocking { layout.data.first() == GridMode.BOOKS } }
         compose.onNodeWithText("Books per row").assertIsDisplayed()
         compose.onNodeWithContentDescription("2 per row").assertIsSelected()
@@ -188,7 +188,7 @@ class BooksLibraryTest {
         firstRow[0].top shouldBe firstRow[1].top
         firstRow[1].top shouldBe firstRow[2].top
         // Every title is one line, so every tile in the row is the same height, give or take the pixel or two
-        // a 2:3 jacket gains from rounding its column's width.
+        // a 4:5 poster gains from rounding its column's width.
         firstRow.forEach { assertTrue("Tiles in a row share a height: $firstRow", abs(it.height - firstRow[0].height) <= 3f) }
         assertTrue("Compact titles should use the smaller type scale", firstRow.first().height < twoColumnTitleHeight)
         compose.waitForIdle()
@@ -202,10 +202,10 @@ class BooksLibraryTest {
         }
         val oldCover = runBlocking { books.get(ids.last())!!.cover }
         compose.runOnIdle { navigator.goTo(Destination.EditCover(ids.last(), coverSource.toUri())) }
-        compose.onNodeWithText("Book (2:3)").assertIsSelected()
+        compose.onNodeWithText("Poster (4:5)").assertIsSelected()
         compose.onNodeWithText("Square (1:1)").performClick()
         compose.onNodeWithText("Square (1:1)").assertIsSelected()
-        compose.onNodeWithText("Book (2:3)").performClick()
+        compose.onNodeWithText("Poster (4:5)").performClick()
         compose.waitForIdle()
         UiDevice.getInstance(instrumentation).takeScreenshot(File(directory, "book-crop.png"))
         compose.onNodeWithText(instrumentation.targetContext.getString(voice.core.strings.R.string.dialog_confirm)).performClick()
@@ -214,7 +214,7 @@ class BooksLibraryTest {
         val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(saved.path, size)
         assertTrue("Saved cover must decode to a valid image", size.outWidth > 0 && size.outHeight > 0)
-        assertTrue(abs(size.outWidth - size.outHeight * 2f / 3f) <= 2f)
+        assertTrue(abs(size.outWidth - size.outHeight * 4f / 5f) <= 2f)
       }
     } finally {
       // A manual emulator run can retain its demo library for interactive visual review.

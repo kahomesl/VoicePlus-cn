@@ -23,8 +23,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -64,12 +64,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -84,13 +82,13 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -102,17 +100,17 @@ import androidx.compose.ui.semantics.dialog
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import coil.compose.AsyncImage
+import java.text.NumberFormat
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import voice.core.data.BookId
-import voice.core.ui.BookshelfCover
-import voice.core.ui.shadeFilter
+import voice.core.ui.PosterAspectRatio
 import voice.features.bookOverview.overview.BookOverviewLayoutMode
 import voice.features.bookOverview.views.BooksTileVerticalPadding
 import voice.features.bookOverview.views.BookshelfBook
@@ -120,15 +118,10 @@ import voice.features.bookOverview.views.CoverChip
 import voice.features.bookOverview.views.GridBarHeight
 import voice.features.bookOverview.views.GridBookBody
 import voice.features.bookOverview.views.GridTileSpacing
-import voice.features.bookOverview.views.StackLiftReach
 import voice.features.bookOverview.views.TileSubtitleStyle
 import voice.features.bookOverview.views.TileTextGap
 import voice.features.bookOverview.views.booksColumnCount
 import voice.features.bookOverview.views.gridTitleStyle
-import voice.features.bookOverview.views.stackLift
-import voice.features.bookOverview.views.stackShade
-import java.text.NumberFormat
-import kotlin.math.roundToInt
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
 
@@ -188,13 +181,13 @@ internal fun SeriesCard(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-          SeriesCovers(entry, { cover[0] = it }, jackets = true, modifier = Modifier.size(76.dp), compact = true)
+          SeriesCovers(entry, { cover[0] = it }, portrait = true, modifier = Modifier.size(76.dp), compact = true)
           SeriesLabel(entry, Modifier.weight(1f), listMode = true)
           Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
       } else {
         // The same rows as a single book's tile, with one bar segment per book where its progress bar sits.
-        // Books jackets get room around them; Grid covers fill the tile. One padding whose values change,
+        // Portrait posters get room around them; Grid covers fill the tile. One padding whose values change,
         // rather than a padding that comes and goes, so switching views moves the content with it.
         Column(
           Modifier.padding(horizontal = if (booksMode) 4.dp else 0.dp, vertical = if (booksMode) BooksTileVerticalPadding else 0.dp),
@@ -202,8 +195,8 @@ internal fun SeriesCard(
           SeriesCovers(
             entry,
             { cover[0] = it },
-            jackets = booksMode,
-            modifier = Modifier.fillMaxWidth().aspectRatio(if (booksMode) 2f / 3f else 1f),
+            portrait = booksMode,
+            modifier = Modifier.fillMaxWidth().aspectRatio(if (booksMode) PosterAspectRatio else 1f),
             compact = compact,
             badge = true,
           )
@@ -292,105 +285,47 @@ private fun SeriesProgress(
   }
 }
 
-/** How far each book behind steps out, up and to the left, as a share of the front book's width. */
-private const val JACKET_STEP = 0.09f
+private const val SERIES_PREVIEW_COUNT = 2
 
-/**
- * Where a back book's top-left sits relative to the front book's, in absolute (not mirrored) pixels.
- * Every book in a stack has the front book's size, as jackets and as Grid covers alike.
- */
-private fun stackOffset(
-  layer: Int,
-  front: Size,
-): Offset = Offset(-layer * JACKET_STEP * front.width, -layer * JACKET_STEP * front.width)
-
-/** A stack shows the series' first book in front and the next one stepping out behind it. */
-private const val STACK_DEPTH = 2
-
-/**
- * The series' first two books, stacked, the one behind stepping up and to the left: 2:3 jackets in
- * Books and List, square covers in Grid. The book behind sits in shade and the front one is raised
- * (see [stackShade] and [stackLift]), so the two read as separate books. The stack keeps its direction
- * in right-to-left layouts, like the book art itself.
- */
+/** The first two covers share a single frame, with the lead title given twice the width. */
 @Composable
 private fun SeriesCovers(
   entry: LibraryEntry,
   onFrontPlace: (LayoutCoordinates) -> Unit,
-  jackets: Boolean,
+  portrait: Boolean,
   modifier: Modifier = Modifier,
   compact: Boolean = false,
   badge: Boolean = false,
 ) {
-  val books = entry.books.take(STACK_DEPTH)
-  val shade = stackShade()
-  // Jackets carry a shadow of their own; a Grid stack's front cover is raised on this one.
-  val lift = if (jackets || books.size < 2) null else stackLift()
-  val back = books.size - 1
-  val count = remember(entry.books.size) { NumberFormat.getIntegerInstance().format(entry.books.size) }
-  // A plain layout rather than BoxWithConstraints: one measure pass, no subcomposition.
-  Layout(
-    modifier = modifier,
-    content = {
-      books.withIndex().reversed().forEach { (index, book) ->
-        Box(
-          Modifier
+  val covers = entry.books.take(SERIES_PREVIEW_COUNT)
+  val placeholder = painterResource(UiR.drawable.album_art)
+  Box(
+    modifier.clip(if (compact) MaterialTheme.shapes.small else MaterialTheme.shapes.medium)
+      .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+  ) {
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+      covers.forEachIndexed { index, book ->
+        AsyncImage(
+          model = book.value.cover?.file,
+          contentDescription = null,
+          placeholder = placeholder,
+          error = placeholder,
+          alignment = if (portrait) Alignment.TopCenter else Alignment.Center,
+          contentScale = ContentScale.Crop,
+          modifier = Modifier
+            .weight(if (index == 0) 2f else 1f)
+            .fillMaxHeight()
             .onPlaced { if (index == 0) onFrontPlace(it) }
             .testTag("${entry.key}:cover:$index"),
-        ) {
-          if (jackets) {
-            BookshelfCover(book.value.id, book.value.cover, compact = compact, shade = if (index > 0) shade else 0f)
-          } else {
-            AsyncImage(
-              model = book.value.cover?.file,
-              placeholder = painterResource(UiR.drawable.album_art),
-              error = painterResource(UiR.drawable.album_art),
-              contentScale = ContentScale.Crop,
-              contentDescription = null,
-              colorFilter = shadeFilter(if (index > 0) shade else 0f),
-              modifier = Modifier.fillMaxSize()
-                .then(if (index == 0 && lift != null) Modifier.dropShadow(MaterialTheme.shapes.medium, lift) else Modifier)
-                .clip(MaterialTheme.shapes.medium)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-            )
-          }
-          if (index == 0 && badge) {
-            CoverChip(
-              count,
-              compact,
-              // Clear of the jacket's page edges, away from the book behind.
-              Modifier.align(
-                AbsoluteAlignment.BottomRight,
-              ).padding(bottom = if (jackets) 10.dp else 6.dp).absolutePadding(right = if (jackets) 10.dp else 6.dp)
-                .clearAndSetSemantics {},
-            )
-          }
-        }
+        )
       }
-    },
-  ) { measurables, constraints ->
-    val width = constraints.maxWidth
-    val height = constraints.maxHeight
-    // Every book in the stack has the front book's size; the back ones only move, in their layers.
-    // 2:3 jackets, or square covers so the stack fills the same square as a single book's cover.
-    val aspect = if (jackets) 1.5f else 1f
-    val bookWidth = minOf(width / (1f + back * JACKET_STEP), height / (aspect + back * JACKET_STEP))
-    val bookHeight = bookWidth * aspect
-    val spread = bookWidth * back * JACKET_STEP
-    val fixed = Constraints.fixed(bookWidth.roundToInt(), bookHeight.roundToInt())
-    val placeables = measurables.map { it.measure(fixed) }
-    // Centre the whole stack, with the front book standing on the tile's bottom edge and room on the
-    // left for the books behind. place(), not placeRelative(): the stack keeps its direction in every
-    // layout direction.
-    val x = ((width - bookWidth - spread) / 2 + spread).roundToInt()
-    val y = height - fixed.maxHeight
-    val front = Size(bookWidth, bookHeight)
-    // The books behind are placed where they show, rather than each moved in a layer of its own.
-    layout(width, height) {
-      placeables.forEachIndexed { drawOrder, placeable ->
-        val offset = stackOffset(books.size - 1 - drawOrder, front)
-        placeable.place(x + offset.x.roundToInt(), y + offset.y.roundToInt())
-      }
+    }
+    if (badge) {
+      CoverChip(
+        remember(entry.books.size) { NumberFormat.getIntegerInstance().format(entry.books.size) },
+        compact,
+        Modifier.align(Alignment.BottomEnd).padding(8.dp).clearAndSetSemantics {},
+      )
     }
   }
 }
@@ -413,6 +348,7 @@ internal fun SeriesDetails(
   var closing by remember { mutableStateOf(false) }
   var prepared by remember { mutableStateOf(false) }
   val gridState = rememberLazyGridState()
+  val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
   val readyCovers = remember { mutableStateMapOf<String, Boolean>() }
   val reveal = remember { Animatable(if (opened) 1f else 0f) }
   val prepare by rememberUpdatedState(onPrepare)
@@ -427,7 +363,7 @@ internal fun SeriesDetails(
           visible.isNotEmpty() && books(visible).all { readyCovers[it.key] == true }
         }.first { it }
       }
-      ready { visible -> visible.filter { it.index < STACK_DEPTH } }
+      ready { visible -> visible.filter { it.index < SERIES_PREVIEW_COUNT } }
       withTimeoutOrNull(150) { ready { it } }
       prepared = true
       prepare()
@@ -563,7 +499,7 @@ internal fun SeriesDetails(
                   }
                 }
                 BoxWithConstraints(Modifier.weight(1f, fill = false)) {
-                  // The series opens in the library's own style: cropped Grid tiles, or jackets for Books and List.
+                  // The series opens in the library's own style: cropped Grid tiles, or posters for Books and List.
                   val grid = layout == BookOverviewLayoutMode.Grid
                   // Respect the chosen density, but leave room for readable titles at larger text sizes.
                   val columns = booksColumnCount(maxWidth, booksPerRow, LocalDensity.current.fontScale)
@@ -598,17 +534,20 @@ internal fun SeriesDetails(
                             translationY = 0f
                             return@graphicsLayer
                           }
-                          // Both items inset their cover 4dp at the sides; jackets sit a Books tile's padding from the top, Grid covers 4dp.
+                          // Both items inset their cover 4dp at the sides; posters sit a tile's padding from the top, Grid covers 4dp.
                           val top = (if (grid) 4.dp else BooksTileVerticalPadding).toPx()
                           val coverWidth = size.width - 8.dp.toPx()
-                          val coverCenterY = top + coverWidth * (if (grid) 1f / 2f else 3f / 4f)
+                          val coverHeight = coverWidth / (if (grid) 1f else PosterAspectRatio)
+                          val coverCenterY = top + coverHeight / 2f
                           if (!bounds.isEmpty && !origin.isEmpty && coverWidth > 0f) {
                             transformOrigin = TransformOrigin(0.5f, coverCenterY / size.height)
-                            val layer = index.coerceAtMost(STACK_DEPTH - 1)
-                            val scale = 1f + (origin.width / coverWidth - 1f) * remaining
-                            scaleX = scale
-                            scaleY = scale
-                            val target = origin.center + stackOffset(layer, origin.size)
+                            val second = index > 0
+                            val sourceWidth = if (second) origin.width / 2f else origin.width
+                            val centerOffset = if (second) origin.width * 0.75f + 2.dp.toPx() else 0f
+                            val direction = if (rtl) -1 else 1
+                            val target = origin.center + Offset(centerOffset * direction, 0f)
+                            scaleX = 1f + (sourceWidth / coverWidth - 1f) * remaining
+                            scaleY = 1f + (origin.height / coverHeight - 1f) * remaining
                             translationX = (target.x - bounds.center.x) * remaining
                             translationY = (target.y - bounds.top - coverCenterY) * remaining
                           }
@@ -618,14 +557,10 @@ internal fun SeriesDetails(
                             drawContent()
                             return@drawWithContent
                           }
-                          // Preserve the visible part of edge rows when lifting them out of the scroll clip, with
-                          // room around the card for the shadow it carries out of the stack.
-                          val reach = StackLiftReach.toPx()
+                          // Keep the moving edge rows clipped to the visible grid.
                           clipRect(
-                            left = -reach,
-                            top = (gridBounds.top - bounds.top).coerceAtLeast(-reach),
-                            right = size.width + reach,
-                            bottom = (gridBounds.bottom - bounds.top).coerceIn(0f, size.height + reach),
+                            top = (gridBounds.top - bounds.top).coerceAtLeast(0f),
+                            bottom = (gridBounds.bottom - bounds.top).coerceIn(0f, size.height),
                           ) { this@drawWithContent.drawContent() }
                         }.testTag("series-book:${book.value.id.value}")
                         val overline = label.part?.let { stringResource(StringsR.string.series_volume, it) }.orEmpty()
@@ -634,11 +569,6 @@ internal fun SeriesDetails(
                           compositingStrategy = CompositingStrategy.ModulateAlpha
                           alpha = reveal.value
                         }
-                        // The two cards that start as the stack keep its look as they leave it: the one behind in
-                        // shade, a Grid front raised on its shadow. Only the shade reads the animation here, for one
-                        // card; the shadow fades while drawing.
-                        val shade = if (index == 1) stackShade() * (1f - reveal.value) else 0f
-                        val lift = if (index == 0 && grid && entry.books.size > 1) ({ 1f - reveal.value }) else null
                         val click: (BookId) -> Unit = { if (prepared && !closing) onBookClick(it) }
                         val longClick: (BookId) -> Unit = { if (prepared && !closing) onBookLongClick(it) }
                         if (grid) {
@@ -655,8 +585,6 @@ internal fun SeriesDetails(
                             overline = overline,
                             onCoverReady = { readyCovers[book.value.id.value] = true },
                             compact = compact,
-                            coverShade = shade,
-                            coverLift = lift,
                           )
                         } else {
                           BookshelfBook(
@@ -672,7 +600,6 @@ internal fun SeriesDetails(
                             overline = overline,
                             onCoverReady = { readyCovers[book.value.id.value] = true },
                             compact = compact,
-                            coverShade = shade,
                           )
                         }
                       }

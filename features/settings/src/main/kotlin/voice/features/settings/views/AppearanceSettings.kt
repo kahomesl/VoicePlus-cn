@@ -225,7 +225,7 @@ private fun LibraryViewPicture(mode: GridMode) {
         }
       }
       GridMode.BOOKS, GridMode.FOLLOW_DEVICE -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        repeat(3) { PictureBlock(10.dp, 40.dp) }
+        repeat(2) { PictureBlock(20.dp, 25.dp) }
       }
     }
   }

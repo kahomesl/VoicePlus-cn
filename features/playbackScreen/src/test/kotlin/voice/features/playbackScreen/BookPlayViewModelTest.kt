@@ -403,6 +403,8 @@ class BookPlayViewModelTest {
       state.playing shouldBe true
       state.chapterName shouldBe "Final Section"
       state.playedTime shouldBe 45.seconds
+      state.audioFile shouldBe persistedBook.chapters.first().id
+      state.filePositionMs shouldBe (4.minutes + 45.seconds).inWholeMilliseconds
     }
   }
 
@@ -434,6 +436,7 @@ class BookPlayViewModelTest {
         )
         state = awaitItem()!!
         state.playedTime shouldBe 30.seconds
+        state.filePositionMs shouldBe (2.minutes + 30.seconds).inWholeMilliseconds
         state.duration shouldBe markDuration
         state.playedTime.atSpeed(state.playbackSpeed) shouldBe played
         state.duration.atSpeed(state.playbackSpeed).inWholeSeconds shouldBe totalSeconds

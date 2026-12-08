@@ -44,16 +44,17 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 import voice.core.common.rootGraphAs
 import voice.core.data.BookId
 import voice.core.data.GridMode
 import voice.core.data.store.GridModeStore
 import voice.core.scanner.CoverSaver
+import voice.core.ui.PosterAspectRatio
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
 import voice.navigation.Navigator
-import kotlin.coroutines.cancellation.CancellationException
 import voice.core.strings.R as StringsR
 
 @ContributesTo(AppScope::class)
@@ -149,7 +150,7 @@ fun EditCoverDialog(
                   cropOverlay = this
                 }
               },
-              update = { it.aspectRatio = if (bookShaped) 2f / 3f else 1f },
+              update = { it.aspectRatio = if (bookShaped) PosterAspectRatio else 1f },
             )
           }
         }

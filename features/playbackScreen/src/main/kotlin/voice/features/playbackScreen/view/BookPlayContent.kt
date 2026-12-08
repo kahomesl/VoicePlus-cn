@@ -16,10 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.backdrops.LayerBackdrop
+import kotlin.time.Duration
 import voice.core.data.BookId
 import voice.core.ui.glassSurface
 import voice.features.playbackScreen.BookPlayViewState
-import kotlin.time.Duration
 
 @Composable
 internal fun BookPlayContent(
@@ -51,6 +51,8 @@ internal fun BookPlayContent(
         playing = viewState.playing,
         onPlayClick = onPlayClick,
         sleepTimerState = viewState.sleepTimerState,
+        audioFile = viewState.audioFile,
+        filePositionMs = viewState.filePositionMs,
         modifier = Modifier
           .fillMaxHeight()
           .weight(1F)
@@ -88,6 +90,8 @@ internal fun BookPlayContent(
         accent = accent,
         playing = viewState.playing,
         sleepTimerState = viewState.sleepTimerState,
+        audioFile = viewState.audioFile,
+        filePositionMs = viewState.filePositionMs,
         modifier = Modifier
           .fillMaxWidth()
           .weight(1F)
