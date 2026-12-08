@@ -1,6 +1,8 @@
 # VoicePlus 简体中文版
 
-**[直接下载 VoicePlus 1.31 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.31/VoicePlus-cn-1.31-release.apk)** · 适用于 Android 9 及以上 · [查看汉化版发布记录](https://github.com/kahomesl/VoicePlus-cn/releases)
+**[直接下载 VoicePlus 1.31.1 液态玻璃正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.31.1/VoicePlus-cn-1.31.1-release.apk)** · 适用于 Android 9 及以上 · [查看汉化版发布记录](https://github.com/kahomesl/VoicePlus-cn/releases)
+
+已安装本仓库 1.31 正式版的用户可直接覆盖安装，书库、书签和收听进度会保留。
 
 如果手机上已安装上游正式版，请先在「备份与恢复」中将收听数据备份到自选文件夹。汉化版与上游使用相同包名，但签名不同，需要卸载上游版后再安装汉化版，随后即可恢复备份。
 
@@ -10,12 +12,12 @@ VoicePlus 是一款开源的 Android 本地有声书播放器。你可以按书�
 
 ## 应用截图
 
-以下截图来自 VoicePlus 1.31 简体中文正式版。书籍、书签和收听记录均为演示数据，点击图片可查看原图。
+以下截图来自 VoicePlus 1.31.1 液态玻璃正式版，展示浅色和深色界面。书籍、书签和收听记录均为演示数据，点击图片可查看原图。
 
 <p align="center">
   <a href="docs/screenshots/zh-CN/library.png"><img src="docs/screenshots/zh-CN/library.png" width="32%" alt="双列书库，按个人书架和系列展示有声书"></a>
   <a href="docs/screenshots/zh-CN/series.png"><img src="docs/screenshots/zh-CN/series.png" width="32%" alt="展开「城市漫游」系列，按顺序展示三本有声书"></a>
-  <a href="docs/screenshots/zh-CN/playback.png"><img src="docs/screenshots/zh-CN/playback.png" width="32%" alt="播放界面显示封面和章节切换按钮"></a>
+  <a href="docs/screenshots/zh-CN/playback.png"><img src="docs/screenshots/zh-CN/playback.png" width="32%" alt="深色播放器显示封面、进度条和玻璃播放面板"></a>
 </p>
 <p align="center">
   <a href="docs/screenshots/zh-CN/listening-log.png"><img src="docs/screenshots/zh-CN/listening-log.png" width="32%" alt="收听记录列出播放操作及对应的章节位置"></a>
