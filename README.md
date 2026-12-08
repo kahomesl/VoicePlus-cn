@@ -1,8 +1,8 @@
 # VoicePlus 简体中文版
 
-**[直接下载 VoicePlus 1.32 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.32/VoicePlus-cn-1.32-release.apk)** · 适用于 Android 9 及以上 · [查看汉化版发布记录](https://github.com/kahomesl/VoicePlus-cn/releases)
+**[直接下载 VoicePlus 1.33.2 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.33.2/VoicePlus-cn-1.33.2-release.apk)** · 适用于 Android 9 及以上 · [查看汉化版发布记录](https://github.com/kahomesl/VoicePlus-cn/releases)
 
-已安装本仓库 1.31.1 正式版的用户可直接覆盖安装，书库、书签和收听进度会保留。
+已安装本仓库 1.33.1 测试版的用户可直接覆盖安装，书库、书签、收听进度和音效设置会保留。
 
 如果手机上已安装上游正式版，请先在「备份与恢复」中将收听数据备份到自选文件夹。汉化版与上游使用相同包名，但签名不同，需要卸载上游版后再安装汉化版，随后即可恢复备份。
 
@@ -12,12 +12,16 @@ VoicePlus 是一款开源的 Android 本地有声书播放器。你可以按书�
 
 ## 应用截图
 
-以下截图来自 VoicePlus 1.32 正式版，展示浅色和深色界面。书籍、书签和收听记录均为演示数据，点击图片可查看原图。
+以下截图来自 VoicePlus 1.33.2 正式版，展示浅色和深色界面。书籍、书签和收听记录均为演示数据，点击图片可查看原图。
 
 <p align="center">
   <a href="docs/screenshots/zh-CN/library.png"><img src="docs/screenshots/zh-CN/library.png" width="32%" alt="海报书库：「城市漫游」系列的三张封面呈扇形叠放"></a>
   <a href="docs/screenshots/zh-CN/series.png"><img src="docs/screenshots/zh-CN/series.png" width="32%" alt="展开「城市漫游」系列，按顺序展示三本有声书"></a>
   <a href="docs/screenshots/zh-CN/playback.png"><img src="docs/screenshots/zh-CN/playback.png" width="32%" alt="深色播放器随音频进度显示同名 LRC 文件中的中文字幕"></a>
+</p>
+<p align="center">
+  <a href="docs/screenshots/zh-CN/effects-presets.png"><img src="docs/screenshots/zh-CN/effects-presets.png" width="32%" alt="人声清晰预设的十段固定曲线与可调音量增强"></a>
+  <a href="docs/screenshots/zh-CN/effects-custom.png"><img src="docs/screenshots/zh-CN/effects-custom.png" width="32%" alt="当前作品的自定义均衡器，可调节十段频率并保存"></a>
 </p>
 <p align="center">
   <a href="docs/screenshots/zh-CN/listening-log.png"><img src="docs/screenshots/zh-CN/listening-log.png" width="32%" alt="收听记录列出播放操作及对应的章节位置"></a>
@@ -41,6 +45,7 @@ VoicePlus 是一款开源的 Android 本地有声书播放器。你可以按书�
 - **收听记录与统计**　回看每次听到的章节和位置，查看听完日期、累计时长和连续收听纪录。
 - **睡眠定时器**　按时长或章节数停止播放，也可设置为调节音量等操作后重新计时。
 - **书签与编辑**　添加书签，修改章节名称、书名和封面。更改保存在应用中，原始音频文件保持不变。
+- **本地音效**　在播放页打开「更多 → 音效设置」，选择五组固定预设，或在「自定义」中调节十段 EQ。音量增强单独支持 0 至 +18 dB，设置可全局应用或仅用于当前作品。
 - **播放与外观**　自定义播放工具栏、锁屏控件、媒体按键、桌面小组件、主题和配色。
 - **文件夹管理**　重命名或移动书籍文件夹后，仍可保留收听进度、书签和历史记录。
 - **备份与恢复**　支持 Android 系统备份，也可自动或手动备份到指定文件夹。
