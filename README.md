@@ -10,25 +10,25 @@ VoicePlus 是一款开源的 Android 本地有声书播放器。你可以按书�
 
 ## 应用截图
 
-以下为上游英文版截图，可点击查看大图。
+以下截图来自 VoicePlus 1.31 简体中文正式版。书籍、书签和收听记录均为演示数据，点击图片可查看原图。
 
 <p align="center">
-  <a href="docs/screenshots/phone/library.png"><img src="docs/screenshots/framed/library.png" width="32%" alt="双列书库，按个人书架和系列展示有声书"></a>
-  <a href="docs/screenshots/phone/series.png"><img src="docs/screenshots/framed/series.png" width="32%" alt="展开的福尔摩斯系列，书籍按阅读顺序排列"></a>
-  <a href="docs/screenshots/phone/playback.png"><img src="docs/screenshots/framed/playback.png" width="32%" alt="播放界面显示封面和章节切换按钮"></a>
+  <a href="docs/screenshots/zh-CN/library.png"><img src="docs/screenshots/zh-CN/library.png" width="32%" alt="双列书库，按个人书架和系列展示有声书"></a>
+  <a href="docs/screenshots/zh-CN/series.png"><img src="docs/screenshots/zh-CN/series.png" width="32%" alt="展开「城市漫游」系列，按顺序展示三本有声书"></a>
+  <a href="docs/screenshots/zh-CN/playback.png"><img src="docs/screenshots/zh-CN/playback.png" width="32%" alt="播放界面显示封面和章节切换按钮"></a>
 </p>
 <p align="center">
-  <a href="docs/screenshots/phone/listening-log.png"><img src="docs/screenshots/framed/listening-log.png" width="32%" alt="收听记录列出播放操作及对应的章节位置"></a>
-  <a href="docs/screenshots/phone/bookmarks.png"><img src="docs/screenshots/framed/bookmarks.png" width="32%" alt="带名称的书签，标有在本章和全书中的位置"></a>
-  <a href="docs/screenshots/phone/listening-statistics.png"><img src="docs/screenshots/framed/listening-statistics.png" width="32%" alt="收听统计展示活动图表和个人纪录"></a>
+  <a href="docs/screenshots/zh-CN/listening-log.png"><img src="docs/screenshots/zh-CN/listening-log.png" width="32%" alt="收听记录列出播放操作及对应的章节位置"></a>
+  <a href="docs/screenshots/zh-CN/bookmarks.png"><img src="docs/screenshots/zh-CN/bookmarks.png" width="32%" alt="带名称的书签，标有在本章和全书中的位置"></a>
+  <a href="docs/screenshots/zh-CN/listening-statistics.png"><img src="docs/screenshots/zh-CN/listening-statistics.png" width="32%" alt="收听统计展示活动图表和个人纪录"></a>
 </p>
 
 ### 外观与播放设置
 
 <p align="center">
-  <a href="docs/screenshots/phone/appearance.png"><img src="docs/screenshots/framed/appearance.png" width="32%" alt="选择书本、网格或列表视图，设置每行显示两本或三本书"></a>
-  <a href="docs/screenshots/phone/edit-book.png"><img src="docs/screenshots/framed/edit-book.png" width="32%" alt="编辑书名和封面，保留原始音频文件"></a>
-  <a href="docs/screenshots/phone/playback-settings.png"><img src="docs/screenshots/framed/playback-settings.png" width="32%" alt="设置快进快退时长、自动回退和媒体按键操作"></a>
+  <a href="docs/screenshots/zh-CN/appearance.png"><img src="docs/screenshots/zh-CN/appearance.png" width="32%" alt="选择书本、网格或列表视图，设置每行显示两本或三本书"></a>
+  <a href="docs/screenshots/zh-CN/edit-book.png"><img src="docs/screenshots/zh-CN/edit-book.png" width="32%" alt="编辑书名和封面，保留原始音频文件"></a>
+  <a href="docs/screenshots/zh-CN/playback-settings.png"><img src="docs/screenshots/zh-CN/playback-settings.png" width="32%" alt="设置快进快退时长、自动回退和媒体按键操作"></a>
 </p>
 
 ## 主要功能
