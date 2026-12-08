@@ -234,16 +234,15 @@ class SeriesGroupingTest {
               "$mode ($count columns) titles are not aligned within their cards: stack $stack title $stackTitle, book $book title $bookTitle"
             }
             if (mode == GridMode.BOOKS) {
-              val front = compose.onNodeWithTag("${stackKey()}:cover:0", useUnmergedTree = true).getUnclippedBoundsInRoot()
-              val single = compose.onNodeWithTag("library-book-cover:${ids[3].value}", useUnmergedTree = true).getUnclippedBoundsInRoot()
-              val rear = compose.onNodeWithTag("${stackKey()}:cover:1", useUnmergedTree = true).getUnclippedBoundsInRoot()
-              val frontWidth = (front.right - front.left).value
-              val singleWidth = (single.right - single.left).value
-              check(frontWidth in (singleWidth * 0.63f)..(singleWidth * 0.68f))
-              check(rear.left >= front.right && abs((rear.bottom - front.bottom).value) <= 1f)
-              check(abs((front.bottom - single.bottom).value) <= 1f)
-              // As in Grid: 6dp, the 3dp bar, 6dp, then the title, and the author 2dp under it.
-              check(abs((stackTitle.top - front.bottom).value - 15f) <= 1f) { "Series cover/title gap must be 15dp" }
+              fun layerBounds(index: Int) = compose.onNodeWithTag("${stackKey()}:cover:$index", useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot
+              val front = layerBounds(0)
+              val middle = layerBounds(1)
+              val back = layerBounds(2)
+              check(front.center.x < middle.center.x && middle.center.x < back.center.x)
+              check(front.top > middle.top && middle.top > back.top)
+              check(front.overlaps(middle) && middle.overlaps(back))
+              compose.onNodeWithTag("${stackKey()}:cover:3", useUnmergedTree = true).assertDoesNotExist()
               val authorBounds = compose.onNode(
                 hasText("Demo author") and hasAnyAncestor(hasTestTag(stackKey())),
                 useUnmergedTree = true,

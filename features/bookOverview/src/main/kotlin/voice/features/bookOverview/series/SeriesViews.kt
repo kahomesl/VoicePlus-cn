@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusGroup
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -68,6 +68,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -105,7 +106,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import coil.compose.AsyncImage
-import java.text.NumberFormat
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -137,7 +137,7 @@ internal fun SeriesCard(
   compact: Boolean = false,
 ) {
   val focusRequester = remember { FocusRequester() }
-  // The front cover's layout, measured only when the stack is tapped and the series flies open.
+  // The stack frame, measured only when the stack is tapped and the series flies open.
   val cover = remember { arrayOfNulls<LayoutCoordinates>(1) }
   var wasExpanded by remember { mutableStateOf(false) }
   LaunchedEffect(expanded) {
@@ -181,7 +181,9 @@ internal fun SeriesCard(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-          SeriesCovers(entry, { cover[0] = it }, portrait = true, modifier = Modifier.size(76.dp), compact = true)
+          Box(Modifier.size(76.dp), contentAlignment = Alignment.Center) {
+            SeriesCovers(entry, { cover[0] = it }, portrait = true, modifier = Modifier.size(61.dp, 76.dp), compact = true)
+          }
           SeriesLabel(entry, Modifier.weight(1f), listMode = true)
           Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -198,7 +200,7 @@ internal fun SeriesCard(
             portrait = booksMode,
             modifier = Modifier.fillMaxWidth().aspectRatio(if (booksMode) PosterAspectRatio else 1f),
             compact = compact,
-            badge = true,
+            badge = entry.books.any { it.value.author != null },
           )
           Spacer(Modifier.height(GridTileSpacing))
           // The label shows the author, not the finished count, so the bar says it.
@@ -229,7 +231,7 @@ private fun SeriesLabel(
       overflow = TextOverflow.Ellipsis,
     )
     if (!listMode) Spacer(Modifier.height(TileTextGap))
-    // A tile shows the count on its cover badge, which frees this line for the author.
+    // With an author on this line, the artwork carries the count instead.
     val author = entry.books.firstNotNullOfOrNull { it.value.author }.takeIf { !listMode }
     Text(
       when {
@@ -285,46 +287,68 @@ private fun SeriesProgress(
   }
 }
 
-private const val SERIES_PREVIEW_COUNT = 2
+private const val SERIES_PREVIEW_COUNT = 3
 
-/** The first two covers share a single frame, with the lead title given twice the width. */
+/** Offsets are fractions of the stack frame, measured from its centre. */
+private data class StackLayer(val scale: Float, val x: Float, val y: Float, val angle: Float)
+
+private fun stackLayer(index: Int, count: Int, rtl: Boolean): StackLayer {
+  val last = (count - 1).coerceIn(0, SERIES_PREVIEW_COUNT - 1)
+  val depth = index.coerceAtMost(last)
+  val direction = if (rtl) -1f else 1f
+  return StackLayer(
+    scale = 1f - 0.14f * last - 0.035f * depth,
+    x = direction * (0.11f * depth - 0.065f * last),
+    y = 0.07f * last - 0.118f * depth,
+    angle = direction * 5f * depth,
+  )
+}
+
 @Composable
 private fun SeriesCovers(
   entry: LibraryEntry,
-  onFrontPlace: (LayoutCoordinates) -> Unit,
+  onFramePlaced: (LayoutCoordinates) -> Unit,
   portrait: Boolean,
   modifier: Modifier = Modifier,
   compact: Boolean = false,
   badge: Boolean = false,
 ) {
   val covers = entry.books.take(SERIES_PREVIEW_COUNT)
+  val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+  val shape = if (compact) MaterialTheme.shapes.small else MaterialTheme.shapes.medium
   val placeholder = painterResource(UiR.drawable.album_art)
-  Box(
-    modifier.clip(if (compact) MaterialTheme.shapes.small else MaterialTheme.shapes.medium)
-      .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-  ) {
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-      covers.forEachIndexed { index, book ->
+  Box(modifier.onPlaced(onFramePlaced)) {
+    // Paint back to front so the lead artwork stays fully visible.
+    for (index in covers.indices.reversed()) {
+      val layer = stackLayer(index, covers.size, rtl)
+      Box(
+        Modifier.matchParentSize().graphicsLayer {
+          scaleX = layer.scale
+          scaleY = layer.scale
+          translationX = layer.x * size.width
+          translationY = layer.y * size.height
+          rotationZ = layer.angle
+        }.testTag("${entry.key}:cover:$index")
+          .shadow(if (compact) 2.dp else 4.dp, shape)
+          .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+          .border(1.dp, MaterialTheme.colorScheme.surface.copy(alpha = 0.65f), shape),
+      ) {
         AsyncImage(
-          model = book.value.cover?.file,
+          model = covers[index].value.cover?.file,
           contentDescription = null,
           placeholder = placeholder,
           error = placeholder,
           alignment = if (portrait) Alignment.TopCenter else Alignment.Center,
           contentScale = ContentScale.Crop,
-          modifier = Modifier
-            .weight(if (index == 0) 2f else 1f)
-            .fillMaxHeight()
-            .onPlaced { if (index == 0) onFrontPlace(it) }
-            .testTag("${entry.key}:cover:$index"),
+          modifier = Modifier.fillMaxSize(),
         )
       }
     }
     if (badge) {
       CoverChip(
-        remember(entry.books.size) { NumberFormat.getIntegerInstance().format(entry.books.size) },
+        pluralStringResource(StringsR.plurals.series_book_count, entry.books.size, entry.books.size),
         compact,
-        Modifier.align(Alignment.BottomEnd).padding(8.dp).clearAndSetSemantics {},
+        Modifier.align(Alignment.BottomStart).padding(6.dp).clearAndSetSemantics {},
       )
     }
   }
@@ -516,6 +540,7 @@ internal fun SeriesDetails(
                     verticalArrangement = Arrangement.spacedBy(if (grid) 12.dp else 0.dp),
                   ) {
                     itemsIndexed(entry.books, key = { _, book -> book.value.id.value }) { index, book ->
+                      val layer = stackLayer(index, entry.books.size, rtl)
                       val label = seriesBookLabel(book.value, entry.seriesName.orEmpty())
                       var bounds by remember { mutableStateOf(Rect.Zero) }
                       // Measure the stationary slot, not the animated child, to avoid layout feedback.
@@ -528,6 +553,8 @@ internal fun SeriesDetails(
                           val remaining = 1f - reveal.value
                           // At rest nothing moves: skip reading the positions, which change on every scroll frame.
                           if (remaining == 0f) {
+                            alpha = 1f
+                            rotationZ = 0f
                             scaleX = 1f
                             scaleY = 1f
                             translationX = 0f
@@ -541,13 +568,11 @@ internal fun SeriesDetails(
                           val coverCenterY = top + coverHeight / 2f
                           if (!bounds.isEmpty && !origin.isEmpty && coverWidth > 0f) {
                             transformOrigin = TransformOrigin(0.5f, coverCenterY / size.height)
-                            val second = index > 0
-                            val sourceWidth = if (second) origin.width / 2f else origin.width
-                            val centerOffset = if (second) origin.width * 0.75f + 2.dp.toPx() else 0f
-                            val direction = if (rtl) -1 else 1
-                            val target = origin.center + Offset(centerOffset * direction, 0f)
-                            scaleX = 1f + (sourceWidth / coverWidth - 1f) * remaining
-                            scaleY = 1f + (origin.height / coverHeight - 1f) * remaining
+                            val target = origin.center + Offset(origin.width * layer.x, origin.height * layer.y)
+                            scaleX = 1f + (origin.width * layer.scale / coverWidth - 1f) * remaining
+                            scaleY = 1f + (origin.height * layer.scale / coverHeight - 1f) * remaining
+                            rotationZ = layer.angle * remaining
+                            alpha = if (index < SERIES_PREVIEW_COUNT) 1f else reveal.value
                             translationX = (target.x - bounds.center.x) * remaining
                             translationY = (target.y - bounds.top - coverCenterY) * remaining
                           }
