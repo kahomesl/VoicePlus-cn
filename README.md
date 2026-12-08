@@ -1,8 +1,8 @@
 # VoicePlus 简体中文版
 
-**[直接下载 VoicePlus 1.31.1 液态玻璃正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.31.1/VoicePlus-cn-1.31.1-release.apk)** · 适用于 Android 9 及以上 · [查看汉化版发布记录](https://github.com/kahomesl/VoicePlus-cn/releases)
+**[直接下载 VoicePlus 1.32 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.32/VoicePlus-cn-1.32-release.apk)** · 适用于 Android 9 及以上 · [查看汉化版发布记录](https://github.com/kahomesl/VoicePlus-cn/releases)
 
-已安装本仓库 1.31 正式版的用户可直接覆盖安装，书库、书签和收听进度会保留。
+已安装本仓库 1.31.1 正式版的用户可直接覆盖安装，书库、书签和收听进度会保留。
 
 如果手机上已安装上游正式版，请先在「备份与恢复」中将收听数据备份到自选文件夹。汉化版与上游使用相同包名，但签名不同，需要卸载上游版后再安装汉化版，随后即可恢复备份。
 
@@ -12,12 +12,12 @@ VoicePlus 是一款开源的 Android 本地有声书播放器。你可以按书�
 
 ## 应用截图
 
-以下截图来自 VoicePlus 1.31.1 液态玻璃正式版，展示浅色和深色界面。书籍、书签和收听记录均为演示数据，点击图片可查看原图。
+以下截图来自 VoicePlus 1.32 正式版，展示浅色和深色界面。书籍、书签和收听记录均为演示数据，点击图片可查看原图。
 
 <p align="center">
-  <a href="docs/screenshots/zh-CN/library.png"><img src="docs/screenshots/zh-CN/library.png" width="32%" alt="双列书库，按个人书架和系列展示有声书"></a>
+  <a href="docs/screenshots/zh-CN/library.png"><img src="docs/screenshots/zh-CN/library.png" width="32%" alt="海报书库：「城市漫游」系列的三张封面呈扇形叠放"></a>
   <a href="docs/screenshots/zh-CN/series.png"><img src="docs/screenshots/zh-CN/series.png" width="32%" alt="展开「城市漫游」系列，按顺序展示三本有声书"></a>
-  <a href="docs/screenshots/zh-CN/playback.png"><img src="docs/screenshots/zh-CN/playback.png" width="32%" alt="深色播放器显示封面、进度条和玻璃播放面板"></a>
+  <a href="docs/screenshots/zh-CN/playback.png"><img src="docs/screenshots/zh-CN/playback.png" width="32%" alt="深色播放器随音频进度显示同名 LRC 文件中的中文字幕"></a>
 </p>
 <p align="center">
   <a href="docs/screenshots/zh-CN/listening-log.png"><img src="docs/screenshots/zh-CN/listening-log.png" width="32%" alt="收听记录列出播放操作及对应的章节位置"></a>
@@ -28,7 +28,7 @@ VoicePlus 是一款开源的 Android 本地有声书播放器。你可以按书�
 ### 外观与播放设置
 
 <p align="center">
-  <a href="docs/screenshots/zh-CN/appearance.png"><img src="docs/screenshots/zh-CN/appearance.png" width="32%" alt="选择书本、网格或列表视图，设置每行显示两本或三本书"></a>
+  <a href="docs/screenshots/zh-CN/appearance.png"><img src="docs/screenshots/zh-CN/appearance.png" width="32%" alt="选择海报、网格或列表视图，设置每行显示两本或三本书"></a>
   <a href="docs/screenshots/zh-CN/edit-book.png"><img src="docs/screenshots/zh-CN/edit-book.png" width="32%" alt="编辑书名和封面，保留原始音频文件"></a>
   <a href="docs/screenshots/zh-CN/playback-settings.png"><img src="docs/screenshots/zh-CN/playback-settings.png" width="32%" alt="设置快进快退时长、自动回退和媒体按键操作"></a>
 </p>
@@ -48,9 +48,9 @@ VoicePlus 是一款开源的 Android 本地有声书播放器。你可以按书�
 
 各版本的功能变更见[更新日志](CHANGELOG.md)。上游原版也可通过 [F-Droid](https://f-droid.org/packages/com.github.mistermo_vibecode.voiceplus/) 下载。
 
-## 开发版中的海报视图与同步字幕
+## 海报视图与 LRC 同步字幕
 
-当前主分支的书库提供 4:5 海报封面。系列会将前几张海报错落叠放，最多展示三张，点开即可浏览全部作品。原来使用「书本」视图的用户升级后会自动使用「海报」，仍可在「设置 → 外观」选择列表或网格。
+1.32 版书库提供 4:5 海报封面。系列会将前几张海报错落叠放，最多展示三张，点开即可浏览全部作品。原来使用「书本」视图的用户升级后会自动使用「海报」，仍可在「设置 → 外观」选择列表或网格。
 
 将字幕与对应的音频放在同一个文件夹，使用相同的文件名，例如 `第一章.mp3` 和 `第一章.lrc`。在 VoicePlus 中添加这个文件夹，进入播放器即可看到当前字幕。每个音频文件的时间戳从零开始，例如 `[00:12.50]清晨，我们沿江出发。`。单独授权一个音频文件时，Android 可能不允许读取旁边的字幕，请改为授权所在文件夹。
 
