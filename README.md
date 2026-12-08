@@ -1,75 +1,63 @@
-# VoicePlus
+# VoicePlus 简体中文版
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
-[![F-Droid](https://img.shields.io/f-droid/v/com.github.mistermo_vibecode.voiceplus.svg?logo=f-droid)](https://f-droid.org/packages/com.github.mistermo_vibecode.voiceplus/)
-[![Downloads](https://img.shields.io/github/downloads/Mistermo-vibecode/VoicePlus/total.svg)](https://github.com/Mistermo-vibecode/VoicePlus/releases)
-[![CI](https://github.com/Mistermo-vibecode/VoicePlus/actions/workflows/ci.yml/badge.svg)](https://github.com/Mistermo-vibecode/VoicePlus/actions/workflows/ci.yml)
+**[直接下载 VoicePlus 1.31 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.31/VoicePlus-cn-1.31-release.apk)** · 适用于 Android 9 及以上 · [查看汉化版发布记录](https://github.com/kahomesl/VoicePlus-cn/releases)
 
-An open-source audiobook player for Android, with personal shelves, series grouping, listening history and flexible playback controls. No accounts, ads or analytics.
+如果手机上已安装上游正式版，请先在「备份与恢复」中将收听数据备份到自选文件夹。汉化版与上游使用相同包名，但签名不同，需要卸载上游版后再安装汉化版，随后即可恢复备份。
 
-Built on [Voice](https://github.com/PaulWoitaschek/Voice) by Paul Woitaschek and contributors.
+VoicePlus 是一款开源的 Android 本地有声书播放器。你可以按书架和系列整理藏书，用书签记下喜欢的段落，随时接着上次的位置听。应用无需账号，没有广告，也不收集使用统计。
 
-## Screenshots
+本仓库提供 VoicePlus 的简体中文界面。VoicePlus 由 Mistermo 基于 Paul Woitaschek 和贡献者开发的 Voice 改进而来。[VoicePlus 上游仓库](https://github.com/M1sterMo/VoicePlus) · [Voice 原项目](https://github.com/PaulWoitaschek/Voice)
 
-<p align="center">
-  <a href="docs/screenshots/phone/library.png"><img src="docs/screenshots/framed/library.png" width="32%" alt="Two-column Books view with personal shelves and series stacks"></a>
-  <a href="docs/screenshots/phone/series.png"><img src="docs/screenshots/framed/series.png" width="32%" alt="An opened Sherlock Holmes series with books in reading order"></a>
-  <a href="docs/screenshots/phone/playback.png"><img src="docs/screenshots/framed/playback.png" width="32%" alt="Playback with cover art and chapter controls"></a>
-</p>
-<p align="center">
-  <a href="docs/screenshots/phone/listening-log.png"><img src="docs/screenshots/framed/listening-log.png" width="32%" alt="Listening log with playback events and chapter positions"></a>
-  <a href="docs/screenshots/phone/bookmarks.png"><img src="docs/screenshots/framed/bookmarks.png" width="32%" alt="Named bookmarks with chapter and book positions"></a>
-  <a href="docs/screenshots/phone/listening-statistics.png"><img src="docs/screenshots/framed/listening-statistics.png" width="32%" alt="Listening statistics, activity chart and records"></a>
-</p>
+## 应用截图
 
-### Make it yours
+以下为上游英文版截图，可点击查看大图。
 
 <p align="center">
-  <a href="docs/screenshots/phone/appearance.png"><img src="docs/screenshots/framed/appearance.png" width="32%" alt="Choose Books, Grid or List view and two or three books per row"></a>
-  <a href="docs/screenshots/phone/edit-book.png"><img src="docs/screenshots/framed/edit-book.png" width="32%" alt="Edit an audiobook title and cover without changing the audio file"></a>
-  <a href="docs/screenshots/phone/playback-settings.png"><img src="docs/screenshots/framed/playback-settings.png" width="32%" alt="Choose playback skip duration, auto rewind and media-button actions"></a>
+  <a href="docs/screenshots/phone/library.png"><img src="docs/screenshots/framed/library.png" width="32%" alt="双列书库，按个人书架和系列展示有声书"></a>
+  <a href="docs/screenshots/phone/series.png"><img src="docs/screenshots/framed/series.png" width="32%" alt="展开的福尔摩斯系列，书籍按阅读顺序排列"></a>
+  <a href="docs/screenshots/phone/playback.png"><img src="docs/screenshots/framed/playback.png" width="32%" alt="播放界面显示封面和章节切换按钮"></a>
+</p>
+<p align="center">
+  <a href="docs/screenshots/phone/listening-log.png"><img src="docs/screenshots/framed/listening-log.png" width="32%" alt="收听记录列出播放操作及对应的章节位置"></a>
+  <a href="docs/screenshots/phone/bookmarks.png"><img src="docs/screenshots/framed/bookmarks.png" width="32%" alt="带名称的书签，标有在本章和全书中的位置"></a>
+  <a href="docs/screenshots/phone/listening-statistics.png"><img src="docs/screenshots/framed/listening-statistics.png" width="32%" alt="收听统计展示活动图表和个人纪录"></a>
 </p>
 
----
+### 外观与播放设置
 
-## Features
+<p align="center">
+  <a href="docs/screenshots/phone/appearance.png"><img src="docs/screenshots/framed/appearance.png" width="32%" alt="选择书本、网格或列表视图，设置每行显示两本或三本书"></a>
+  <a href="docs/screenshots/phone/edit-book.png"><img src="docs/screenshots/framed/edit-book.png" width="32%" alt="编辑书名和封面，保留原始音频文件"></a>
+  <a href="docs/screenshots/phone/playback-settings.png"><img src="docs/screenshots/framed/playback-settings.png" width="32%" alt="设置快进快退时长、自动回退和媒体按键操作"></a>
+</p>
 
-- **Library**: personal shelves, series stacks with shared character lists, drag to arrange, and sorting by title, author, date added or length
-- **Up next**: queue books to play one after another
-- **About this book**: synopsis, narrator and details for every book, and your own 1–5 star ratings
-- **Listening history**: a log with chapter positions, plus statistics with finish dates and records
-- **Sleep timer**: chapter countdowns, and a reset when you interact
-- **Your edits**: bookmarks, chapter names, titles and covers, all without changing your audio files
-- **Controls your way**: player toolbar, lock screen, media buttons, widget, theme and colors
-- **Your folders**: rename or move a book's folder and it keeps its progress, bookmarks and history
-- **Backups**: Android system backup, plus automatic and manual saves to a folder you choose
-- **Private**: no accounts, ads, analytics or telemetry
+## 主要功能
 
-See the [changelog](CHANGELOG.md) for what changed in each release.
+- **书库与系列**　创建个人书架，拖动书籍调整顺序，或按书名、作者、添加日期和时长排序。同一系列的书可以共用人物列表。
+- **待播列表**　把想听的书加入队列，按顺序连续播放。
+- **书籍详情**　查看内容简介、演播者和书籍信息，听完后可给书评 1 至 5 星。
+- **收听记录与统计**　回看每次听到的章节和位置，查看听完日期、累计时长和连续收听纪录。
+- **睡眠定时器**　按时长或章节数停止播放，也可设置为调节音量等操作后重新计时。
+- **书签与编辑**　添加书签，修改章节名称、书名和封面。更改保存在应用中，原始音频文件保持不变。
+- **播放与外观**　自定义播放工具栏、锁屏控件、媒体按键、桌面小组件、主题和配色。
+- **文件夹管理**　重命名或移动书籍文件夹后，仍可保留收听进度、书签和历史记录。
+- **备份与恢复**　支持 Android 系统备份，也可自动或手动备份到指定文件夹。
+- **隐私**　无需登录，无广告、使用情况分析或遥测。
 
----
+各版本的功能变更见[更新日志](CHANGELOG.md)。上游原版也可通过 [F-Droid](https://f-droid.org/packages/com.github.mistermo_vibecode.voiceplus/) 下载。
 
-## Download
+## 从源码构建
 
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="60">](https://f-droid.org/packages/com.github.mistermo_vibecode.voiceplus/)
-
-Or grab and sideload the APK from the [Releases](https://github.com/Mistermo-vibecode/VoicePlus/releases) page.
-
----
-
-## Build from source
-
-Requires JDK 21 and Android SDK. See [development instructions](docs/development.md) for setup and tests, and `gradle/libs.versions.toml` for exact versions.
+先准备 Android SDK 和 JDK 21 编译工具链。仓库的 Gradle 守护进程使用 Azul Zulu JDK 25。环境配置与测试步骤见[开发说明](docs/development.md)，依赖版本见[版本目录](gradle/libs.versions.toml)。
 
 ```bash
-git clone https://github.com/Mistermo-vibecode/VoicePlus.git
-cd VoicePlus
+git clone https://github.com/kahomesl/VoicePlus-cn.git
+cd VoicePlus-cn
 ./gradlew :app:assembleLibreRelease
 ```
 
----
+未配置发布签名时，上述命令会生成未签名的 APK。直接安装请使用本页开头的正式版下载链接。
 
-## License
+## 许可证
 
-GPL v3 — see [LICENSE.md](LICENSE.md).
-Upstream Voice copyright Paul Woitaschek and contributors. VoicePlus modifications copyright Mistermo.
+本项目采用 [GPL v3 许可证](LICENSE.md)。Voice 原项目版权归 Paul Woitaschek 及其贡献者所有，VoicePlus 的修改部分版权归 Mistermo 所有。
