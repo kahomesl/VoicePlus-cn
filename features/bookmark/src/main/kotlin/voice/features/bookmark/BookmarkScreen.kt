@@ -26,6 +26,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SmallFloatingActionButton
@@ -36,7 +37,6 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +47,7 @@ import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,6 +61,7 @@ import dev.zacsweers.metro.Provides
 import voice.core.common.rootGraphAs
 import voice.core.data.BookId
 import voice.core.data.Bookmark
+import voice.core.ui.GlassTopAppBar
 import voice.features.bookmark.dialogs.AddBookmarkDialog
 import voice.features.bookmark.dialogs.EditBookmarkDialog
 import voice.navigation.Destination
@@ -151,7 +153,7 @@ internal fun BookmarkScreen(
       SnackbarHost(hostState = snackbarHostState)
     },
     topBar = {
-      TopAppBar(
+      GlassTopAppBar(
         title = { Text(text = stringResource(id = StringsR.string.bookmark)) },
         navigationIcon = {
           IconButton(onClick = onClose) {
@@ -198,7 +200,7 @@ internal fun BookmarkScreen(
         key = { it.id.value.toString() },
       ) { bookmark ->
         BookmarkItem(
-          modifier = Modifier.animateItem(),
+          modifier = Modifier.animateItem().padding(horizontal = 16.dp, vertical = 4.dp).clip(MaterialTheme.shapes.medium),
           bookmark = bookmark,
           onDelete = onDelete,
           onEdit = onEdit,
@@ -267,6 +269,7 @@ internal fun BookmarkItem(
     state = rememberSwipeToDismissBoxState(),
     content = {
       ListItem(
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         modifier = Modifier
           .clickable {
             onClick(bookmark.id)

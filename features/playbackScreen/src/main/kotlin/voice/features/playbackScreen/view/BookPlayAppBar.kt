@@ -3,7 +3,9 @@ package voice.features.playbackScreen.view
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bedtime
@@ -12,8 +14,6 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -21,12 +21,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import voice.core.data.PlaybackToolbarAction
 import voice.core.strings.R
+import voice.core.ui.GlassTopAppBar
 import voice.features.playbackScreen.BookPlayViewState
 
 @Composable
 internal fun BookPlayAppBar(
+  backdrop: LayerBackdrop?,
   viewState: BookPlayViewState,
   onSleepTimerClick: () -> Unit,
   onBookmarkClick: () -> Unit,
@@ -128,25 +131,21 @@ internal fun BookPlayAppBar(
       onCustomizeToolbarClick = onCustomizeToolbarClick,
     )
   }
-  if (useLandscapeLayout) {
-    TopAppBar(
+  Column {
+    GlassTopAppBar(
+      backdrop = backdrop,
       navigationIcon = {
         CloseIcon(onCloseClick)
       },
       actions = appBarActions,
       title = {
-        AppBarTitle(viewState, large = false)
+        if (useLandscapeLayout) AppBarTitle(viewState, large = false)
       },
     )
-  } else {
-    LargeTopAppBar(
-      navigationIcon = {
-        CloseIcon(onCloseClick)
-      },
-      actions = appBarActions,
-      title = {
+    if (!useLandscapeLayout) {
+      Box(Modifier.padding(start = 20.dp, top = 8.dp, bottom = 4.dp)) {
         AppBarTitle(viewState, large = true)
-      },
-    )
+      }
+    }
   }
 }

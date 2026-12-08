@@ -37,7 +37,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,6 +56,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
+import voice.core.ui.GlassTopAppBar
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
 import voice.core.strings.R as StringsR
@@ -109,7 +109,7 @@ private fun ChapterEditorContent(
   Scaffold(
     modifier = modifier,
     topBar = {
-      TopAppBar(
+      GlassTopAppBar(
         title = { Text(text = stringResource(StringsR.string.edit_chapter_names)) },
         navigationIcon = {
           IconButton(onClick = onBack) {

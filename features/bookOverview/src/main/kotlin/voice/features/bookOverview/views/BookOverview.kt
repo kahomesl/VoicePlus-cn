@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation3.runtime.NavEntry
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Inject
@@ -72,6 +74,9 @@ import voice.core.ui.AboutBookSheet
 import voice.core.ui.HoldSplashScreenWhile
 import voice.core.ui.PlayButton
 import voice.core.ui.VoiceTheme
+import voice.core.ui.glassCanvas
+import voice.core.ui.glassSource
+import voice.core.ui.rememberGlassBackdrop
 import voice.features.bookOverview.bottomSheet.BottomSheetContent
 import voice.features.bookOverview.deleteBook.DeleteBookDialog
 import voice.features.bookOverview.di.BookOverviewGraph
@@ -350,8 +355,9 @@ fun BookOverviewScreen(
       gridState = gridState,
       viewState = viewState,
       sections = sections,
-      libraryBar = {
+      libraryBar = { backdrop ->
         ShelfLibraryBar(
+          backdrop,
           shelfViewModel,
           viewState.organisation ?: LibraryOrganisation(),
           onSearch = { bookOverviewViewModel.onSearchActiveChange(true) },
@@ -533,7 +539,7 @@ internal fun BookOverview(
   onSeriesLongClick: (BookId) -> Unit = {},
   openSeriesKey: String? = null,
   sections: List<LibrarySection> = emptyList(),
-  libraryBar: @Composable () -> Unit = {},
+  libraryBar: @Composable (LayerBackdrop?) -> Unit = {},
   snackbar: @Composable () -> Unit = {},
   onShelfToggle: (LibrarySection) -> Unit = {},
   onShelfMenu: (String) -> Unit = {},
@@ -548,6 +554,7 @@ internal fun BookOverview(
   onOrganise: (Set<BookId>) -> Unit = {},
   onUpNextClick: () -> Unit = {},
 ) {
+  val backdrop = rememberGlassBackdrop()
   val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
   Scaffold(
     modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -555,7 +562,7 @@ internal fun BookOverview(
       if (!viewState.searchActive) {
         Column {
           Box {
-            libraryBar()
+            libraryBar(backdrop)
             // drawn over the bar's bottom edge, so the library doesn't move when it shows
             ScanProgress(
               scanning = viewState.isLoading,
@@ -598,14 +605,19 @@ internal fun BookOverview(
     },
     contentWindowInsets = WindowInsets(0, 0, 0, 0),
   ) { contentPadding ->
+    val barHeight = contentPadding.calculateTopPadding()
     Box(
       Modifier
-        .padding(contentPadding)
+        .fillMaxSize()
+        .glassSource(backdrop)
+        .glassCanvas()
+        .padding(top = if (viewState.searchActive) barHeight else 0.dp)
         .consumeWindowInsets(contentPadding),
     ) {
       when (viewState.layoutMode) {
         BookOverviewLayoutMode.List -> {
           ListBooks(
+            topInset = if (viewState.searchActive) 0.dp else barHeight,
             openSeriesKey = openSeriesKey,
             sharedTransitionScope = sharedTransitionScope,
             state = listState,
@@ -632,6 +644,7 @@ internal fun BookOverview(
         }
         BookOverviewLayoutMode.Grid, BookOverviewLayoutMode.Books -> {
           GridBooks(
+            topInset = if (viewState.searchActive) 0.dp else barHeight,
             openSeriesKey = openSeriesKey,
             booksMode = viewState.layoutMode == BookOverviewLayoutMode.Books,
             booksPerRow = viewState.booksPerRow,

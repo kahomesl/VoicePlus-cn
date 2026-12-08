@@ -32,7 +32,6 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -50,6 +49,7 @@ import androidx.lifecycle.lifecycleScope
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 import voice.core.common.rootGraph
+import voice.core.ui.GlassTopAppBar
 import voice.core.ui.VoiceTheme
 import voice.features.widget.R
 import voice.features.widget.WidgetGraph
@@ -91,7 +91,7 @@ class WidgetConfigActivity : ComponentActivity() {
           Scaffold(
             topBar = {
               @OptIn(ExperimentalMaterial3Api::class)
-              TopAppBar(title = { Text(stringResource(StringsR.string.widget_config_title)) })
+              GlassTopAppBar(title = { Text(stringResource(StringsR.string.widget_config_title)) })
             },
           ) { padding ->
             // Saveable: a rotation mid-adjustment would otherwise discard the unsaved values.

@@ -24,7 +24,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +44,7 @@ import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import voice.core.common.rootGraphAs
+import voice.core.ui.GlassTopAppBar
 import voice.core.ui.VoiceTheme
 import voice.features.folderPicker.rememberFolderPicker
 import voice.navigation.Destination
@@ -106,7 +106,7 @@ private fun SelectFolderType(
   var showModes by rememberSaveable { mutableStateOf(false) }
   Scaffold(
     topBar = {
-      TopAppBar(
+      GlassTopAppBar(
         title = {},
         navigationIcon = {
           IconButton(onClick = onBackClick) {

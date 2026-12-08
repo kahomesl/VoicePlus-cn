@@ -25,7 +25,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +47,7 @@ import voice.core.data.store.snapshot.BackupEntry
 import voice.core.data.store.snapshot.BackupStatus
 import voice.core.data.store.snapshot.BackupStatusKind
 import voice.core.logging.api.Logger
+import voice.core.ui.GlassTopAppBar
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
 import java.time.Instant
@@ -137,7 +137,7 @@ internal fun BackupScreen(
   Scaffold(
     modifier = modifier,
     topBar = {
-      TopAppBar(
+      GlassTopAppBar(
         title = { Text(stringResource(StringsR.string.backup_title)) },
         navigationIcon = {
           IconButton(onClick = onClose) {

@@ -16,7 +16,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,6 +35,7 @@ import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import voice.core.common.rootGraphAs
 import voice.core.data.folders.FolderType
+import voice.core.ui.GlassTopAppBar
 import voice.core.ui.plus
 import voice.features.folderPicker.FolderTypeIcon
 import voice.navigation.Destination
@@ -91,7 +91,7 @@ private fun FolderOverviewView(
   Scaffold(
     modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     topBar = {
-      MediumTopAppBar(
+      GlassTopAppBar(
         scrollBehavior = scrollBehavior,
         title = {
           Text(text = stringResource(StringsR.string.audiobook_folders_title))

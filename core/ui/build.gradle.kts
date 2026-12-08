@@ -9,6 +9,7 @@ android {
 }
 
 dependencies {
+  api(libs.backdrop)
   api(libs.datastore)
   implementation(libs.appCompat)
   implementation(projects.core.data.api)

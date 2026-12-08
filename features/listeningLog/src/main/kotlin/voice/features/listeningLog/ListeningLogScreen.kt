@@ -31,7 +31,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +54,7 @@ import voice.core.common.rootGraphAs
 import voice.core.data.BookId
 import voice.core.data.ListeningEventType
 import voice.core.data.ListeningSessionEndReason
+import voice.core.ui.GlassTopAppBar
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
 import voice.core.strings.R as StringsR
@@ -103,7 +103,7 @@ internal fun ListeningLogScreen(
   Scaffold(
     modifier = modifier,
     topBar = {
-      TopAppBar(
+      GlassTopAppBar(
         title = {
           Text(
             text = viewState.bookTitle.ifBlank { stringResource(StringsR.string.listening_log) },

@@ -27,6 +27,7 @@ internal fun CoverRow(
   cover: ImmutableFile?,
   bookJacket: Boolean,
   glow: Boolean,
+  accent: Color,
   playing: Boolean,
   sleepTimerState: BookPlayViewState.SleepTimerViewState,
   onPlayClick: () -> Unit,
@@ -42,6 +43,7 @@ internal fun CoverRow(
       bookJacket = bookJacket,
       playing = playing,
       glow = glow,
+      accent = accent,
     )
     when (sleepTimerState) {
       BookPlayViewState.SleepTimerViewState.Disabled -> {

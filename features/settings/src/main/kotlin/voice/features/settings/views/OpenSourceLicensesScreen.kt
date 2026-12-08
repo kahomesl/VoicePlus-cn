@@ -6,7 +6,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.navigation3.runtime.NavEntry
@@ -16,6 +15,7 @@ import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import voice.core.common.rootGraphAs
+import voice.core.ui.GlassTopAppBar
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
 import voice.navigation.Navigator
@@ -47,7 +47,7 @@ fun OpenSourceLicensesScreen() {
 internal fun OpenSourceLicensesScreen(onClose: () -> Unit) {
   Scaffold(
     topBar = {
-      TopAppBar(
+      GlassTopAppBar(
         title = { Text(stringResource(StringsR.string.open_source_licenses)) },
         navigationIcon = {
           IconButton(onClick = onClose) {

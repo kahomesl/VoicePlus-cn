@@ -39,7 +39,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,6 +66,7 @@ import voice.core.common.rootGraphAs
 import voice.core.data.GridMode
 import voice.core.data.LockscreenSecondaryTextMode
 import voice.core.data.LockscreenSliderMode
+import voice.core.ui.GlassTopAppBar
 import voice.core.ui.VoiceTheme
 import voice.features.settings.SettingsListener
 import voice.features.settings.SettingsViewEffect
@@ -103,7 +103,7 @@ private fun Settings(
       SnackbarHost(hostState = snackbarHostState)
     },
     topBar = {
-      TopAppBar(
+      GlassTopAppBar(
         scrollBehavior = scrollBehavior,
         title = {
           Text(stringResource(StringsR.string.action_settings))

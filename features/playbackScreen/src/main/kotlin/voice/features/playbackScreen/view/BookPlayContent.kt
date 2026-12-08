@@ -10,15 +10,21 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import voice.core.data.BookId
+import voice.core.ui.glassSurface
 import voice.features.playbackScreen.BookPlayViewState
 import kotlin.time.Duration
 
 @Composable
 internal fun BookPlayContent(
+  backdrop: LayerBackdrop?,
+  accent: Color,
   bookId: BookId,
   sharedTransitionScope: SharedTransitionScope?,
   contentPadding: PaddingValues,
@@ -41,6 +47,7 @@ internal fun BookPlayContent(
         cover = viewState.cover,
         bookJacket = viewState.bookJacket,
         glow = viewState.coverGlow,
+        accent = accent,
         playing = viewState.playing,
         onPlayClick = onPlayClick,
         sleepTimerState = viewState.sleepTimerState,
@@ -56,6 +63,7 @@ internal fun BookPlayContent(
         verticalArrangement = Arrangement.Center,
       ) {
         PlaybackControls(
+          backdrop = backdrop,
           viewState = viewState,
           onPlayClick = onPlayClick,
           onRewindClick = onRewindClick,
@@ -77,6 +85,7 @@ internal fun BookPlayContent(
         cover = viewState.cover,
         bookJacket = viewState.bookJacket,
         glow = viewState.coverGlow,
+        accent = accent,
         playing = viewState.playing,
         sleepTimerState = viewState.sleepTimerState,
         modifier = Modifier
@@ -86,6 +95,7 @@ internal fun BookPlayContent(
       )
       Spacer(modifier = Modifier.size(16.dp))
       PlaybackControls(
+        backdrop = backdrop,
         viewState = viewState,
         onPlayClick = onPlayClick,
         onRewindClick = onRewindClick,
@@ -96,7 +106,7 @@ internal fun BookPlayContent(
         onCurrentChapterClick = onCurrentChapterClick,
         onChapterTimeClick = onChapterTimeClick,
       )
-      Spacer(modifier = Modifier.size(24.dp))
+      Spacer(modifier = Modifier.size(12.dp))
     }
   }
 }
@@ -104,6 +114,7 @@ internal fun BookPlayContent(
 /** Position first, then the chapter, then play: the same order in both layouts. */
 @Composable
 private fun PlaybackControls(
+  backdrop: LayerBackdrop?,
   viewState: BookPlayViewState,
   onPlayClick: () -> Unit,
   onRewindClick: () -> Unit,
@@ -114,27 +125,35 @@ private fun PlaybackControls(
   onCurrentChapterClick: () -> Unit,
   onChapterTimeClick: () -> Unit,
 ) {
-  SliderRow(
-    duration = viewState.duration,
-    playedTime = viewState.playedTime,
-    playbackSpeed = viewState.playbackSpeed,
-    onSeek = onSeek,
-    showRemaining = viewState.chapterCountdown,
-    onTimeClick = onChapterTimeClick,
-  )
-  viewState.chapterName?.let { chapterName ->
-    ChapterRow(
-      chapterName = chapterName,
-      nextPreviousVisible = viewState.showPreviousNextButtons,
-      onSkipToNext = onSkipToNext,
-      onSkipToPrevious = onSkipToPrevious,
-      onCurrentChapterClick = onCurrentChapterClick,
+  Column(
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(horizontal = 12.dp)
+      .glassSurface(RoundedCornerShape(32.dp), backdrop)
+      .padding(vertical = 6.dp),
+  ) {
+    SliderRow(
+      duration = viewState.duration,
+      playedTime = viewState.playedTime,
+      playbackSpeed = viewState.playbackSpeed,
+      onSeek = onSeek,
+      showRemaining = viewState.chapterCountdown,
+      onTimeClick = onChapterTimeClick,
+    )
+    viewState.chapterName?.let { chapterName ->
+      ChapterRow(
+        chapterName = chapterName,
+        nextPreviousVisible = viewState.showPreviousNextButtons,
+        onSkipToNext = onSkipToNext,
+        onSkipToPrevious = onSkipToPrevious,
+        onCurrentChapterClick = onCurrentChapterClick,
+      )
+    }
+    PlaybackRow(
+      playing = viewState.playing,
+      onPlayClick = onPlayClick,
+      onRewindClick = onRewindClick,
+      onFastForwardClick = onFastForwardClick,
     )
   }
-  PlaybackRow(
-    playing = viewState.playing,
-    onPlayClick = onPlayClick,
-    onRewindClick = onRewindClick,
-    onFastForwardClick = onFastForwardClick,
-  )
 }

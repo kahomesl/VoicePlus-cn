@@ -30,6 +30,7 @@ internal fun AppBarTitle(
   Column {
     Text(
       text = viewState.title,
+      style = if (large) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleLarge,
       modifier = Modifier.basicMarquee(),
     )
     ProvideTextStyle(MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)) {

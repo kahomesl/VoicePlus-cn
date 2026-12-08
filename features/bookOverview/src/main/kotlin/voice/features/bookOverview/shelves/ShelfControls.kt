@@ -38,7 +38,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -62,16 +61,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import voice.core.data.BookId
 import voice.core.data.LibraryOrganisation
 import voice.core.data.LibraryShelf
 import voice.core.data.ShelfSort
+import voice.core.ui.GlassTopAppBar
 import voice.features.bookOverview.overview.BookOverviewItemViewState
 import voice.features.bookOverview.overview.BookOverviewLayoutMode
 import voice.core.strings.R as StringsR
 
 @Composable
 internal fun ShelfLibraryBar(
+  backdrop: LayerBackdrop?,
   model: ShelfViewModel,
   organisation: LibraryOrganisation,
   onSearch: () -> Unit,
@@ -81,7 +83,8 @@ internal fun ShelfLibraryBar(
 ) {
   var menu by remember { mutableStateOf(false) }
   Column {
-    TopAppBar(
+    GlassTopAppBar(
+      backdrop = backdrop,
       title = {
         Text(
           if (model.selecting) {

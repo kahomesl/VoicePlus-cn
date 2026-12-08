@@ -1,17 +1,25 @@
 package voice.features.playbackScreen.view
 
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import voice.core.data.BookId
 import voice.core.data.PlaybackToolbarAction
 import voice.core.ui.VoiceTheme
+import voice.core.ui.glassCanvas
+import voice.core.ui.glassSource
+import voice.core.ui.rememberGlassBackdrop
 import voice.features.playbackScreen.BookPlayViewState
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -45,47 +53,57 @@ internal fun BookPlayView(
   snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
   onEditChapterNamesClick: (() -> Unit)? = null,
 ) {
-  Scaffold(
-    snackbarHost = {
-      SnackbarHost(hostState = snackbarHostState)
-    },
-    topBar = {
-      BookPlayAppBar(
-        viewState = viewState,
-        onSleepTimerClick = onSleepTimerClick,
-        onBookmarkClick = onBookmarkClick,
-        onBookmarkLongClick = onBookmarkLongClick,
-        onSpeedChangeClick = onSpeedChangeClick,
-        onSkipSilenceClick = onSkipSilenceClick,
-        onVolumeBoostClick = onVolumeBoostClick,
-        onListeningLogClick = onListeningLogClick,
-        onCharacterListClick = onCharacterListClick,
-        onUpNextClick = onUpNextClick,
-        onAboutBookClick = onAboutBookClick,
-        onCustomizeToolbarClick = onCustomizeToolbarClick,
-        onCloseClick = onCloseClick,
-        useLandscapeLayout = useLandscapeLayout,
-        onEditChapterNamesClick = onEditChapterNamesClick,
-      )
-    },
-    content = {
-      BookPlayContent(
-        bookId = bookId,
-        sharedTransitionScope = sharedTransitionScope,
-        contentPadding = it,
-        viewState = viewState,
-        onPlayClick = onPlayClick,
-        onRewindClick = onRewindClick,
-        onFastForwardClick = onFastForwardClick,
-        onSeek = onSeek,
-        onSkipToNext = onSkipToNext,
-        onSkipToPrevious = onSkipToPrevious,
-        onCurrentChapterClick = onCurrentChapterClick,
-        onChapterTimeClick = onChapterTimeClick,
-        useLandscapeLayout = useLandscapeLayout,
-      )
-    },
-  )
+  val backdrop = rememberGlassBackdrop()
+  val accent = rememberCoverColor(viewState.cover.takeIf { viewState.coverGlow }) ?: MaterialTheme.colorScheme.primary
+  Box {
+    Spacer(Modifier.matchParentSize().glassSource(backdrop).glassCanvas(accent))
+    Scaffold(
+      containerColor = Color.Transparent,
+      contentColor = MaterialTheme.colorScheme.onSurface,
+      snackbarHost = {
+        SnackbarHost(hostState = snackbarHostState)
+      },
+      topBar = {
+        BookPlayAppBar(
+          backdrop = backdrop,
+          viewState = viewState,
+          onSleepTimerClick = onSleepTimerClick,
+          onBookmarkClick = onBookmarkClick,
+          onBookmarkLongClick = onBookmarkLongClick,
+          onSpeedChangeClick = onSpeedChangeClick,
+          onSkipSilenceClick = onSkipSilenceClick,
+          onVolumeBoostClick = onVolumeBoostClick,
+          onListeningLogClick = onListeningLogClick,
+          onCharacterListClick = onCharacterListClick,
+          onUpNextClick = onUpNextClick,
+          onAboutBookClick = onAboutBookClick,
+          onCustomizeToolbarClick = onCustomizeToolbarClick,
+          onCloseClick = onCloseClick,
+          useLandscapeLayout = useLandscapeLayout,
+          onEditChapterNamesClick = onEditChapterNamesClick,
+        )
+      },
+      content = {
+        BookPlayContent(
+          backdrop = backdrop,
+          accent = accent,
+          bookId = bookId,
+          sharedTransitionScope = sharedTransitionScope,
+          contentPadding = it,
+          viewState = viewState,
+          onPlayClick = onPlayClick,
+          onRewindClick = onRewindClick,
+          onFastForwardClick = onFastForwardClick,
+          onSeek = onSeek,
+          onSkipToNext = onSkipToNext,
+          onSkipToPrevious = onSkipToPrevious,
+          onCurrentChapterClick = onCurrentChapterClick,
+          onChapterTimeClick = onChapterTimeClick,
+          useLandscapeLayout = useLandscapeLayout,
+        )
+      },
+    )
+  }
 }
 
 @Composable

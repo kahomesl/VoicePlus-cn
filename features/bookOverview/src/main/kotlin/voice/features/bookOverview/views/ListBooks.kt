@@ -1,7 +1,6 @@
 package voice.features.bookOverview.views
 
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +43,7 @@ import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.toUpperCase
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import voice.core.data.BookId
@@ -84,13 +84,14 @@ internal fun ListBooks(
   dragState: LibraryShelfDragState? = null,
   onOrganise: (Set<BookId>) -> Unit = {},
   onUpNextClick: () -> Unit = {},
+  topInset: Dp = 0.dp,
 ) {
   Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
     LazyColumn(
       modifier = Modifier.widthIn(max = 840.dp),
       state = state,
       verticalArrangement = Arrangement.spacedBy(8.dp),
-      contentPadding = PaddingValues(top = 8.dp, start = 8.dp, end = 8.dp, bottom = 16.dp),
+      contentPadding = PaddingValues(top = topInset + 8.dp, start = 8.dp, end = 8.dp, bottom = 16.dp),
     ) {
       if (showPermissionBugCard) {
         item(key = "permission") {
@@ -112,7 +113,6 @@ internal fun ListBooks(
           ShelfHeader(
             modifier = Modifier
               .fillMaxWidth()
-              .background(MaterialTheme.colorScheme.surface)
               .testTag("shelf-header:${section.id}")
               .padding(top = if (index == 0) 0.dp else 8.dp, start = 8.dp)
               .onPlaced {

@@ -5,6 +5,7 @@ plugins {
 }
 
 dependencies {
+  implementation(projects.core.ui)
   implementation(projects.navigation)
   implementation(projects.core.common)
   implementation(projects.core.strings)

@@ -44,7 +44,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -86,6 +85,7 @@ import dev.zacsweers.metro.Provides
 import kotlinx.coroutines.launch
 import voice.core.common.rootGraphAs
 import voice.core.ui.BookshelfCover
+import voice.core.ui.GlassTopAppBar
 import voice.core.ui.RatingStars
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
@@ -141,7 +141,7 @@ internal fun ListeningStatsScreen(
   Scaffold(
     modifier = modifier,
     topBar = {
-      TopAppBar(
+      GlassTopAppBar(
         title = { Text(stringResource(StringsR.string.listening_stats)) },
         navigationIcon = {
           IconButton(onClick = onClose) {

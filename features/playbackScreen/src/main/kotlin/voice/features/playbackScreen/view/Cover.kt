@@ -8,12 +8,12 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -43,7 +43,8 @@ internal fun Cover(
   cover: ImmutableFile?,
   bookJacket: Boolean,
   playing: Boolean,
-  glow: Boolean = true,
+  glow: Boolean,
+  accent: Color,
 ) {
   // Both are read only while drawing the shadow, so the slow spring doesn't recompose the cover.
   val glowStrength = animateFloatAsState(
@@ -57,7 +58,7 @@ internal fun Cover(
   )
   // Fades in from transparent, so the artwork's colour doesn't replace a fallback as it arrives.
   val glowColor = animateColorAsState(
-    targetValue = rememberCoverColor(cover.takeIf { glow }) ?: MaterialTheme.colorScheme.primary,
+    targetValue = accent,
     label = "coverGlowColor",
   )
   // The jacket's corner radius matches BookshelfCover's.

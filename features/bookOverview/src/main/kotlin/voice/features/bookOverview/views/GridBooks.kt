@@ -103,6 +103,7 @@ internal fun GridBooks(
   dragState: LibraryShelfDragState? = null,
   onOrganise: (Set<BookId>) -> Unit = {},
   onUpNextClick: () -> Unit = {},
+  topInset: Dp = 0.dp,
 ) {
   BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
     // Books and Grid both follow the chosen books per row; wide screens centre the shelf at a readable width.
@@ -118,7 +119,7 @@ internal fun GridBooks(
       contentPadding = PaddingValues(
         start = if (booksMode) 12.dp else 16.dp,
         end = if (booksMode) 12.dp else 16.dp,
-        top = 8.dp,
+        top = topInset + 8.dp,
         bottom = if (booksMode) 80.dp else 4.dp,
       ),
     ) {

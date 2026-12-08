@@ -2,6 +2,7 @@ package voice.features.playbackScreen.view
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Replay
@@ -29,7 +30,8 @@ internal fun SkipButton(
         indication = ripple(bounded = false),
         onClick = onClick,
       )
-      .size(48.dp)
+      .size(52.dp)
+      .padding(10.dp)
       .scale(scaleX = if (forward) -1f else 1F, scaleY = 1f),
     imageVector = Icons.Filled.Replay,
     contentDescription = stringResource(
