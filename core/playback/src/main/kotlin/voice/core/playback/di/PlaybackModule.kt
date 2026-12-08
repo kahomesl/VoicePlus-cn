@@ -22,12 +22,14 @@ import voice.core.featureflag.FeatureFlag
 import voice.core.featureflag.Media3AudioOffloadFeatureFlagQualifier
 import voice.core.playback.UpNextAdvancer
 import voice.core.playback.history.ListeningEventRecorder
-import voice.core.playback.misc.VolumeGain
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import voice.core.playback.audio.SoundEffectStore
 import voice.core.playback.notification.MainActivityIntentProvider
 import voice.core.playback.player.DurationInconsistenciesUpdater
 import voice.core.playback.player.OnlyAudioRenderersFactory
 import voice.core.playback.player.VoicePlayer
-import voice.core.playback.player.onAudioSessionIdChanged
 import voice.core.playback.playstate.PlayStateDelegatingListener
 import voice.core.playback.playstate.PositionUpdater
 import voice.core.playback.session.CustomCommand
@@ -59,7 +61,8 @@ interface PlaybackModule {
     positionUpdater: PositionUpdater,
     listeningEventRecorder: ListeningEventRecorder,
     upNextAdvancer: UpNextAdvancer,
-    volumeGain: VolumeGain,
+    effects: SoundEffectStore,
+    scope: CoroutineScope,
     durationInconsistenciesUpdater: DurationInconsistenciesUpdater,
     @Media3AudioOffloadFeatureFlagQualifier media3AudioOffloadFeatureFlag: FeatureFlag<Boolean>,
   ): Player {
@@ -75,25 +78,31 @@ interface PlaybackModule {
       .build()
       .also { player ->
         if (media3AudioOffloadFeatureFlag.get()) {
-          player.trackSelectionParameters = player.trackSelectionParameters
-            .buildUpon()
-            .setAudioOffloadPreferences(
-              TrackSelectionParameters.AudioOffloadPreferences.Builder()
-                .setAudioOffloadMode(TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED)
-                .setIsGaplessSupportRequired(true)
-                .setIsSpeedChangeSupportRequired(true)
-                .build(),
-            )
-            .build()
+          scope.launch {
+            effects.playing.map { it.enabled }.distinctUntilChanged().collect { enabled ->
+              val mode = if (enabled) {
+                TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED
+              } else {
+                TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED
+              }
+              player.trackSelectionParameters = player.trackSelectionParameters
+                .buildUpon()
+                .setAudioOffloadPreferences(
+                  TrackSelectionParameters.AudioOffloadPreferences.Builder()
+                    .setAudioOffloadMode(mode)
+                    .setIsGaplessSupportRequired(true)
+                    .setIsSpeedChangeSupportRequired(true)
+                    .build(),
+                )
+                .build()
+            }
+          }
         }
         playStateDelegatingListener.attachTo(player)
         positionUpdater.attachTo(player)
         listeningEventRecorder.attachTo(player)
         upNextAdvancer.attachTo(player)
         durationInconsistenciesUpdater.attachTo(player)
-        player.onAudioSessionIdChanged {
-          volumeGain.audioSessionId = it
-        }
       }
   }
 

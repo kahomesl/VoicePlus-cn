@@ -577,4 +577,14 @@
     <string name="duration_minutes">%d 分</string>
     <string name="duration_seconds">%d 秒</string>
     <string name="chapter_number">第 %d 章</string>
+    <string name="sound_effects">音效设置</string>
+    <string name="sound_enabled">启用音效</string>
+    <string name="sound_per_book">当前作品独立音效</string>
+    <string name="sound_flat">原声</string>
+    <string name="sound_vocal">人声清晰</string>
+    <string name="sound_treble">高音增强</string>
+    <string name="sound_bass_cut">低音削减</string>
+    <string name="sound_de_esser">齿音抑制</string>
+    <string name="sound_custom">自定义</string>
+    <string name="sound_reset">恢复默认</string>
 </resources>

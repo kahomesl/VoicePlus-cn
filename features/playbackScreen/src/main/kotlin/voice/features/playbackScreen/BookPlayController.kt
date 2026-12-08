@@ -25,6 +25,7 @@ import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import voice.core.common.rootGraphAs
+import voice.core.playback.audio.SoundEffectStore
 import voice.core.data.BookId
 import voice.core.ui.AboutBookSheet
 import voice.features.playbackScreen.view.BookPlayView
@@ -110,7 +111,7 @@ fun BookPlayScreen(
         SpeedDialog(dialogState, viewModel)
       }
       is BookPlayDialogViewState.VolumeGainDialog -> {
-        VolumeGainDialog(dialogState, viewModel)
+        SoundEffectsPanel(bookId, dialogState.gain.value, rootGraphAs<BookPlayGraph>().soundEffects, viewModel::dismissDialog)
       }
       is BookPlayDialogViewState.SelectChapterDialog -> {
         SelectChapterDialog(dialogState, viewModel)
@@ -145,6 +146,7 @@ fun BookPlayScreen(
 
 @ContributesTo(AppScope::class)
 interface BookPlayGraph {
+  val soundEffects: SoundEffectStore
   val bookPlayViewModelFactory: BookPlayViewModel.Factory
 }
 

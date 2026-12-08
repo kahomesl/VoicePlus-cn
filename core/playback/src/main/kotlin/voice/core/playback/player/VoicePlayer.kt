@@ -387,7 +387,7 @@ class VoicePlayer(
           currentBook = book
           player.setPlaybackSpeed(book.content.playbackSpeed)
           setSkipSilenceEnabled(book.content.skipSilence)
-          volumeGain.gain = Decibel(gain)
+          volumeGain.selectBook(book.id, Decibel(gain))
           volumeGainJob?.cancel()
           volumeGainJob = scope.launch {
             combine(repo.flow(book.id), globalVolumeGainStore.data) { savedBook, globalGain ->

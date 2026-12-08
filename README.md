@@ -69,3 +69,5 @@ cd VoicePlus-cn
 ## 许可证
 
 本项目采用 [GPL v3 许可证](LICENSE.md)。Voice 原项目版权归 Paul Woitaschek 及其贡献者所有，VoicePlus 的修改部分版权归 Mistermo 所有。
+
+音效预设与滤波参数源于 Clio Audiobook Player，由 Clio 贡献者提供，采用 GPLv3。[参考提交与修改说明](app/src/main/assets/licenses/Clio-audio.md)

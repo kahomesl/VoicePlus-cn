@@ -79,7 +79,7 @@ internal fun OverflowMenu(
           Icon(imageVector = Icons.AutoMirrored.Outlined.VolumeUp, contentDescription = null)
         },
         text = {
-          Text(text = stringResource(id = StringsR.string.volume_boost))
+          Text(text = stringResource(id = StringsR.string.sound_effects))
         },
       )
       overflowActions.forEach { action ->

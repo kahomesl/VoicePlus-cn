@@ -632,4 +632,14 @@
     <string name="duration_minutes">%dm</string>
     <string name="duration_seconds">%ds</string>
     <string name="chapter_number">Chapter %d</string>
+    <string name="sound_effects">Sound effects</string>
+    <string name="sound_enabled">Enable effects</string>
+    <string name="sound_per_book">Use settings for this book</string>
+    <string name="sound_flat">Original</string>
+    <string name="sound_vocal">Voice clarity</string>
+    <string name="sound_treble">Treble boost</string>
+    <string name="sound_bass_cut">Bass cut</string>
+    <string name="sound_de_esser">De-esser</string>
+    <string name="sound_custom">Custom</string>
+    <string name="sound_reset">Restore defaults</string>
 </resources>
