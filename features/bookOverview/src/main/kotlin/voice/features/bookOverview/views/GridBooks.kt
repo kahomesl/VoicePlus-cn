@@ -63,6 +63,8 @@ import voice.core.ui.RatingLabel
 import voice.core.ui.sharedBookCover
 import voice.features.bookOverview.overview.BookOverviewItemViewState
 import voice.features.bookOverview.overview.BookOverviewLayoutMode
+import voice.features.bookOverview.series.LibraryEntry
+import voice.features.bookOverview.shelves.CURRENT
 import voice.features.bookOverview.shelves.LibraryEntryTile
 import voice.features.bookOverview.shelves.LibrarySection
 import voice.features.bookOverview.shelves.LibraryShelfDragState
@@ -113,7 +115,7 @@ internal fun GridBooks(
         start = if (booksMode) 12.dp else 16.dp,
         end = if (booksMode) 12.dp else 16.dp,
         top = topInset + 8.dp,
-        bottom = if (booksMode) 80.dp else 4.dp,
+        bottom = if (booksMode) 12.dp else 4.dp,
       ),
     ) {
       if (showPermissionBugCard) {
@@ -166,11 +168,7 @@ internal fun GridBooks(
               }
             }
           }
-          items(
-            items = section.entries,
-            key = { it.key },
-            contentType = { "item" },
-          ) { entry ->
+          val tile: @Composable (LibraryEntry, Modifier) -> Unit = { entry, modifier ->
             LibraryEntryTile(
               entry = entry,
               layout = if (booksMode) BookOverviewLayoutMode.Books else BookOverviewLayoutMode.Grid,
@@ -185,11 +183,18 @@ internal fun GridBooks(
               selecting = selecting && !section.projection,
               selected = selected,
               onSelect = onSelect,
-              modifier = Modifier.animateItem(),
+              modifier = modifier,
               compactBooks = compactBooks,
               dragState = dragState,
               onOrganise = if (organising) onOrganise else null,
             )
+          }
+          if (section.id == CURRENT) {
+            item(span = { GridItemSpan(maxLineSpan) }, key = CURRENT) { CurrentListeningStrip(section.entries, tile) }
+          } else {
+            items(section.entries, key = { it.key }, contentType = { "item" }) { entry ->
+              tile(entry, Modifier.animateItem())
+            }
           }
         }
       }

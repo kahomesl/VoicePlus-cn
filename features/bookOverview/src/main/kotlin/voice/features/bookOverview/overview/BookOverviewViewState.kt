@@ -18,6 +18,7 @@ data class BookOverviewViewState(
   val searchViewState: BookSearchViewState,
   val showStoragePermissionBugCard: Boolean,
   val showFolderPickerIcon: Boolean,
+  val currentBookId: BookId? = null,
   val booksPerRow: Int = 2,
   val organisation: LibraryOrganisation? = null,
   val upNext: List<BookId> = emptyList(),

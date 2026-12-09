@@ -30,6 +30,7 @@ import voice.core.data.BookId
 import voice.features.bookOverview.overview.BookOverviewLayoutMode
 import voice.features.bookOverview.series.LibraryEntry
 import voice.features.bookOverview.series.SeriesCard
+import voice.features.bookOverview.views.CurrentListeningCard
 import voice.features.bookOverview.views.LibraryGridBook
 import voice.features.bookOverview.views.ListBookRow
 import voice.features.bookOverview.views.QueueBadge
@@ -157,7 +158,9 @@ internal fun LibraryEntryTile(
         else -> onBookLongClick
       }
       val scope = sharedTransitionScope.takeIf { entry.key == activeCoverKey }
-      if (layout == BookOverviewLayoutMode.List) {
+      if (entry.sectionId == CURRENT) {
+        CurrentListeningCard(entry.books.single().value, click, longClick, scope)
+      } else if (layout == BookOverviewLayoutMode.List) {
         ListBookRow(entry.books.single().value, click, longClick, scope, queuePosition = entry.queuePosition)
       } else {
         LibraryGridBook(entry.books.single().value, click, longClick, scope, layout == BookOverviewLayoutMode.Books, compactBooks)

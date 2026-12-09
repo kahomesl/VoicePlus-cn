@@ -1,6 +1,7 @@
 package voice.features.bookOverview.overview
 
 import androidx.compose.runtime.Immutable
+import voice.core.common.resolveChapterName
 import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.BookId
@@ -24,6 +25,7 @@ data class BookOverviewItemViewState(
   val finished: Boolean = false,
   /** Localized finish date; null while in progress, or when a finished book has no usable date. */
   val finishedOn: String? = null,
+  val chapterName: String? = null,
   val seriesGroup: String? = null,
   val seriesOrder: Int? = null,
   val seriesPart: String? = null,
@@ -41,7 +43,10 @@ data class BookOverviewItemViewState(
  * Preferred over [BookContent.lastPlayedAt], which every play bumps: a finished book replayed for a
  * second would otherwise re-date its finish to today.
  */
-internal fun Book.toItemViewState(finishedAt: Instant? = null): BookOverviewItemViewState {
+internal fun Book.toItemViewState(
+  finishedAt: Instant? = null,
+  names: Map<Pair<String, Long>, String> = emptyMap(),
+): BookOverviewItemViewState {
   val finished = category == BookOverviewCategory.FINISHED
   return BookOverviewItemViewState(
     name = content.name,
@@ -52,6 +57,7 @@ internal fun Book.toItemViewState(finishedAt: Instant? = null): BookOverviewItem
     remainingMs = realTimeRemainingMs(),
     finished = finished,
     finishedOn = if (finished) finishedOnLabel(finishedAt) else null,
+    chapterName = resolveChapterName(currentMark.name.orEmpty(), content.chapterNameOffset, names[currentChapter.id.value to currentMark.startMs]),
     seriesGroup = content.seriesGroup,
     seriesOrder = content.seriesOrder,
     seriesPart = content.part,

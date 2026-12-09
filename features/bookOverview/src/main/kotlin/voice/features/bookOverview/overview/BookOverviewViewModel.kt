@@ -27,11 +27,13 @@ import voice.core.common.DispatcherProvider
 import voice.core.common.RetainedViewModel
 import voice.core.common.comparator.sortedNaturally
 import voice.core.data.Book
+import voice.core.data.byMarkKey
 import voice.core.data.BookId
 import voice.core.data.GridMode
 import voice.core.data.isCompletion
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
+import voice.core.data.repo.ChapterNameOverrideRepo
 import voice.core.data.repo.LibraryOrganisationRepo
 import voice.core.data.repo.ListeningSessionRepo
 import voice.core.data.repo.internals.dao.RecentBookSearchDao
@@ -76,6 +78,7 @@ class BookOverviewViewModel(
   private val recentBookSearchDao: RecentBookSearchDao,
   private val search: BookSearch,
   private val contentRepo: BookContentRepo,
+  private val chapterNames: ChapterNameOverrideRepo,
   private val sessionRepo: ListeningSessionRepo,
   private val deviceHasStoragePermissionBug: DeviceHasStoragePermissionBug,
   @FolderPickerInSettingsFeatureFlagQualifier
@@ -138,6 +141,11 @@ class BookOverviewViewModel(
     }
 
     val bookSearchViewState = bookSearchViewState(layoutMode, booksPerRow)
+    val names = currentBookId?.let { id ->
+      key(id) {
+        remember(id) { chapterNames.overridesForBook(id).map { it.byMarkKey() } }.collectAsState(emptyMap()).value
+      }
+    }.orEmpty()
     val experimentalPlaybackPersistence = experimentalPlaybackPersistenceFeatureFlag.get()
     val livePlaybackState: State<LivePlaybackState?> = if (experimentalPlaybackPersistence && currentBookId != null) {
       remember(currentBookId) {
@@ -164,12 +172,14 @@ class BookOverviewViewModel(
                 book.itemViewState(
                   currentBookId = currentBookId,
                   finishedAt = finishedAt[book.id],
+                  names = names,
                   livePlaybackState = { livePlaybackState.value },
                 )
               }
             }
         }
         .toSortedMap(),
+      currentBookId = currentBookId,
       playButtonState = if (playState == PlayStateManager.PlayState.Playing) {
         BookOverviewViewState.PlayButtonState.Playing
       } else {
@@ -318,20 +328,21 @@ class BookOverviewViewModel(
 private fun Book.itemViewState(
   currentBookId: BookId?,
   finishedAt: Instant?,
+  names: Map<Pair<String, Long>, String>,
   livePlaybackState: () -> LivePlaybackState?,
 ): State<BookOverviewItemViewState> {
   if (id != currentBookId) {
     return rememberUpdatedState(toItemViewState(finishedAt))
   }
   val currentPlaybackState by rememberUpdatedState(livePlaybackState)
-  return remember(this, currentBookId, finishedAt) {
+  return remember(this, currentBookId, finishedAt, names) {
     derivedStateOf {
       val livePlayback = currentPlaybackState()
       if (livePlayback != null) {
         overlay(livePlayback)
       } else {
         this
-      }.toItemViewState(finishedAt)
+      }.toItemViewState(finishedAt, names)
     }
   }
 }

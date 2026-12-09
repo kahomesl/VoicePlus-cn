@@ -70,6 +70,7 @@ class BookOverviewViewModelTest {
         coEvery { search(any()) } returns emptyList()
       },
       contentRepo = mockk<BookContentRepo>(),
+      chapterNames = mockk { every { overridesForBook(any()) } returns MutableStateFlow(emptyList()) },
       sessionRepo = mockk<ListeningSessionRepo> {
         every { allSessions() } returns MutableStateFlow(emptyList())
       },
@@ -91,6 +92,7 @@ class BookOverviewViewModelTest {
       savedDensity.emit(3)
       val initial = awaitItem()
       initial.layoutMode shouldBe BookOverviewLayoutMode.Books
+      initial.currentBookId shouldBe currentBook.id
       initial.booksPerRow shouldBe 3
       val initialCurrentItem = initial.currentBook(currentBook.id)
       val initialOtherItem = initial.currentBook(otherBook.id)

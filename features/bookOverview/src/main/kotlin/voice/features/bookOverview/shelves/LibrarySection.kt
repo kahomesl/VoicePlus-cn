@@ -10,6 +10,7 @@ import voice.core.data.ShelfSort
 import voice.features.bookOverview.overview.BookOverviewItemViewState
 import voice.features.bookOverview.series.LibraryEntry
 
+internal const val CURRENT = "current"
 internal const val UP_NEXT = "upnext"
 
 private const val BOOK_ITEM = "book:"
@@ -45,9 +46,9 @@ internal fun librarySections(
   val homes = books.values.groupBy { placements[it.value.id]?.shelfId ?: LibraryShelf.OTHER }
   return buildList {
     val currentEntries = current.mapNotNull(books::get).map { book ->
-      LibraryEntry(null, listOf(book), sectionId = "current", itemId = "book:${book.value.id.value}")
+      LibraryEntry(null, listOf(book), sectionId = CURRENT, itemId = "book:${book.value.id.value}")
     }
-    if (currentEntries.isNotEmpty()) add(LibrarySection("current", null, currentEntries))
+    if (currentEntries.isNotEmpty()) add(LibrarySection(CURRENT, null, currentEntries))
     val queued = upNext.mapNotNull(books::get).mapIndexed { index, book ->
       LibraryEntry(null, listOf(book), sectionId = UP_NEXT, itemId = BOOK_ITEM + book.value.id.value, queuePosition = index + 1)
     }

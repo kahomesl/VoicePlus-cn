@@ -53,6 +53,8 @@ import voice.core.ui.formatShortTime
 import voice.core.ui.sharedBookCover
 import voice.features.bookOverview.overview.BookOverviewItemViewState
 import voice.features.bookOverview.overview.BookOverviewLayoutMode
+import voice.features.bookOverview.series.LibraryEntry
+import voice.features.bookOverview.shelves.CURRENT
 import voice.features.bookOverview.shelves.LibraryEntryTile
 import voice.features.bookOverview.shelves.LibrarySection
 import voice.features.bookOverview.shelves.LibraryShelfDragState
@@ -141,11 +143,7 @@ internal fun ListBooks(
               }
             }
           }
-          items(
-            items = section.entries,
-            key = { it.key },
-            contentType = { "item" },
-          ) { entry ->
+          val tile: @Composable (LibraryEntry, Modifier) -> Unit = { entry, modifier ->
             LibraryEntryTile(
               entry = entry,
               layout = BookOverviewLayoutMode.List,
@@ -160,10 +158,17 @@ internal fun ListBooks(
               selecting = selecting && !section.projection,
               selected = selected,
               onSelect = onSelect,
-              modifier = Modifier.animateItem(),
+              modifier = modifier,
               dragState = dragState,
               onOrganise = if (organising) onOrganise else null,
             )
+          }
+          if (section.id == CURRENT) {
+            item(key = CURRENT) { CurrentListeningStrip(section.entries, tile) }
+          } else {
+            items(section.entries, key = { it.key }, contentType = { "item" }) { entry ->
+              tile(entry, Modifier.animateItem())
+            }
           }
         }
       }

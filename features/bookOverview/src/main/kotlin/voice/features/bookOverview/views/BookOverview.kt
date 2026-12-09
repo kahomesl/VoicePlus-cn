@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyListState
@@ -72,7 +71,6 @@ import voice.core.data.LibraryOrganisation
 import voice.core.data.ShelfSort
 import voice.core.ui.AboutBookSheet
 import voice.core.ui.HoldSplashScreenWhile
-import voice.core.ui.PlayButton
 import voice.core.ui.VoiceTheme
 import voice.core.ui.glassCanvas
 import voice.core.ui.glassSource
@@ -88,6 +86,7 @@ import voice.features.bookOverview.overview.BookOverviewViewState
 import voice.features.bookOverview.search.BookSearchViewState
 import voice.features.bookOverview.series.SeriesDetails
 import voice.features.bookOverview.series.SeriesEditorSheet
+import voice.features.bookOverview.shelves.CURRENT
 import voice.features.bookOverview.shelves.LibrarySection
 import voice.features.bookOverview.shelves.LibraryShelfDragState
 import voice.features.bookOverview.shelves.ShelfControls
@@ -320,6 +319,8 @@ fun BookOverviewScreen(
         listOf("header:${section.id}") +
           if (!section.expanded) {
             emptyList()
+          } else if (section.id == CURRENT) {
+            listOf(CURRENT)
           } else if (section.entries.isEmpty()) {
             listOf("empty:${section.id}")
           } else {
@@ -592,14 +593,15 @@ internal fun BookOverview(
       }
     },
     snackbarHost = snackbar,
-    floatingActionButton = {
-      if (viewState.playButtonState != null) {
-        PlayButton(
-          modifier = Modifier.navigationBarsPadding(),
+    bottomBar = {
+      val bookId = viewState.currentBookId
+      val currentBook = viewState.books.values.firstNotNullOfOrNull { it[bookId] }
+      if (currentBook != null && viewState.playButtonState != null && !selecting && !organising && !viewState.searchActive) {
+        NowPlayingBar(
+          book = currentBook.value,
           playing = viewState.playButtonState == BookOverviewViewState.PlayButtonState.Playing,
-          fabSize = 56.dp,
-          iconSize = 24.dp,
-          onPlayClick = onPlayButtonClick,
+          onOpen = { onBookClick(currentBook.value.id) },
+          onPlayPause = onPlayButtonClick,
         )
       }
     },
@@ -611,7 +613,7 @@ internal fun BookOverview(
         .fillMaxSize()
         .glassSource(backdrop)
         .glassCanvas()
-        .padding(top = if (viewState.searchActive) barHeight else 0.dp)
+        .padding(top = if (viewState.searchActive) barHeight else 0.dp, bottom = contentPadding.calculateBottomPadding())
         .consumeWindowInsets(contentPadding),
     ) {
       when (viewState.layoutMode) {
