@@ -41,7 +41,7 @@ import java.time.Instant
  * Restores an external backup bundle after an OS-level wipe (uninstall/reinstall → SAF re-grant changes every
  * `content://` URI). Unlike the on-device [BackupRestorer] (same URIs, stored-id), this path must:
  *  1. trigger a scan and wait for it to finish, so the library exists under the NEW post-re-grant URIs and
- *     the scan's active-book reconcile has run;
+ *     the approved imports are available;
  *  2. re-key the snapshot (keyed to dead URIs) onto those freshly-scanned books by volume-namespaced relPath,
  *     via the strict, pure [RestoreReKeyer];
  *  3. write the matched, NEW-id-keyed rows additively, never clobbering a fresher live position.
@@ -86,7 +86,7 @@ internal class OsWipeRestorer(
     snapshot: LibrarySnapshot,
     covers: Map<String, java.io.File>,
   ): ReKeyResult = restoreGate.withRestoreActive {
-    // 1. Make the freshly-scanned, new-URI books exist AND the scan's setAllInactiveExcept reconcile complete
+    // 1. Ensure approved books exist under their freshly granted document URIs
     // before we read them. scanAndAwait joins the actual scan job (not the racy scannerActive flag).
     scanWaiter.scanAndAwait()
 

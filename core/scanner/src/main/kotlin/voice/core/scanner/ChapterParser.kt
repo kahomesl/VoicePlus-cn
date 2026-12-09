@@ -1,28 +1,24 @@
 package voice.core.scanner
 
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.flow.first
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.isAudioFile
 import voice.core.data.repo.ChapterRepo
 import voice.core.data.repo.getOrPut
-import voice.core.data.store.IgnoreFileTagsStore
 import voice.core.documentfile.CachedDocumentFile
 import java.time.Instant
 
 internal data class ChapterParseResult(
   val chapters: List<Chapter>,
   val firstChapterMetadata: Metadata?,
+  val titlesCurrent: Boolean,
 )
 
 @Inject
 internal class ChapterParser(
   private val chapterRepo: ChapterRepo,
   private val mediaAnalyzer: MediaAnalyzer,
-  @IgnoreFileTagsStore
-  private val ignoreFileTagsStore: DataStore<Boolean>,
 ) {
 
   // Use the filename when the title tag is identical to the album tag — this means
@@ -31,9 +27,9 @@ internal class ChapterParser(
   // file's TIT2 = album = "BookTitle"). The filename always contains the track number.
   private fun chapterName(
     metaData: Metadata,
-    ignoreFileTags: Boolean,
+    fileNameTitles: Boolean,
   ): String {
-    if (ignoreFileTags) return metaData.fileName
+    if (fileNameTitles) return metaData.fileName
     val title = metaData.title
     return if (title != null && title != metaData.album) title else metaData.fileName
   }
@@ -41,10 +37,11 @@ internal class ChapterParser(
   suspend fun parse(
     documentFile: CachedDocumentFile,
     forceReParse: Boolean = false,
+    fileNameTitles: Boolean = false,
   ): ChapterParseResult {
     val result = mutableListOf<Chapter>()
     val analyzedMetadata = mutableMapOf<ChapterId, Metadata>()
-    val ignoreFileTags = ignoreFileTagsStore.data.first()
+    var titlesCurrent = true
 
     suspend fun analyze(
       file: CachedDocumentFile,
@@ -56,7 +53,7 @@ internal class ChapterParser(
         id = id,
         duration = metaData.duration,
         fileLastModified = Instant.ofEpochMilli(file.lastModified),
-        name = chapterName(metaData, ignoreFileTags),
+        name = chapterName(metaData, fileNameTitles),
         markData = metaData.chapters,
         fileSize = file.length,
       )
@@ -70,7 +67,7 @@ internal class ChapterParser(
         // returns null; fall back to the existing chapter so a transient read failure can't drop it
         // (which would shrink the book and reset playback position) — matching the getOrPut path.
         val chapter = if (forceReParse) {
-          analyze(file, id)?.also { chapterRepo.put(it) } ?: chapterRepo.get(id)
+          analyze(file, id)?.also { chapterRepo.put(it) }
         } else {
           chapterRepo.getOrPut(
             id = id,
@@ -78,8 +75,8 @@ internal class ChapterParser(
             fileSize = file.length,
           ) {
             analyze(file, id)
-          } ?: chapterRepo.get(id)
-        }
+          }
+        } ?: chapterRepo.get(id)?.also { titlesCurrent = false }
         if (chapter != null) {
           result.add(chapter)
         }
@@ -95,6 +92,7 @@ internal class ChapterParser(
     val sortedChapters = result.sorted()
     return ChapterParseResult(
       chapters = sortedChapters,
+      titlesCurrent = titlesCurrent,
       firstChapterMetadata = sortedChapters.firstOrNull()?.let { analyzedMetadata[it.id] },
     )
   }

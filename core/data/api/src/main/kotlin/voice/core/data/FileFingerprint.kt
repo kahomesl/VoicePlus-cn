@@ -24,7 +24,7 @@ private fun Chapter.fingerprint(): FileFingerprint? {
 private fun ChapterId.fileName(): String? {
   val uri = value.toUri()
   return when {
-    uri.scheme == "file" -> uri.lastPathSegment
+    uri.scheme == "file" -> uri.lastPathSegment?.substringAfterLast(java.io.File.separatorChar)
     uri.authority == "com.android.externalstorage.documents" -> try {
       DocumentsContract.getDocumentId(uri).substringAfter(':').substringAfterLast('/')
     } catch (_: IllegalArgumentException) {

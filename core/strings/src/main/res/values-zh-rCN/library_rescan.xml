@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_scan_summary">检查有声书文件夹的变化，新发现的书由你选择是否添加。</string>
+    <string name="library_scan_running">正在检查有声书文件夹…</string>
+    <string name="library_scan_no_candidates">可访问的文件夹中没有待添加的新书。</string>
+    <string name="library_scan_candidates">有 %1$d 项待确认</string>
+    <string name="library_scan_open_library">回书库查看</string>
+    <string name="library_scan_failed">扫描未完成，请重试。</string>
+</resources>

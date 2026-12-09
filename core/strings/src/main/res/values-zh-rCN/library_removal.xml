@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_multi_select">多选</string>
+    <string name="library_remove_selected">移除所选书籍</string>
+    <plurals name="library_remove_books_title">
+        <item quantity="other">从书库移除 %d 本书？</item>
+    </plurals>
+    <string name="library_remove_keep_audio">所选书籍将从书库中隐藏，音频文件和收听进度会保留。</string>
+    <string name="library_remove_delete_audio">所选书籍将从书库中隐藏，其音频文件将被永久删除。文件夹、封面以及与其他书籍共用的音频会保留。</string>
+    <string name="library_delete_audio_failed">已从书库移除，但有部分音频文件未能删除。</string>
+    <string name="library_remove_failed">未能完成所选书籍的移除操作。</string>
+</resources>

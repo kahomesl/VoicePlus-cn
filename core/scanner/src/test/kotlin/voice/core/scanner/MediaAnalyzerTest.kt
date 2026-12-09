@@ -107,6 +107,16 @@ internal class MediaAnalyzerTest {
   }
 
   @Test
+  fun ffmpegUserTextFramesSupplySynopsisAndNarrator() {
+    val metadata = parse("file-title-tags.mp3").shouldNotBeNull()
+    metadata.fileName shouldBe "file-title-tags"
+    metadata.title shouldBe "标签标题"
+    metadata.artist shouldBe "测试作者"
+    metadata.synopsis shouldBe "文件夹作品的简介。"
+    metadata.narrator shouldBe "测试演播者"
+  }
+
+  @Test
   fun ogg() {
     val metadata = parse("auphonic_chapters_demo.ogg")
 

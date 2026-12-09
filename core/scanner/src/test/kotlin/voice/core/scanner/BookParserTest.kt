@@ -5,9 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
-import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -36,7 +34,6 @@ class BookParserTest {
     contentRepo = contentRepo,
     mediaAnalyzer = mediaAnalyzer,
     fileFactory = FileBasedDocumentFactory,
-    ignoreFileTagsStore = mockk { every { data } returns MutableStateFlow(false) },
   )
 
   @Test

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_multi_select">Select multiple books</string>
+    <string name="library_remove_selected">Remove selected books</string>
+    <plurals name="library_remove_books_title">
+        <item quantity="one">Remove %d book from the library?</item>
+        <item quantity="other">Remove %d books from the library?</item>
+    </plurals>
+    <string name="library_remove_keep_audio">The selection will be hidden from your library. Audio files and listening progress will be kept.</string>
+    <string name="library_remove_delete_audio">The selection will be hidden and its audio files will be permanently deleted. Folders, covers and audio shared with other books will be kept.</string>
+    <string name="library_delete_audio_failed">Removed from the library. Some audio files could not be deleted.</string>
+    <string name="library_remove_failed">Could not finish removing the selected books.</string>
+</resources>

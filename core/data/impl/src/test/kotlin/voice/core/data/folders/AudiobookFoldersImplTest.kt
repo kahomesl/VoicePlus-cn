@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Looper
 import androidx.core.net.toUri
 import io.kotest.matchers.shouldBe
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.first
@@ -25,8 +26,10 @@ class AudiobookFoldersImplTest {
   private val folder = "content://com.android.externalstorage.documents/tree/primary%3AAudiobooks".toUri()
   private val stores = FolderType.entries.associateWith { MemoryDataStore(emptySet<Uri>()) }
   private val grants = mutableSetOf<Uri>()
+  private val decisions = MemoryDataStore(ImportDecisions())
   private val resolver = mockk<ContentResolver> {
     every { takePersistableUriPermission(any(), any()) } answers { grants += firstArg<Uri>() }
+    every { releasePersistableUriPermission(any(), any()) } answers { grants -= firstArg<Uri>() }
   }
   private val folders = AudiobookFoldersImpl(
     rootAudioBookFoldersStore = stores.getValue(FolderType.Root),
@@ -38,7 +41,8 @@ class AudiobookFoldersImplTest {
     persistedUriPermissions = object : PersistedUriPermissions {
       override fun persistedUris(): Set<Uri> = grants.toSet()
     },
-    bookContentRepo = mockk(),
+    bookContentRepo = mockk { coEvery { all() } returns emptyList() },
+    importDecisions = decisions,
   )
 
   private fun storeWrites() = shadowOf(Looper.getMainLooper()).idle()
@@ -53,6 +57,20 @@ class AudiobookFoldersImplTest {
     storeWrites()
 
     configured() shouldBe mapOf(FolderType.Author to setOf(folder))
+  }
+
+  @Test
+  fun `removing a root clears its approvals and grouping even for opaque document ids`() = runTest {
+    val book = "$folder/document/opaque-book-id"
+    val other = "content://com.android.externalstorage.documents/tree/other/document/opaque-book-id"
+    folders.add(folder, FolderType.Root, setOf(book))
+    storeWrites()
+    decisions.data.first().approved shouldBe setOf(book)
+    decisions.updateData { it.copy(approved = it.approved + other, groups = mapOf(book to FolderType.Author, other to FolderType.Root)) }
+    folders.remove(folder, FolderType.Root)
+    storeWrites()
+    decisions.data.first().approved shouldBe setOf(other)
+    decisions.data.first().groups shouldBe mapOf(other to FolderType.Root)
   }
 
   @Test

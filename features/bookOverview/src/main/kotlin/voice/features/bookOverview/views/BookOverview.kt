@@ -76,6 +76,7 @@ import voice.core.ui.glassCanvas
 import voice.core.ui.glassSource
 import voice.core.ui.rememberGlassBackdrop
 import voice.features.bookOverview.bottomSheet.BottomSheetContent
+import voice.features.bookOverview.bottomSheet.BottomSheetItem
 import voice.features.bookOverview.deleteBook.DeleteBookDialog
 import voice.features.bookOverview.di.BookOverviewGraph
 import voice.features.bookOverview.editBook.EditBookDialog
@@ -307,8 +308,11 @@ fun BookOverviewScreen(
     }
   }
   val current = viewState.books[BookOverviewCategory.CURRENT].orEmpty().keys.toList()
-  val sections = remember(flatBooks, current, viewState.organisation, shelfViewModel.filter, sortInputs, viewState.upNext) {
-    librarySections(flatBooks, current, viewState.organisation ?: LibraryOrganisation(), shelfViewModel.filter, viewState.upNext)
+  val individualBooks = shelfViewModel.selecting && shelfViewModel.individualSelection
+  val sections = remember(flatBooks, current, viewState.organisation, shelfViewModel.filter, sortInputs, viewState.upNext, individualBooks) {
+    librarySections(
+      flatBooks, current, viewState.organisation ?: LibraryOrganisation(), shelfViewModel.filter, viewState.upNext, individualBooks,
+    )
   }
   val seriesEntries = sections.flatMap { it.entries }
   // Once the library has its books, not once a scan ends: a scan can run for long, and restoring then would
@@ -368,8 +372,13 @@ fun BookOverviewScreen(
             seriesViewModel.create(shelfViewModel.selected.toList())
             shelfViewModel.cancelSelection()
           },
+          onRemoveSelection = {
+            val titles = shelfViewModel.selected.mapNotNull { id -> flatBooks[id]?.value?.let { id to it.name } }.toMap()
+            deleteBookViewModel.requestRemoval(titles)
+          },
         )
       },
+      discoveryBanner = { ImportReviewBanner(bookGraph.importReview) },
       snackbar = { SnackbarHost(snackbar) },
       onShelfToggle = { section -> if (!section.projection) shelfViewModel.toggleExpanded(section.id, section.expanded) },
       onShelfMenu = { shelfViewModel.dialog = ShelfDialog.Menu(it) },
@@ -483,7 +492,10 @@ fun BookOverviewScreen(
     DeleteBookDialog(
       viewState = deleteBookViewState,
       onDismiss = deleteBookViewModel::onDismiss,
-      onConfirmRemove = deleteBookViewModel::onConfirmRemove,
+      onConfirmRemove = {
+        deleteBookViewModel.onConfirmRemove()
+        shelfViewModel.cancelSelection()
+      },
       onToggleDeleteFiles = deleteBookViewModel::onToggleDeleteFiles,
     )
   }
@@ -507,6 +519,7 @@ fun BookOverviewScreen(
             scope.launch {
               sheetState.hide()
               showBottomSheet = false
+              if (item == BottomSheetItem.SelectBooks) bookOverviewViewModel.onSearchActiveChange(false)
               bottomSheetViewModel.onItemClick(item)
             }
           },
@@ -541,6 +554,7 @@ internal fun BookOverview(
   openSeriesKey: String? = null,
   sections: List<LibrarySection> = emptyList(),
   libraryBar: @Composable (LayerBackdrop?) -> Unit = {},
+  discoveryBanner: @Composable () -> Unit = {},
   snackbar: @Composable () -> Unit = {},
   onShelfToggle: (LibrarySection) -> Unit = {},
   onShelfMenu: (String) -> Unit = {},
@@ -573,6 +587,7 @@ internal fun BookOverview(
                 .wrapContentHeight(Alignment.Bottom),
             )
           }
+          if (!selecting && !organising) discoveryBanner()
           if (viewState.showAddBookHint) {
             TextButton(onClick = onBookFolderClick, modifier = Modifier.padding(horizontal = 16.dp)) {
               Text(stringResource(StringsR.string.library_add_audiobooks))

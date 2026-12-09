@@ -150,6 +150,17 @@ class MediaScanTriggerTest {
   }
 
   @Test
+  fun `manual rescan reports failures and checks file changes without waiting for covers`() = runTest {
+    val trigger = trigger()
+    failNextFileScan = true
+    trigger.scanChangesAndAwait() shouldBe false
+    coverGate = CompletableDeferred()
+    trigger.scanChangesAndAwait() shouldBe true
+    forcedReParses shouldBe listOf(false, false)
+    coverGate!!.complete(Unit)
+  }
+
+  @Test
   fun `a forced re-parse survives a restart until one finishes`() = runTest {
     val trigger = trigger()
     trigger.scanOnFolderChanges()

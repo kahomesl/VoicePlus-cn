@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="discovery_found">
+        <item quantity="other">发现 %d 个待导入的有声书文件或文件夹</item>
+    </plurals>
+    <string name="discovery_review">查看</string>
+    <string name="discovery_title">选择要导入的有声书</string>
+    <string name="discovery_later">稍后处理</string>
+    <string name="discovery_select_all">全选</string>
+    <string name="discovery_source">%1$s · %2$s</string>
+    <string name="discovery_change_grouping">更改文件夹的分书方式</string>
+    <string name="discovery_group_single">将整个文件夹合为一本书</string>
+    <string name="discovery_group_children">每个文件或子文件夹各算一本书</string>
+    <string name="discovery_group_author">按作者文件夹分组，再按作品分书</string>
+    <string name="discovery_add">导入所选 (%d)</string>
+    <string name="discovery_ignore">忽略</string>
+    <plurals name="discovery_ignore_title">
+        <item quantity="other">忽略选中的 %d 项？</item>
+    </plurals>
+    <string name="discovery_ignore_detail">今后扫描时会跳过这些项目。音频文件会保留在设备上。</string>
+</resources>

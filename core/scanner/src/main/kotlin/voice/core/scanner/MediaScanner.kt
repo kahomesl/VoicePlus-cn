@@ -2,17 +2,24 @@ package voice.core.scanner
 
 import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import voice.core.data.BookId
 import voice.core.data.audioFileCount
 import voice.core.data.fitIntoOneBook
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.FolderType
+import voice.core.data.folders.ImportCandidate
+import voice.core.data.folders.ImportDecisions
+import voice.core.data.folders.bookFiles
 import voice.core.data.isAudioFile
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.ChapterRepo
 import voice.core.data.store.ExcludedBooksStore
+import voice.core.data.store.IgnoreFileTagsStore
 import voice.core.documentfile.CachedDocumentFile
+import voice.core.documentfile.nameWithoutExtension
 import voice.core.documentfile.walk
 import voice.core.logging.api.Logger
 
@@ -27,141 +34,143 @@ internal class MediaScanner(
   private val excludedBooksStore: DataStore<Set<String>>,
   private val chapterRepo: ChapterRepo,
   private val progressCarryOver: ProgressCarryOver,
+  @IgnoreFileTagsStore private val titleSource: DataStore<Boolean>,
+  private val importDecisions: DataStore<ImportDecisions>,
 ) {
 
   suspend fun scan(
     folders: Map<FolderType, List<CachedDocumentFile>>,
     forceReParse: Boolean = false,
   ) {
-    val excludedIds = excludedBooksStore.data.first()
-    val files = folders.flatMap { (folderType, files) ->
-      when (folderType) {
-        FolderType.SingleFile, FolderType.SingleFolder -> {
-          files
-        }
-        FolderType.Root -> {
-          files.flatMap { file ->
-            file.children
-          }
-        }
-        FolderType.Author -> {
-          files.flatMap { folder ->
-            folder.children.flatMap { author ->
-              if (author.isFile) {
-                listOf(author)
-              } else {
-                author.children
-              }
+    val roots = folders.values.flatten()
+    val probeFile = roots.asSequence().flatMap { it.walk() }
+      .firstOrNull { it.isAudioFile() && it.uri.authority == "com.android.externalstorage.documents" }
+    if (probeFile != null && deviceHasPermissionBug.checkForBugAndSet(probeFile)) {
+      Logger.w("Device has permission bug, aborting scan! Probed $probeFile")
+      return
+    }
+
+    val library = contentRepo.all()
+    val imported = library.associateBy { it.id.value }
+    val excluded = excludedBooksStore.data.first()
+    val decisions = importDecisions.data.first()
+    val files = linkedMapOf<String, LocatedBook>()
+    val pending = linkedMapOf<String, ImportCandidate>()
+
+    for ((sourceType, sources) in folders) {
+      for (source in sources) {
+        suspend fun discover(file: CachedDocumentFile, folderName: String) {
+          currentCoroutineContext().ensureActive()
+          val id = file.uri.toString()
+          if (id in excluded || id in decisions.ignored) return
+          val group = decisions.groups[id]
+          if (file.isDirectory && (group == FolderType.Root || group == FolderType.Author)) {
+            for ((child, author) in file.bookFiles(group)) discover(child, author ?: file.nameWithoutExtension())
+          } else if (id in imported || id in decisions.approved || sourceType == FolderType.SingleFile) {
+            files[id] = LocatedBook(file, folderName, source, sourceType)
+          } else {
+            val count = file.audioFileCount()
+            if (count > 0) {
+              pending[id] = LocatedBook(file, folderName, source, sourceType).candidate(count)
             }
           }
         }
+        for ((file, author) in source.bookFiles(sourceType)) {
+          discover(file, author ?: source.nameWithoutExtension())
+        }
       }
     }
 
-    // Books found by this scan that are STILL under a currently-configured folder. Gating the bulk reconcile
-    // on LIVE membership (not just this scan's stale folder snapshot) means a folder removed mid-scan can't
-    // have its books bulk-re-activated here — closing the window where an early-return or cancellation before
-    // the per-book loop (below) would otherwise leave them active with no later scan able to clear them.
-    // Excluded books are omitted so they stay inactive even when their files are found.
-    val foundIds = files.map { BookId(it.uri) }.filter { it.value !in excludedIds }
-    val activeIds = mutableListOf<BookId>()
-    for (id in foundIds) {
-      if (audiobookFolders.isManaged(id)) activeIds += id
-    }
-    // A scan that finds no files, or one where a configured folder couldn't be listed, can't tell
-    // the books it missed from deleted ones. Reconciling then would deactivate the books under that
-    // folder and blank them from the library, so only reconcile when the scan looks healthy. A
-    // folder that lists no entries was emptied, like when its books moved to another folder, so it
-    // doesn't hold reconciling back. A partial failure deeper inside a folder is not detected.
-    val aConfiguredFolderIsUnlisted = folders.values.flatten().any { !it.childrenListed }
-    val reconciles = files.isNotEmpty() && !aConfiguredFolderIsUnlisted
-    // before the books found again are reconciled, so they can be told apart from the ones that moved
-    val previousBooks = PreviousBooks(
-      library = contentRepo.all(),
-      scanned = foundIds.toSet(),
-      excluded = excludedIds,
-      reconciles = reconciles,
-      chapterRepo = chapterRepo,
-    )
-    if (reconciles) {
-      contentRepo.setAllInactiveExcept(activeIds)
-    } else if (files.isNotEmpty()) {
-      Logger.w("Skipping reconciliation: a configured folder could not be listed.")
+    val approvals = files.keys.filterTo(mutableSetOf()) { it in decisions.approved || imported[it]?.isActive != true }
+    val previousBooks = if (approvals.isEmpty()) null else {
+      val fullyListed = roots.all { root -> root.walk().all { !it.isDirectory || it.childrenListed } } &&
+        audiobookFolders.withoutAccess().first().values.all { it.isEmpty() }
+      PreviousBooks(
+        library = library,
+        scanned = (files.keys + pending.keys).mapTo(mutableSetOf(), ::BookId),
+        excluded = excluded,
+        reconciles = fullyListed,
+        chapterRepo = chapterRepo,
+      )
     }
 
-    val probeFile = folders.values.flatten().findProbeFile()
-    if (probeFile != null) {
-      if (deviceHasPermissionBug.checkForBugAndSet(probeFile)) {
-        Logger.w("Device has permission bug, aborting scan! Probed $probeFile")
-        return
+    val fileNameTitles = titleSource.data.first()
+    val completed = mutableSetOf<String>()
+    for ((id, book) in files) {
+      val refreshMetadata = forceReParse || imported[id]?.fileNameTitles != fileNameTitles
+      if (scan(book, refreshMetadata, fileNameTitles, previousBooks.takeIf { id in approvals })) {
+        completed += id
+      } else if (id !in imported && book.file.audioFileCount() > 0) {
+        pending[id] = book.candidate()
       }
     }
-
-    files
-      .sortedBy { it.audioFileCount() }
-      .forEach { file ->
-        scan(file, excludedIds, forceReParse, previousBooks)
-      }
+    importDecisions.updateData { latest ->
+      val live = audiobookFolders.all().first().sourceKeys()
+      latest.copy(
+        pending = pending.values.filter {
+          (it.sourceType to it.source) in live && it.id !in latest.ignored && it.id !in completed
+        },
+        approved = latest.approved - completed,
+      )
+    }
   }
 
-  private fun List<CachedDocumentFile>.findProbeFile(): CachedDocumentFile? {
-    return asSequence().flatMap { it.walk() }
-      .firstOrNull { child ->
-        child.isAudioFile() && child.uri.authority == "com.android.externalstorage.documents"
-      }
+  private class LocatedBook(
+    val file: CachedDocumentFile,
+    val folderName: String,
+    val source: CachedDocumentFile,
+    val sourceType: FolderType,
+  ) {
+    fun candidate(count: Int = file.audioFileCount()) = ImportCandidate(
+      file.uri.toString(), file.nameWithoutExtension(), folderName, file.isDirectory, count, source.uri.toString(), sourceType,
+    )
   }
 
   private suspend fun scan(
-    file: CachedDocumentFile,
-    excludedIds: Set<String>,
+    book: LocatedBook,
     forceReParse: Boolean,
-    previousBooks: PreviousBooks,
-  ) {
-    if (BookId(file.uri).value in excludedIds) return
-
-    val parseResult = chapterParser.parse(file, forceReParse)
-    val chapters = parseResult.chapters
-    if (chapters.isEmpty()) {
-      // A folder that still lists entries but holds no audio lost its files for real, like after
-      // deleting them with a file manager, so the book can't play and leaves the library. An empty
-      // or unreadable folder is left alone: that is what a dropped permission or an unmounted volume
-      // looks like, and its books must not be blanked. Progress stays stored either way.
-      if (file.isDirectory && file.children.isNotEmpty() && file.audioFileCount() == 0) {
-        contentRepo.update(BookId(file.uri)) { it.copy(isActive = false) }
-      }
-      return
-    }
+    fileNameTitles: Boolean,
+    previousBooks: PreviousBooks?,
+  ): Boolean {
+    val file = book.file
+    val id = BookId(file.uri)
+    val parsed = chapterParser.parse(file, forceReParse, fileNameTitles)
+    val chapters = parsed.chapters
+    if (chapters.isEmpty()) return false
     val chapterIds = chapters.map { it.id }
     if (!chapterIds.fitIntoOneBook()) {
       Logger.e("Skipping $file, its ${chapters.size} chapters are too many for one book")
-      return
+      return false
     }
+    // Providers can return an empty subtree during a disconnect, even while adjacent folders still list.
+    val existing = contentRepo.get(id)
+    if (existing != null && !chapterIds.toHashSet().containsAll(existing.chapters) &&
+      file.walk().any { it.isDirectory && (!it.childrenListed || it.children.isEmpty()) }
+    ) return false
 
-    val content = bookParser.parseAndStore(
-      chapters = chapters,
-      file = file,
-      firstChapterMetadata = parseResult.firstChapterMetadata,
-      forceReParse = forceReParse,
-    )
-
-    // Gate activation on the LIVE folder set rather than blindly forcing isActive=true. This scan may have
-    // snapshotted its folder list (in MediaScanTrigger) before the user removed the folder; without this
-    // check, the slow per-book loop would re-activate the removed folder's books AFTER remove() already
-    // deactivated them, leaving zombies the empty-scan reconcile guard never clears. Consulting live
-    // membership here makes a re-activation unable to outlive the removal under any interleaving.
-    val isManaged = audiobookFolders.isManaged(BookId(file.uri))
-    contentRepo.update(content.id) { current ->
-      val currentChapterGone = current.currentChapter !in chapterIds
-      val updated = current.copy(
-        chapters = chapterIds,
-        currentChapter = if (currentChapterGone) chapterIds.first() else current.currentChapter,
-        positionInChapter = if (currentChapterGone) 0 else current.positionInChapter,
-        isActive = isManaged,
-      )
-      validateIntegrity(updated, chapters)
-      updated
+    var completed = false
+    audiobookFolders.whileConfigured(book.source.uri, book.sourceType) {
+      // Excluding a book commits to this same store before deactivating its row. Serialize activation
+      // with that decision, so neither a restart nor a concurrent removal can resurrect a hidden book.
+      excludedBooksStore.updateData { excluded ->
+        if (id.value in excluded) return@updateData excluded
+        val refreshTags = forceReParse || parsed.firstChapterMetadata != null || existing?.chapters?.firstOrNull() != chapterIds.first()
+        val content = bookParser.parseAndStore(chapters, file, parsed.firstChapterMetadata, refreshTags, fileNameTitles)
+        contentRepo.update(content.id) { current ->
+          val currentChapterGone = current.currentChapter !in chapterIds
+          current.copy(
+            chapters = chapterIds,
+            currentChapter = if (currentChapterGone) chapterIds.first() else current.currentChapter,
+            positionInChapter = if (currentChapterGone) 0 else current.positionInChapter,
+            isActive = true,
+            fileNameTitles = fileNameTitles.takeIf { parsed.titlesCurrent },
+          ).also { validateIntegrity(it, chapters) }
+        }
+        if (previousBooks != null) progressCarryOver.carryOver(id, previousBooks)
+        completed = true
+        excluded
+      }
     }
-    // a removed folder's book doesn't take over anyone's progress
-    if (isManaged) progressCarryOver.carryOver(content.id, previousBooks)
+    return completed
   }
 }

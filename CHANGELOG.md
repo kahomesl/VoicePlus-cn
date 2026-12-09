@@ -1,5 +1,11 @@
 # VoicePlus Changelog
 
+## 简体中文版 1.33.5
+
+- 全屏播放页采用液态玻璃控制键，保留竖版封面、LRC 同步字幕和自定义工具栏。
+- 书库支持批量移除；新发现的作品由用户选择导入和分书方式，设置中可手动重新扫描。
+- 默认按文件和文件夹命名，继续读取标签里的作者、演播者、系列、简介和内嵌封面。
+
 ## v1.31 — About This Book, Ratings & a New Grid
 
 - About this book: a sheet with the cover, author, narrator, series, genre, length and synopsis, opened from the first item of a book's long-press menu or from an optional player toolbar button ([#39](https://github.com/M1sterMo/VoicePlus/discussions/39)).

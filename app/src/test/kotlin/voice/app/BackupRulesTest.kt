@@ -161,6 +161,7 @@ class BackupRulesTest {
 
   private companion object {
     val baseDatastorePaths = listOf(
+      "datastore/importDecisions",
       "datastore/audiobookFolders",
       "datastore/SingleFolderAudiobookFolders",
       "datastore/SingleFileAudiobookFolders",

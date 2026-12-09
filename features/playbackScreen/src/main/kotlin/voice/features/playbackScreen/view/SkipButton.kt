@@ -1,17 +1,17 @@
+// Adapted from PaulWoitaschek/Voice at 51cc5238 (GPL-3.0), modified for VoicePlus-cn.
 package voice.features.playbackScreen.view
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ripple
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import voice.core.strings.R
@@ -20,26 +20,20 @@ import voice.core.strings.R
 internal fun SkipButton(
   forward: Boolean,
   onClick: () -> Unit,
-  enabled: Boolean = true,
+  modifier: Modifier = Modifier,
 ) {
-  Icon(
-    modifier = Modifier
-      .clickable(
-        enabled = enabled,
-        interactionSource = remember { MutableInteractionSource() },
-        indication = ripple(bounded = false),
-        onClick = onClick,
-      )
-      .size(52.dp)
-      .padding(10.dp)
-      .scale(scaleX = if (forward) -1f else 1F, scaleY = 1f),
-    imageVector = Icons.Filled.Replay,
-    contentDescription = stringResource(
-      id = if (forward) {
-        R.string.fast_forward
-      } else {
-        R.string.rewind
-      },
-    ),
-  )
+  val haptics = LocalHapticFeedback.current
+  IconButton(
+    modifier = modifier.aspectRatio(1f, matchHeightConstraintsFirst = true),
+    onClick = {
+      haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+      onClick()
+    },
+  ) {
+    Icon(
+      modifier = Modifier.size(29.dp).graphicsLayer { scaleX = if (forward) -1f else 1f },
+      imageVector = Icons.Filled.Replay,
+      contentDescription = stringResource(if (forward) R.string.fast_forward else R.string.rewind),
+    )
+  }
 }

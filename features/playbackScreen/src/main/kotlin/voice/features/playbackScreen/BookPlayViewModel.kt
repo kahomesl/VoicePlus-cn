@@ -137,7 +137,9 @@ class BookPlayViewModel(
     }
 
     val sleepTime = remember { sleepTimer.state }.collectAsState().value
-    val hasMoreThanOneChapter = book.chapters.sumOf { it.chapterMarks.count() } > 1
+    val chapterCounts = remember(book.chapters) { book.chapters.runningFold(0) { count, chapter -> count + chapter.chapterMarks.size } }
+    val chapterCount = chapterCounts.last()
+    val hasMoreThanOneChapter = chapterCount > 1
 
     val overrides by remember(persistedBook.content.id) {
       chapterNameOverrideRepo.overridesForBook(persistedBook.content.id)
@@ -151,6 +153,9 @@ class BookPlayViewModel(
       sleepTimerState = sleepTime.toViewState(),
       playing = isPlaying,
       title = book.content.name,
+      author = book.content.author?.takeIf { it.isNotBlank() },
+      chapterCount = chapterCount,
+      chapterNumber = chapterCounts[book.content.currentChapterIndex] + book.currentChapter.chapterMarks.indexOf(currentMark) + 1,
       showPreviousNextButtons = hasMoreThanOneChapter,
       chapterName = chapterName.takeIf { hasMoreThanOneChapter },
       duration = currentMark.durationMs.milliseconds,

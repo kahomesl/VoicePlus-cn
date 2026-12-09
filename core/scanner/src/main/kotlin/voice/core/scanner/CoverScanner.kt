@@ -10,7 +10,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import voice.core.data.Book
-import voice.core.data.store.IgnoreFileTagsStore
 import voice.core.data.store.NoEmbeddedCoverStore
 import voice.core.data.toUri
 import voice.core.documentfile.CachedDocumentFileFactory
@@ -42,8 +41,6 @@ internal class CoverScanner(
   private val coverSaver: CoverSaver,
   private val coverExtractor: CoverExtractor,
   private val documentFileFactory: CachedDocumentFileFactory,
-  @IgnoreFileTagsStore
-  private val ignoreFileTagsStore: DataStore<Boolean>,
   @NoEmbeddedCoverStore
   private val noEmbeddedCoverStore: DataStore<Set<String>>,
 ) {
@@ -75,7 +72,7 @@ internal class CoverScanner(
       return
     }
 
-    if (!ignoreFileTagsStore.data.first() && book.noEmbeddedCoverKey() !in noEmbeddedCoverStore.data.first()) {
+    if (book.noEmbeddedCoverKey() !in noEmbeddedCoverStore.data.first()) {
       scanForEmbeddedCover(book)
     }
   }

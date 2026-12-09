@@ -3,6 +3,7 @@ package voice.features.folderPicker.selectType
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import voice.core.data.BookId
+import voice.core.data.folders.bookFiles
 import voice.core.data.isAudioFile
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.nameWithoutExtension
@@ -35,22 +36,10 @@ internal suspend fun CachedDocumentFile.books(
   mode: FolderMode,
   excludedIds: Set<String> = emptySet(),
 ): List<SelectFolderTypeViewState.Book> {
-  val files = when (mode) {
-    FolderMode.SingleBook -> listOf(this to null)
-    FolderMode.Audiobooks -> children.map { it to null }
-    FolderMode.Authors -> children.flatMap { author ->
-      if (author.isFile) {
-        listOf(author to null)
-      } else {
-        val authorName = author.nameWithoutExtension()
-        author.children.map { it to authorName }
-      }
-    }
-  }
-  return files
+  return bookFiles(mode.toFolderType())
     .filter { (file, _) -> BookId(file.uri).value !in excludedIds }
     .map { (file, author) ->
-      SelectFolderTypeViewState.Book(name = file.nameWithoutExtension(), author = author, fileCount = file.audioFileCount())
+      SelectFolderTypeViewState.Book(id = file.uri.toString(), name = file.nameWithoutExtension(), author = author, fileCount = file.audioFileCount())
     }
     .filter { it.fileCount > 0 }
 }

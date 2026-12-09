@@ -72,7 +72,8 @@ class SelectFolderTypeViewModel(
 
   internal fun add() {
     val mode = selectedMode.value ?: return
-    audiobookFolders.add(uri, mode.toFolderType())
+    val preview = structure.value?.booksByMode?.get(mode) ?: return
+    audiobookFolders.add(uri, mode.toFolderType(), preview.mapTo(mutableSetOf()) { it.id })
     when (origin) {
       Origin.Default -> navigator.setRoot(Destination.BookOverview)
       Origin.Onboarding -> navigator.goTo(Destination.OnboardingCompletion)

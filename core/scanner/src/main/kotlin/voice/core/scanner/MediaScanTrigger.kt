@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -164,6 +165,17 @@ internal constructor(
     job
   }
 
+  /** A manual incremental scan waits for file discovery. Cover refresh continues in the background. */
+  public suspend fun scanChangesAndAwait(): Boolean {
+    var job = scanInternal(restartIfScanning = true, forceReParse = false)
+    while (true) {
+      job.join()
+      val latest = synchronized(scanLock) { scanningJob }
+      if (latest == null || latest === job) return !job.isCancelled
+      job = latest
+    }
+  }
+
   private fun startCoverScan() = synchronized(scanLock) {
     coverJob?.cancel()
     coverJob = scope.launch {
@@ -178,10 +190,8 @@ internal constructor(
    */
   public fun scanOnFolderChanges() {
     scope.launch {
-      audiobookFolders.all()
-        .map { it.keys() }
-        .distinctUntilChanged()
-        .drop(1)
+      val changedFolders = audiobookFolders.all().map { it.keys() }.distinctUntilChanged().drop(1)
+      merge(changedFolders.map { Unit }, audiobookFolders.importsRequested)
         .collect { scan(restartIfScanning = true) }
     }
   }

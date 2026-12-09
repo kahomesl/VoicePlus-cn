@@ -15,6 +15,12 @@
     requireFlags="deviceToDeviceTransfer" />
   <exclude
     domain="file"
+    path="datastore/importDecisions" />
+  <exclude
+    domain="file"
+    path="datastore/importDecisions.tmp" />
+  <exclude
+    domain="file"
     path="datastore/audiobookFolders" />
   <exclude
     domain="file"

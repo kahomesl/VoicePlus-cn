@@ -63,6 +63,12 @@ class LibrarySectionTest {
     librarySections(books, emptyList(), organisation, ShelfFilter.NOT_STARTED).single().entries.single().books shouldBe listOf(next)
   }
 
+  @Test fun `individual selection shows each series member as its own selectable book`() {
+    val entries = librarySections(books, emptyList(), organisation, ShelfFilter.ALL, individualBooks = true).single().entries
+    entries.map { it.allBooks.single() } shouldBe listOf(finished, current, next)
+    entries.map { it.seriesName }.distinct() shouldBe listOf(null)
+  }
+
   @Test fun `empty user shelves remain and other books hides only when empty`() {
     val empty = organisation.copy(placements = emptyList(), series = emptyList())
     librarySections(emptyMap(), emptyList(), empty, ShelfFilter.ALL).map { it.id } shouldBe listOf("fantasy")

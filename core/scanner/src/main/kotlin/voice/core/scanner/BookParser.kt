@@ -2,15 +2,12 @@ package voice.core.scanner
 
 import android.content.Context
 import android.net.Uri
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.flow.first
 import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.Chapter
 import voice.core.data.repo.BookContentRepo
-import voice.core.data.store.IgnoreFileTagsStore
 import voice.core.data.toUri
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.CachedDocumentFileFactory
@@ -23,8 +20,6 @@ internal class BookParser(
   private val contentRepo: BookContentRepo,
   private val mediaAnalyzer: MediaAnalyzer,
   private val fileFactory: CachedDocumentFileFactory,
-  @IgnoreFileTagsStore
-  private val ignoreFileTagsStore: DataStore<Boolean>,
 ) {
 
   suspend fun parseAndStore(
@@ -32,6 +27,7 @@ internal class BookParser(
     file: CachedDocumentFile,
     firstChapterMetadata: Metadata? = null,
     forceReParse: Boolean = false,
+    fileNameTitles: Boolean = false,
   ): BookContent {
     val id = BookId(file.uri)
     val existing = contentRepo.get(id)
@@ -40,18 +36,12 @@ internal class BookParser(
       return existing
     }
 
-    val ignoreFileTags = ignoreFileTagsStore.data.first()
-    val analyzed = if (ignoreFileTags) {
-      null
-    } else {
-      firstChapterMetadata ?: run {
-        val uri = chapters.first().id.toUri()
-        mediaAnalyzer.analyze(fileFactory.create(uri))
-      }
-    }
-    val parsed = parse(chapters, id, analyzed, file)
+    val analyzed = firstChapterMetadata ?: mediaAnalyzer.analyze(fileFactory.create(chapters.first().id.toUri()))
+    // Keep the last readable tags if the provider temporarily fails to open this file.
+    if (existing != null && analyzed == null) return existing
+    val parsed = parse(chapters, id, analyzed, file, fileNameTitles)
 
-    // When re-parsing an existing book (e.g. after toggling "ignore file tags"), only the
+    // When re-parsing an existing book (e.g. after switching the title source), only the
     // metadata derived from tags/file names is refreshed. Playback-related state such as the
     // position, speed and added/last-played timestamps is preserved. The one-time synopsis
     // look-up for books from before synopses changes nothing else.
@@ -79,6 +69,7 @@ internal class BookParser(
     id: BookId,
     analyzed: Metadata?,
     file: CachedDocumentFile,
+    fileNameTitles: Boolean = false,
   ): BookContent {
     return BookContent(
       id = id,
@@ -86,9 +77,11 @@ internal class BookParser(
       addedAt = Instant.now(),
       author = analyzed?.artist,
       lastPlayedAt = Instant.EPOCH,
-      name = analyzed?.album
-        ?: analyzed?.title?.takeIf { file.isFile }
-        ?: file.bookName(),
+      name = if (fileNameTitles) {
+        file.bookName()
+      } else {
+        analyzed?.album ?: analyzed?.title?.takeIf { file.isFile } ?: file.bookName()
+      },
       playbackSpeed = 1F,
       skipSilence = false,
       chapters = chapters.map { it.id },

@@ -1,8 +1,8 @@
 # VoicePlus 简体中文版
 
-**[直接下载 VoicePlus 1.33.4 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.33.4/VoicePlus-cn-1.33.4-release.apk)** · 适用于 Android 9 及以上 · [查看汉化版发布记录](https://github.com/kahomesl/VoicePlus-cn/releases)
+**[直接下载 VoicePlus 1.33.5 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.33.5/VoicePlus-cn-1.33.5-release.apk)** · 适用于 Android 9 及以上 · [查看汉化版发布记录](https://github.com/kahomesl/VoicePlus-cn/releases)
 
-已安装本仓库 **1.33.2 正式版** 的用户可直接覆盖安装 1.33.4。升级后可从原位置续听，书库、系列、书签、收听记录和音效设置均会保留。
+已安装本仓库 **1.33.4 正式版** 或 **1.33.5 文件标题测试版** 的用户可直接覆盖安装。已有书籍无需重新导入，收听进度和书签会保留。
 
 如果手机上已安装上游正式版，请先在「备份与恢复」中将收听数据备份到自选文件夹。汉化版与上游使用相同包名，但签名不同，需要卸载上游版后再安装汉化版，随后即可恢复备份。
 
@@ -12,12 +12,19 @@ VoicePlus 是一款开源的 Android 本地有声书播放器。你可以按书�
 
 ## 应用截图
 
-以下截图来自 VoicePlus 1.33.4 正式版，展示浅色和深色界面。书籍、书签和收听记录均为演示数据，点击图片可查看原图。
+以下是 1.33.5 正式版的全屏播放页、新书导入面板和书库设置。点击图片可查看原图。
+
+<p align="center">
+  <a href="docs/screenshots/zh-CN/playback.png"><img src="docs/screenshots/zh-CN/playback.png" width="32%" alt="液态玻璃全屏播放页，显示竖版封面和同步字幕"></a>
+  <a href="docs/screenshots/zh-CN/import-review.png"><img src="docs/screenshots/zh-CN/import-review.png" width="32%" alt="发现新书后，勾选作品并选择文件夹的分书方式"></a>
+  <a href="docs/screenshots/zh-CN/library-settings.png"><img src="docs/screenshots/zh-CN/library-settings.png" width="32%" alt="书库设置中的重新扫描和文件标题选项"></a>
+</p>
+
+以下书库、音效及收听记录截图来自 1.33.4，使用演示书籍和记录。
 
 <p align="center">
   <a href="docs/screenshots/zh-CN/library.png"><img src="docs/screenshots/zh-CN/library.png" width="32%" alt="横向续听卡、系列海报书架和显示当前章节的液态玻璃播放栏"></a>
   <a href="docs/screenshots/zh-CN/series.png"><img src="docs/screenshots/zh-CN/series.png" width="32%" alt="展开「城市漫游」系列，按顺序展示三本有声书"></a>
-  <a href="docs/screenshots/zh-CN/playback.png"><img src="docs/screenshots/zh-CN/playback.png" width="32%" alt="深色播放器随音频进度显示同名 LRC 文件中的中文字幕"></a>
 </p>
 <p align="center">
   <a href="docs/screenshots/zh-CN/effects-presets.png"><img src="docs/screenshots/zh-CN/effects-presets.png" width="32%" alt="人声清晰预设的十段固定曲线与可调音量增强"></a>
@@ -40,6 +47,9 @@ VoicePlus 是一款开源的 Android 本地有声书播放器。你可以按书�
 ## 主要功能
 
 - **书库与系列**　创建个人书架，拖动书籍调整顺序，或按书名、作者、添加日期和时长排序。同一系列的书可以共用人物列表。
+- **导入与扫描**　已授权文件夹中新出现的作品会先列为待导入，可勾选、忽略或稍后处理。已有作品新增章节时会自动更新，也可在「设置 → 我的书库」点「重新扫描」。
+- **标题与标签**　默认以文件名作标题，整夹导入时以文件夹名作书名。作者、演播者、简介、系列和内嵌封面继续从音频读取。可在设置中切回标签标题。
+- **批量移除**　首页长按一本书后点「多选」，或在「整理书库」中选择书籍，可一次移除多本。默认保留文件和进度，勾选永久删除才会清理所选书独占的音频。
 - **正在听**　横向滑动续听卡可查看每本书的进度和剩余时间。底部播放栏显示当前作品和章节，点封面回到播放页，也可直接暂停、继续或打开待播列表。
 - **待播列表**　把想听的书加入队列，按顺序连续播放。
 - **书籍详情**　查看内容简介、演播者和书籍信息，听完后可给书评 1 至 5 星。

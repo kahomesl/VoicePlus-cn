@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Search
@@ -80,6 +81,7 @@ internal fun ShelfLibraryBar(
   onSettings: () -> Unit,
   onImport: () -> Unit,
   onAddToSeries: () -> Unit,
+  onRemoveSelection: () -> Unit,
 ) {
   var menu by remember { mutableStateOf(false) }
   Column {
@@ -109,7 +111,12 @@ internal fun ShelfLibraryBar(
         }
       },
       actions = {
-        if (model.selecting) {
+        if (model.selecting && model.selectionDestination == null) {
+          IconButton(onClick = onRemoveSelection, enabled = model.selected.isNotEmpty() && !model.busy) {
+            Icon(Icons.Outlined.Delete, stringResource(StringsR.string.library_remove_selected))
+          }
+        }
+        if (model.selecting && !model.individualSelection) {
           TextButton(onClick = model::moveSelection, enabled = model.selected.isNotEmpty() && !model.busy) {
             Text(
               if (model.selectionDestination ==
@@ -123,7 +130,7 @@ internal fun ShelfLibraryBar(
           }
         } else if (model.organising) {
           TextButton(onClick = model::finishOrganising) { Text(stringResource(StringsR.string.series_done_adding)) }
-        } else {
+        } else if (!model.selecting) {
           IconButton(onClick = onImport) { Icon(Icons.Outlined.Add, stringResource(StringsR.string.library_add_audiobooks)) }
           IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, stringResource(StringsR.string.library_search)) }
           IconButton(onClick = { model.dialog = ShelfDialog.Filter }) {
@@ -140,7 +147,7 @@ internal fun ShelfLibraryBar(
           IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, stringResource(StringsR.string.action_settings)) }
         }
         // Only selecting and organising have extra actions; the plain library has none left to hide.
-        if (model.selecting || model.organising) {
+        if ((model.selecting && !model.individualSelection) || model.organising) {
           Box {
             IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreHoriz, stringResource(StringsR.string.library_options)) }
             DropdownMenu(menu, onDismissRequest = { menu = false }) {
@@ -174,7 +181,7 @@ internal fun ShelfLibraryBar(
                 )
                 DropdownMenuItem(text = {
                   Text(stringResource(StringsR.string.library_select_books))
-                }, onClick = action(model::beginSelection))
+                }, onClick = action { model.beginSelection() })
               }
             }
           }

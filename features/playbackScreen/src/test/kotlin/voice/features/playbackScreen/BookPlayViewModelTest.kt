@@ -387,6 +387,8 @@ class BookPlayViewModelTest {
     }.test {
       awaitItem() shouldBe null
       awaitItem()!!.apply {
+        chapterCount shouldBe 6
+        chapterNumber shouldBe 5
         chapterName shouldBe "Middle Section"
         playedTime shouldBe 30.seconds
       }
@@ -401,6 +403,7 @@ class BookPlayViewModelTest {
 
       val state = awaitItem()!!
       state.playing shouldBe true
+      state.chapterNumber shouldBe 3
       state.chapterName shouldBe "Final Section"
       state.playedTime shouldBe 45.seconds
       state.audioFile shouldBe persistedBook.chapters.first().id

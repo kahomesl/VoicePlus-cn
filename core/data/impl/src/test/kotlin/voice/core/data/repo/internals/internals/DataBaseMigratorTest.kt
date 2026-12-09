@@ -3,6 +3,8 @@ package voice.core.data.repo.internals.internals
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.kotest.matchers.collections.shouldContainExactly
@@ -29,6 +31,14 @@ class DataBaseMigratorTest {
   val helper = MigrationTestHelper(
     InstrumentationRegistry.getInstrumentation(),
     AppDb::class.java,
+    specs = emptyList(),
+    // The Android driver splits on '/'. Robolectric on Windows supplies a backslash path.
+    openFactory = SupportSQLiteOpenHelper.Factory { config ->
+      val delegate = FrameworkSQLiteOpenHelperFactory().create(config)
+      object : SupportSQLiteOpenHelper by delegate {
+        override val databaseName = config.name?.let { config.context.getDatabasePath(it).absolutePath }
+      }
+    },
   )
 
   @Test

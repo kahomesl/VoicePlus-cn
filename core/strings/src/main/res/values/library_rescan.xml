@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_scan_summary">Check audiobook folders for changes. Review new books before adding them.</string>
+    <string name="library_scan_running">Checking audiobook folders…</string>
+    <string name="library_scan_no_candidates">No books awaiting import in the accessible folders.</string>
+    <string name="library_scan_candidates">%1$d awaiting import</string>
+    <string name="library_scan_open_library">Open library</string>
+    <string name="library_scan_failed">Could not finish the scan. Please try again.</string>
+</resources>

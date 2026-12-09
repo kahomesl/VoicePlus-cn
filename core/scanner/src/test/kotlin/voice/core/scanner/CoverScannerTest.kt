@@ -65,7 +65,6 @@ class CoverScannerTest {
       coverSaver = coverSaver,
       coverExtractor = extractor,
       documentFileFactory = FileBasedDocumentFactory,
-      ignoreFileTagsStore = MemoryDataStore(false),
       noEmbeddedCoverStore = noEmbeddedCover,
     )
   }
@@ -174,7 +173,7 @@ class CoverScannerTest {
   }
 }
 
-private class MemoryDataStore<T>(initial: T) : DataStore<T> {
+internal class MemoryDataStore<T>(initial: T) : DataStore<T> {
   override val data = MutableStateFlow(initial)
 
   override suspend fun updateData(transform: suspend (t: T) -> T): T {

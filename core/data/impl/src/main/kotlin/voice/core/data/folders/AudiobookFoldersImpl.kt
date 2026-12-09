@@ -11,6 +11,7 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -43,9 +44,12 @@ internal constructor(
   private val cachedDocumentFileFactory: CachedDocumentFileFactory,
   private val persistedUriPermissions: PersistedUriPermissions,
   private val bookContentRepo: BookContentRepo,
+  private val importDecisions: DataStore<ImportDecisions>,
 ) : AudiobookFolders {
 
   private val scope = MainScope()
+  private val requests = MutableSharedFlow<Unit>()
+  override val importsRequested: Flow<Unit> = requests
 
   // Adding a folder edits several stores; two quick edits of one folder must not interleave and lose it.
   private val storeEdits = Mutex()
@@ -104,11 +108,14 @@ internal constructor(
   public override fun add(
     uri: Uri,
     type: FolderType,
+    approvedBooks: Set<String>,
   ) {
     takePermission(uri)
     grantsChanged.update { it + 1 }
     scope.launch {
-      storeEdits.withLock {
+      val needsScan = storeEdits.withLock {
+        val alreadyConfigured = uri in dataStore(type).data.first()
+        if (approvedBooks.isNotEmpty()) importDecisions.updateData { it.approveBooks(approvedBooks) }
         dataStore(type).updateData {
           it + uri
         }
@@ -117,8 +124,16 @@ internal constructor(
         // deactivate the folder's books. Added first, so a scan in between never misses its books.
         FolderType.entries
           .filter { it != type }
-          .forEach { otherType -> dataStore(otherType).updateData { it - uri } }
+          .forEach { otherType ->
+            if (uri in dataStore(otherType).data.first()) {
+              dataStore(otherType).updateData { it - uri }
+              // The picker explicitly replaced the grouping. Progress stays on the old rows for carry-over.
+              if (approvedBooks.isNotEmpty()) deactivateBooks(uri, otherType, keep = approvedBooks)
+            }
+          }
+        alreadyConfigured && approvedBooks.isNotEmpty()
       }
+      if (needsScan) requests.emit(Unit)
     }
   }
 
@@ -156,16 +171,17 @@ internal constructor(
         dataStore(folderType).updateData { folders ->
           folders - uri
         }
-        // Deactivate the books that came from the removed folder, so the library reflects the removal
-        // immediately — scoped to that folder's books via pure URI membership, no scanner reconcile.
-        // Best-effort: a DB failure is logged, not propagated, so it can't crash the app or leave the
-        // folder half-removed; the next overview scan reconciles regardless (and a book that also sits
-        // under a separately-configured overlapping grant simply re-activates on that scan).
+        importDecisions.updateData { state ->
+          fun belongs(id: String) = belongsToGrant(id.toUri(), uri, folderType)
+          state.copy(
+            approved = state.approved.filterNot(::belongs).toSet(),
+            ignored = state.ignored.filterNot(::belongs).toSet(),
+            groups = state.groups.filterKeys { !belongs(it) },
+            pending = state.pending.filterNot { belongs(it.id) },
+          )
+        }
         try {
-          bookContentRepo.all()
-            .filter { it.isActive && FolderMembership.isBookUnderFolder(it.id.value.toUri(), uri, folderType) }
-            // update, not put: a scan may write the same book meanwhile, and a put of this stale copy would undo it
-            .forEach { book -> bookContentRepo.update(book.id) { it.copy(isActive = false) } }
+          deactivateBooks(uri, folderType)
         } catch (e: CancellationException) {
           throw e
         } catch (t: Throwable) {
@@ -173,6 +189,21 @@ internal constructor(
         }
       }
     }
+  }
+
+  private suspend fun deactivateBooks(uri: Uri, type: FolderType, keep: Set<String> = emptySet()) {
+    for (book in bookContentRepo.all()) {
+      if (!book.isActive || book.id.value in keep) continue
+      if (belongsToGrant(book.id.toUri(), uri, type)) bookContentRepo.update(book.id) { it.copy(isActive = false) }
+    }
+  }
+
+  // Providers may use opaque document IDs. Every child URI carries the grant used to open its tree.
+  private fun belongsToGrant(book: Uri, folder: Uri, type: FolderType): Boolean {
+    if (folder.scheme != "content" || book.scheme != "content") return book == folder
+    if (type == FolderType.SingleFile) return book == folder
+    return DocumentsContract.isTreeUri(book) && book.authority == folder.authority &&
+      DocumentsContract.getTreeDocumentId(book) == DocumentsContract.getTreeDocumentId(folder)
   }
 
   private fun dataStore(type: FolderType): DataStore<Set<Uri>> {
@@ -190,12 +221,15 @@ internal constructor(
     }
   }
 
+  override suspend fun whileConfigured(source: Uri, type: FolderType, action: suspend () -> Unit) {
+    storeEdits.withLock {
+      val configured = dataStore(type).data.first()
+      if (configured.any { it.toDocumentFile(type).uri == source }) action()
+    }
+  }
+
   public override suspend fun isManaged(bookId: BookId): Boolean {
     val bookUri = bookId.toUri()
-    // Read the LIVE configured URIs per type (not a cached snapshot) so a scan that started before a
-    // folder was removed sees the post-removal truth: an unconfigured folder yields no match here, so the
-    // scanner refuses to re-activate the removed folder's books. No persisted-permission / DocumentFile
-    // filtering — pure URI membership, mirroring the deactivation path in [remove].
     return FolderType.entries.any { folderType ->
       dataStore(folderType).data.first().any { folderUri ->
         FolderMembership.isBookUnderFolder(bookUri, folderUri, folderType)

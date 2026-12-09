@@ -34,6 +34,9 @@ data class BookPlayViewState(
   val toolbarActions: Set<PlaybackToolbarAction>,
   /** Ask for a rating: the book has ended, is unrated, and has not been asked about before. */
   val ratePrompt: Boolean,
+  val author: String? = null,
+  val chapterNumber: Int = 1,
+  val chapterCount: Int = 1,
   val audioFile: ChapterId? = null,
   val filePositionMs: Long = 0,
 ) {

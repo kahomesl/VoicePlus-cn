@@ -2,28 +2,33 @@ package voice.features.playbackScreen.view
 
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.kyant.backdrop.backdrops.LayerBackdrop
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import voice.core.data.BookId
 import voice.core.data.PlaybackToolbarAction
 import voice.core.ui.VoiceTheme
-import voice.core.ui.glassCanvas
 import voice.core.ui.glassSource
 import voice.core.ui.rememberCoverColor
 import voice.core.ui.rememberGlassBackdrop
 import voice.features.playbackScreen.BookPlayViewState
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
+
+internal val LocalPlayerBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
 @Composable
 internal fun BookPlayView(
@@ -54,56 +59,87 @@ internal fun BookPlayView(
   snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
   onEditChapterNamesClick: (() -> Unit)? = null,
 ) {
+  val (pinnedActions, overflowActions) = partitionToolbarActions(
+    pinnedActions = viewState.toolbarActions,
+    chapterFixAvailable = onEditChapterNamesClick != null,
+  )
+  val onActionClick: (PlaybackToolbarAction) -> Unit = { action ->
+    when (action) {
+      PlaybackToolbarAction.BOOKMARKS -> onBookmarkClick()
+      PlaybackToolbarAction.CHARACTER_LIST -> onCharacterListClick()
+      PlaybackToolbarAction.PLAYBACK_SPEED -> onSpeedChangeClick()
+      PlaybackToolbarAction.CHAPTER_FIX -> onEditChapterNamesClick?.invoke()
+      PlaybackToolbarAction.LISTENING_LOG -> onListeningLogClick()
+      PlaybackToolbarAction.UP_NEXT -> onUpNextClick()
+      PlaybackToolbarAction.ABOUT_BOOK -> onAboutBookClick()
+    }
+  }
+  val colors = MaterialTheme.colorScheme
+  val seed = rememberCoverColor(viewState.cover.takeIf { viewState.coverGlow })?.takeIf { it.alpha > 0f }
+  val scheme = remember(colors, seed) {
+    if (seed == null) colors else {
+      val dark = colors.surface.luminance() < 0.5f
+      val primary = lerp(seed, if (dark) Color.White else Color.Black, if (dark) 0.55f else 0.36f)
+      colors.copy(
+        primary = primary,
+        onPrimary = if (primary.luminance() > 0.179f) Color.Black else Color.White,
+        primaryContainer = lerp(colors.surface, seed, if (dark) 0.32f else 0.25f),
+        onPrimaryContainer = colors.onSurface,
+        secondaryContainer = lerp(colors.surface, seed, 0.15f),
+        onSecondaryContainer = colors.onSurface,
+      )
+    }
+  }
+  val clock = rememberAnimationClock(viewState.playing)
   val backdrop = rememberGlassBackdrop()
-  val accent = rememberCoverColor(viewState.cover.takeIf { viewState.coverGlow }) ?: MaterialTheme.colorScheme.primary
-  Box {
-    Spacer(Modifier.matchParentSize().glassSource(backdrop).glassCanvas(accent))
-    Scaffold(
-      containerColor = Color.Transparent,
-      contentColor = MaterialTheme.colorScheme.onSurface,
-      snackbarHost = {
-        SnackbarHost(hostState = snackbarHostState)
-      },
-      topBar = {
-        BookPlayAppBar(
-          backdrop = backdrop,
-          viewState = viewState,
-          onSleepTimerClick = onSleepTimerClick,
-          onBookmarkClick = onBookmarkClick,
-          onBookmarkLongClick = onBookmarkLongClick,
-          onSpeedChangeClick = onSpeedChangeClick,
-          onSkipSilenceClick = onSkipSilenceClick,
-          onVolumeBoostClick = onVolumeBoostClick,
-          onListeningLogClick = onListeningLogClick,
-          onCharacterListClick = onCharacterListClick,
-          onUpNextClick = onUpNextClick,
-          onAboutBookClick = onAboutBookClick,
-          onCustomizeToolbarClick = onCustomizeToolbarClick,
-          onCloseClick = onCloseClick,
-          useLandscapeLayout = useLandscapeLayout,
-          onEditChapterNamesClick = onEditChapterNamesClick,
+  MaterialTheme(colorScheme = scheme) {
+    CompositionLocalProvider(LocalPlayerBackdrop provides backdrop) {
+      Box {
+        AuroraBackground(
+          clock = { clock.value },
+          showStars = viewState.sleepTimerState is BookPlayViewState.SleepTimerViewState.Enabled,
+          modifier = Modifier.matchParentSize().glassSource(backdrop),
         )
-      },
-      content = {
-        BookPlayContent(
-          backdrop = backdrop,
-          accent = accent,
-          bookId = bookId,
-          sharedTransitionScope = sharedTransitionScope,
-          contentPadding = it,
-          viewState = viewState,
-          onPlayClick = onPlayClick,
-          onRewindClick = onRewindClick,
-          onFastForwardClick = onFastForwardClick,
-          onSeek = onSeek,
-          onSkipToNext = onSkipToNext,
-          onSkipToPrevious = onSkipToPrevious,
-          onCurrentChapterClick = onCurrentChapterClick,
-          onChapterTimeClick = onChapterTimeClick,
-          useLandscapeLayout = useLandscapeLayout,
-        )
-      },
-    )
+        Scaffold(
+          containerColor = Color.Transparent,
+          contentColor = MaterialTheme.colorScheme.onSurface,
+          snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+          topBar = {
+            BookPlayAppBar(onCloseClick, viewState.showPreviousNextButtons, onCurrentChapterClick) {
+              OverflowMenu(
+                skipSilence = viewState.skipSilence,
+                onSkipSilenceClick = onSkipSilenceClick,
+                onVolumeBoostClick = onVolumeBoostClick,
+                overflowActions = overflowActions,
+                onActionClick = onActionClick,
+                onQuickBookmarkClick = onBookmarkLongClick.takeIf { PlaybackToolbarAction.BOOKMARKS in overflowActions },
+                onCustomizeToolbarClick = onCustomizeToolbarClick,
+              )
+            }
+          },
+        ) { padding ->
+          BookPlayContent(
+            accent = seed ?: colors.primary,
+            clock = { clock.value },
+            bookId = bookId,
+            sharedTransitionScope = sharedTransitionScope,
+            contentPadding = padding,
+            viewState = viewState,
+            onPlayClick = onPlayClick,
+            onRewindClick = onRewindClick,
+            onFastForwardClick = onFastForwardClick,
+            onSeek = onSeek,
+            onSkipToNext = onSkipToNext,
+            onSkipToPrevious = onSkipToPrevious,
+            onCurrentChapterClick = onCurrentChapterClick,
+            onChapterTimeClick = onChapterTimeClick,
+            useLandscapeLayout = useLandscapeLayout,
+          ) {
+            PlaybackShortcuts(viewState, pinnedActions, onActionClick, onSleepTimerClick, onBookmarkLongClick, onVolumeBoostClick)
+          }
+        }
+      }
+    }
   }
 }
 

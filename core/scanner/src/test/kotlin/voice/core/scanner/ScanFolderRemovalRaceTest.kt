@@ -21,6 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import voice.core.common.DispatcherProvider
 import voice.core.data.folders.FolderType
+import voice.core.data.folders.ImportDecisions
 import voice.core.data.repo.BookContentRepoImpl
 import voice.core.data.repo.BookRepositoryImpl
 import voice.core.data.repo.ChapterRepoImpl
@@ -65,6 +66,7 @@ class ScanFolderRemovalRaceTest {
 
     // 1. Folder configured + initial scan -> both books active.
     folders.set(FolderType.Root, listOf(root.toUri()))
+    decisions.updateData { it.approveBooks(setOf(book1.toUri().toString(), book2.toUri().toString())) }
     scanner.scan(staleSnapshot(root))
     activeBookPaths() shouldBe setOf(book1.absolutePath, book2.absolutePath)
 
@@ -99,6 +101,7 @@ class ScanFolderRemovalRaceTest {
 
     // Seed the device state: a completed scan with both books ACTIVE (the re-add that precedes the racy remove).
     gate.complete(Unit)
+    decisions.updateData { it.approveBooks(setOf(book1.toUri().toString(), book2.toUri().toString())) }
     scanner.scan(staleSnapshot(root))
     activeBookPaths() shouldBe setOf(book1.absolutePath, book2.absolutePath)
 
@@ -178,25 +181,26 @@ class ScanFolderRemovalRaceTest {
       }
     }
 
+    val decisions = MemoryDataStore(ImportDecisions())
     val scanner = MediaScanner(
       contentRepo = bookContentRepo,
       chapterParser = ChapterParser(
         chapterRepo = chapterRepo,
         mediaAnalyzer = mediaAnalyzer,
-        ignoreFileTagsStore = mockk { every { data } returns ignoreFileTags },
       ),
       bookParser = BookParser(
         context = ApplicationProvider.getApplicationContext(),
         contentRepo = bookContentRepo,
         mediaAnalyzer = mediaAnalyzer,
         fileFactory = FileBasedDocumentFactory,
-        ignoreFileTagsStore = mockk { every { data } returns ignoreFileTags },
       ),
       deviceHasPermissionBug = mockk(relaxed = true),
       audiobookFolders = folders,
-      excludedBooksStore = mockk { every { data } returns MutableStateFlow(emptySet()) },
+      excludedBooksStore = MemoryDataStore(emptySet()),
       chapterRepo = chapterRepo,
       progressCarryOver = ProgressCarryOver(bookContentRepo, RecordingBookMover()),
+      titleSource = mockk { every { data } returns ignoreFileTags },
+      importDecisions = decisions,
     )
 
     private val documentFileFactory = object : CachedDocumentFileFactory {

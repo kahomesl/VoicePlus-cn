@@ -1,12 +1,14 @@
 package voice.features.bookOverview.deleteBook
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -17,7 +19,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import voice.core.strings.R as StringsR
 
@@ -31,7 +35,7 @@ internal fun DeleteBookDialog(
   AlertDialog(
     onDismissRequest = onDismiss,
     title = {
-      Text(stringResource(StringsR.string.remove_book_title))
+      Text(pluralStringResource(StringsR.plurals.library_remove_books_title, viewState.titles.size, viewState.titles.size))
     },
     confirmButton = {
       Button(
@@ -60,47 +64,41 @@ internal fun DeleteBookDialog(
       }
     },
     text = {
-      Column {
-        // The body has to follow the checkbox: it previously kept promising "your audio files will
-        // not be deleted" while the confirm button read "Remove & Delete Files".
-        Text(
-          stringResource(
-            if (viewState.alsoDeleteFiles) {
-              StringsR.string.remove_book_description_delete
-            } else {
-              StringsR.string.remove_book_description
-            },
-          ),
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-          text = viewState.fileToDelete,
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        if (!viewState.alsoDeleteFiles) {
-          Spacer(modifier = Modifier.height(12.dp))
+      LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
+        item {
           Text(
-            text = stringResource(StringsR.string.remove_book_restore_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.primary,
+            stringResource(
+              if (viewState.alsoDeleteFiles) StringsR.string.library_remove_delete_audio else StringsR.string.library_remove_keep_audio,
+            ),
           )
+          if (!viewState.alsoDeleteFiles) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+              text = stringResource(StringsR.string.remove_book_restore_hint),
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.primary,
+            )
+          }
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().toggleable(
+              value = viewState.alsoDeleteFiles,
+              role = Role.Checkbox,
+              onValueChange = onToggleDeleteFiles,
+            ).padding(vertical = 8.dp),
+          ) {
+            Checkbox(checked = viewState.alsoDeleteFiles, onCheckedChange = null, modifier = Modifier.padding(end = 8.dp))
+            Text(stringResource(StringsR.string.remove_book_also_delete_files))
+          }
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onToggleDeleteFiles(!viewState.alsoDeleteFiles) },
-        ) {
-          Checkbox(
-            checked = viewState.alsoDeleteFiles,
-            onCheckedChange = onToggleDeleteFiles,
+        items(viewState.titles.entries.toList(), key = { it.key.value }) { (id, title) ->
+          Text(title, style = MaterialTheme.typography.bodyMedium)
+          Text(
+            text = id.toUri().lastPathSegment?.removePrefix("primary:") ?: id.value,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
-          Text(stringResource(StringsR.string.remove_book_also_delete_files))
+          Spacer(modifier = Modifier.height(6.dp))
         }
       }
     },

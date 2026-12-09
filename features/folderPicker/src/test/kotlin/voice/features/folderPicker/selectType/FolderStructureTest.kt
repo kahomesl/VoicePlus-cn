@@ -1,5 +1,6 @@
 package voice.features.folderPicker.selectType
 
+import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
@@ -140,7 +141,12 @@ class FolderStructureTest {
     name: String,
     author: String? = null,
     fileCount: Int,
-  ) = SelectFolderTypeViewState.Book(name = name, author = author, fileCount = fileCount)
+  ): SelectFolderTypeViewState.Book {
+    val root = File(temporaryFolder.root, "folder")
+    val parent = author?.let { File(root, it) } ?: root
+    val file = if (name == "folder") root else parent.listFiles()!!.single { it.name == name || it.isFile && it.nameWithoutExtension == name }
+    return SelectFolderTypeViewState.Book(name = name, author = author, fileCount = fileCount, id = file.toUri().toString())
+  }
 
   private fun assertGuess(
     expected: FolderMode,

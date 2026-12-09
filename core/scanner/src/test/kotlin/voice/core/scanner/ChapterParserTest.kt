@@ -5,10 +5,8 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -78,7 +76,6 @@ class ChapterParserTest {
           )
         }
       },
-      ignoreFileTagsStore = mockk { every { data } returns MutableStateFlow(false) },
     )
     chapterParser.parse(FileBasedDocumentFile(audiobook))
       .chapters
@@ -196,7 +193,6 @@ class ChapterParserTest {
     return ChapterParser(
       chapterRepo = ChapterRepoImpl(chapterDao),
       mediaAnalyzer = mediaAnalyzer,
-      ignoreFileTagsStore = mockk { every { data } returns MutableStateFlow(false) },
     ) to mediaAnalyzer
   }
 }

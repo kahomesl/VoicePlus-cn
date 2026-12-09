@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation" tools:locale="en">
+    <plurals name="discovery_found">
+        <item quantity="one">Found %d new audiobook file or folder</item>
+        <item quantity="other">Found %d new audiobook files or folders</item>
+    </plurals>
+    <string name="discovery_review">Review</string>
+    <string name="discovery_title">Review new audiobooks</string>
+    <string name="discovery_later">Later</string>
+    <string name="discovery_select_all">Select all</string>
+    <string name="discovery_source">%1$s · %2$s</string>
+    <string name="discovery_change_grouping">Change folder grouping</string>
+    <string name="discovery_group_single">Combine all audio in this folder into one book</string>
+    <string name="discovery_group_children">One book per file or subfolder</string>
+    <string name="discovery_group_author">Group by author folder, then by book</string>
+    <string name="discovery_add">Add selected (%d)</string>
+    <string name="discovery_ignore">Ignore</string>
+    <plurals name="discovery_ignore_title">
+        <item quantity="one">Ignore %d item?</item>
+        <item quantity="other">Ignore %d items?</item>
+    </plurals>
+    <string name="discovery_ignore_detail">Future scans will skip these items. Their audio files stay on your device.</string>
+</resources>

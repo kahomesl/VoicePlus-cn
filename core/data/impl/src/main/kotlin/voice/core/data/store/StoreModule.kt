@@ -23,6 +23,7 @@ import voice.core.data.OpenSessionCheckpoint
 import voice.core.data.PlaybackToolbarAction
 import voice.core.data.ThemeColor
 import voice.core.data.ThemeMode
+import voice.core.data.folders.ImportDecisions
 import voice.core.data.sleeptimer.SleepTimerPreference
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -240,6 +241,11 @@ public interface StoreModule {
 
   @Provides
   @SingleIn(AppScope::class)
+  private fun importDecisions(factory: VoiceDataStoreFactory): DataStore<ImportDecisions> =
+    factory.create(ImportDecisions.serializer(), ImportDecisions(), "importDecisions")
+
+  @Provides
+  @SingleIn(AppScope::class)
   @NoEmbeddedCoverStore
   private fun noEmbeddedCover(factory: VoiceDataStoreFactory): DataStore<Set<String>> {
     return factory.create(
@@ -342,7 +348,7 @@ public interface StoreModule {
   @SingleIn(AppScope::class)
   @IgnoreFileTagsStore
   private fun ignoreFileTagsStore(factory: VoiceDataStoreFactory): DataStore<Boolean> {
-    return factory.boolean("ignoreFileTags", defaultValue = false)
+    return factory.boolean("ignoreFileTags", defaultValue = true)
   }
 
   @Provides

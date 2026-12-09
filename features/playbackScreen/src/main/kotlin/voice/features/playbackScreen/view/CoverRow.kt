@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -56,7 +57,7 @@ internal fun CoverRow(
 ) {
   Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
     val frame = Modifier.weight(1f).fillMaxWidth()
-    Box(if (bookJacket) frame.wrapContentSize().aspectRatio(PosterAspectRatio, matchHeightConstraintsFirst = true) else frame) {
+    Box(frame.wrapContentSize().aspectRatio(if (bookJacket) PosterAspectRatio else 1f, matchHeightConstraintsFirst = true)) {
       Cover(
         bookId = bookId,
         sharedTransitionScope = sharedTransitionScope,
@@ -113,7 +114,8 @@ private fun PlaybackCaption(audioFile: ChapterId?, positionMs: Long) {
       modifier = Modifier
         .fillMaxWidth()
         .padding(top = 8.dp)
-        .background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.medium)
+        .clip(MaterialTheme.shapes.large)
+        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.78f))
         .heightIn(max = 108.dp)
         .verticalScroll(rememberScrollState())
         .padding(horizontal = 16.dp, vertical = 10.dp),

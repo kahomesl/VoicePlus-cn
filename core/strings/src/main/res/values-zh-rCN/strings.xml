@@ -450,8 +450,9 @@
     <string name="pref_sleep_timer_auto_reset">自动重置睡眠定时器</string>
     <string name="pref_sleep_timer_auto_reset_info">开启后，调节音量或暂停后继续播放等操作会被视为你仍然醒着，睡眠定时器将从头计时。</string>
     <string name="pref_sleep_timer_info">了解更多</string>
-    <string name="pref_ignore_file_tags">使用文件夹名称代替文件标签</string>
-    <string name="pref_ignore_file_tags_info">使用文件夹名和文件名作为书名和章节名，忽略内嵌的 ID3 等元数据标签。仍会使用文件夹中的封面图片，并读取时长和章节标记。更改此设置后，应用将重新扫描书库并更新已有书籍。</string>
+    <string name="pref_ignore_file_tags">使用文件名和文件夹名作为标题</string>
+    <string name="pref_file_titles_summary">作者、简介等信息仍从音频标签读取。</string>
+    <string name="pref_ignore_file_tags_info">单独导入的音频用文件名作书名，整夹导入用文件夹名作书名，各音轨用文件名作章节名。作者、演播者、系列、简介和封面照常读取。切换后会更新已导入书籍的标题。</string>
     <string name="pref_ignore_file_tags_more_info">了解如何使用文件夹名和文件名</string>
     <string name="experimental">实验性功能</string>
     <string name="ignore_file_tags_confirm_title">重新扫描书库？</string>
@@ -588,4 +589,5 @@
     <string name="sound_de_esser">齿音抑制</string>
     <string name="sound_custom">自定义</string>
     <string name="sound_reset">恢复默认</string>
+    <string name="playback_chapter_counter">第 %1$d 章 / 共 %2$d 章</string>
 </resources>

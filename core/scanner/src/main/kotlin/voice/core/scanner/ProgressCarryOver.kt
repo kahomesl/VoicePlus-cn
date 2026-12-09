@@ -81,6 +81,7 @@ internal class ProgressCarryOver(
     predecessors.sameBook?.let { sameBook ->
       contentRepo.update(sameBook.id) {
         it.copy(
+          isActive = false,
           lastPlayedAt = Instant.EPOCH,
           nameOverridden = false,
           chapterNameOffset = 0,
@@ -211,7 +212,7 @@ internal class Predecessors(
 private fun ChapterId.documentKey(): String = value.toUri().documentKey()
 
 // the same document opened through another folder has another uri
-internal fun Uri.documentKey(): String {
+public fun Uri.documentKey(): String {
   if (scheme != "content") return toString()
   return try {
     "$authority:${DocumentsContract.getDocumentId(this)}"

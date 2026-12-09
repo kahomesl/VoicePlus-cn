@@ -15,5 +15,6 @@ internal data class SelectFolderTypeViewState(
     val name: String,
     val author: String?,
     val fileCount: Int,
+    val id: String,
   )
 }

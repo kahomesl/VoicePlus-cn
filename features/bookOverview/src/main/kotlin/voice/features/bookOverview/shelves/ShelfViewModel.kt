@@ -54,7 +54,11 @@ class ShelfViewModel(
   BottomSheetItemViewModel {
   override suspend fun items(bookId: BookId): List<BottomSheetItem> {
     val grouped = repo.get().placements.find { it.bookId == bookId.value }?.seriesId != null
-    return if (grouped) listOf(BottomSheetItem.MoveSeriesToShelf, BottomSheetItem.RemoveFromSeries) else listOf(BottomSheetItem.MoveToShelf)
+    return if (grouped) {
+      listOf(BottomSheetItem.SelectBooks, BottomSheetItem.MoveSeriesToShelf, BottomSheetItem.RemoveFromSeries)
+    } else {
+      listOf(BottomSheetItem.SelectBooks, BottomSheetItem.MoveToShelf)
+    }
   }
 
   override suspend fun onItemClick(
@@ -62,6 +66,7 @@ class ShelfViewModel(
     item: BottomSheetItem,
   ) {
     when (item) {
+      BottomSheetItem.SelectBooks -> beginSelection(bookId)
       BottomSheetItem.MoveToShelf, BottomSheetItem.MoveSeriesToShelf -> dialog = ShelfDialog.Move(setOf(bookId))
       BottomSheetItem.RemoveFromSeries -> removeFromSeries(bookId)
       else -> Unit
@@ -76,6 +81,8 @@ class ShelfViewModel(
   internal var draft: ShelfOrderDraft? by mutableStateOf(null)
     private set
   internal var selecting by mutableStateOf(false)
+  internal var individualSelection by mutableStateOf(false)
+    private set
   internal var organising by mutableStateOf(false)
     private set
   internal var selectionDestination: String? by mutableStateOf(null)
@@ -96,10 +103,12 @@ class ShelfViewModel(
     error = null
   }
 
-  internal fun beginSelection() {
+  internal fun beginSelection(firstBook: BookId? = null) {
     organising = false
     selectionDestination = null
-    selected = emptySet()
+    individualSelection = firstBook != null
+    selected = setOfNotNull(firstBook)
+    if (firstBook != null) filter = ShelfFilter.ALL
     selecting = true
   }
 
@@ -142,9 +151,14 @@ class ShelfViewModel(
     ids: Set<BookId>,
     organisation: LibraryOrganisation,
   ) {
-    val items = organisation.placements.filter { BookId(it.bookId) in ids }.map { it.itemId }.toSet()
-    val affected = organisation.placements.filter { it.itemId in items }.map { BookId(it.bookId) }.toSet() + ids
-    if (!busy) selected = if (selected.containsAll(affected)) selected - affected else selected + affected
+    if (busy) return
+    val affected = if (individualSelection) {
+      ids
+    } else {
+      val items = organisation.placements.filter { BookId(it.bookId) in ids }.map { it.itemId }.toSet()
+      organisation.placements.filter { it.itemId in items }.map { BookId(it.bookId) }.toSet() + ids
+    }
+    selected = if (selected.containsAll(affected)) selected - affected else selected + affected
   }
 
   internal fun beginOrder(

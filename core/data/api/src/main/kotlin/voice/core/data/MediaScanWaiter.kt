@@ -1,8 +1,7 @@
 package voice.core.data
 
 /**
- * Triggers a media scan and suspends until it has fully completed — including the active-book reconcile that
- * runs inside the scan. The OS-wipe restore uses this to wait for freshly-scanned books to exist under their
+ * Triggers a media scan and suspends until it has fully completed — including imports already approved for the selected folders. The OS-wipe restore uses this to wait for freshly-scanned books to exist under their
  * new (post-re-grant) URIs before re-keying snapshot data onto them, without the data layer having to depend
  * on the scanner implementation.
  */

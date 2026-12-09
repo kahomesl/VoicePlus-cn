@@ -29,6 +29,7 @@ data class SettingsViewState(
   val experimentalPlaybackPersistenceEnabled: Boolean,
   val sleepTimerAutoResetEnabled: Boolean,
   val ignoreFileTags: Boolean,
+  val scanningLibrary: Boolean = false,
 ) {
 
   sealed interface Dialog {
@@ -65,7 +66,7 @@ data class SettingsViewState(
         lockscreenSecondaryTextMode = LockscreenSecondaryTextMode.CHAPTER,
         experimentalPlaybackPersistenceEnabled = false,
         sleepTimerAutoResetEnabled = true,
-        ignoreFileTags = false,
+        ignoreFileTags = true,
       )
     }
   }

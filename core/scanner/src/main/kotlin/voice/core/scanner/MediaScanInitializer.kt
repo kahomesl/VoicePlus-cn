@@ -3,7 +3,6 @@ package voice.core.scanner
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 import voice.core.initializer.AppInitializer
-import kotlin.time.Duration.Companion.seconds
 
 @ContributesIntoSet(AppScope::class)
 public class MediaScanInitializer(private val mediaScanTrigger: MediaScanTrigger) : AppInitializer {
@@ -11,10 +10,10 @@ public class MediaScanInitializer(private val mediaScanTrigger: MediaScanTrigger
   override fun onAppStart(application: android.app.Application) {
     mediaScanTrigger.scan()
     mediaScanTrigger.scanOnFolderChanges()
-    // Past the library's 5-minute cooldown, but not within seconds of a scan: switching to a system picker
-    // and back, or a restore that has just scanned, doesn't need another walk.
+    // A file can be copied during even a brief trip to the file manager. Refresh on a real
+    // return from the background; navigation within the app keeps its separate entry cooldown.
     application.registerActivityLifecycleCallbacks(
-      ScanOnReturnToForeground { mediaScanTrigger.scan(skipIfCompletedWithin = 30.seconds) },
+      ScanOnReturnToForeground { mediaScanTrigger.scan(restartIfScanning = true) },
     )
   }
 }

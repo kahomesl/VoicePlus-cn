@@ -81,6 +81,7 @@ public annotation class LockscreenSecondaryTextModeStore
 @Qualifier
 public annotation class ExperimentalPlaybackPersistenceStore
 
+/** Legacy preference key. True selects file-based titles; descriptive tags are read in both modes. */
 @Qualifier
 public annotation class IgnoreFileTagsStore
 

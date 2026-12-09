@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Done
 import androidx.compose.material.icons.outlined.HourglassEmpty
@@ -24,6 +25,7 @@ enum class BottomSheetItem(
   AddToUpNext(StringsR.string.up_next_add, Icons.AutoMirrored.Outlined.PlaylistAdd),
   RemoveFromUpNext(StringsR.string.up_next_remove, Icons.Outlined.PlaylistRemove),
   EditBook(StringsR.string.edit_book_title, Icons.Outlined.Title),
+  SelectBooks(StringsR.string.library_multi_select, Icons.Outlined.Checklist),
   Series(StringsR.string.series_edit, Icons.AutoMirrored.Outlined.LibraryBooks),
   ManageSeries(StringsR.string.series_manage, Icons.AutoMirrored.Outlined.LibraryBooks),
   MoveToShelf(StringsR.string.shelf_move, Icons.AutoMirrored.Outlined.LibraryBooks),

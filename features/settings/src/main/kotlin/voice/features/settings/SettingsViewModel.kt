@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -39,6 +40,8 @@ import voice.core.data.store.ThemeColorStore
 import voice.core.data.store.ThemeModeStore
 import voice.core.featureflag.FeatureFlag
 import voice.core.featureflag.FolderPickerInSettingsFeatureFlagQualifier
+import voice.core.logging.api.Logger
+import voice.core.scanner.ImportReview
 import voice.core.scanner.MediaScanTrigger
 import voice.navigation.Destination
 import voice.navigation.Navigator
@@ -80,11 +83,13 @@ class SettingsViewModel(
   @IgnoreFileTagsStore
   private val ignoreFileTagsStore: DataStore<Boolean>,
   private val mediaScanTrigger: MediaScanTrigger,
+  private val importReview: ImportReview,
   dispatcherProvider: DispatcherProvider,
 ) : RetainedViewModel(MainScope(dispatcherProvider)),
   SettingsListener {
   private val _viewEffects = MutableSharedFlow<SettingsViewEffect>(extraBufferCapacity = 1)
   internal val viewEffects: SharedFlow<SettingsViewEffect> = _viewEffects.asSharedFlow()
+  private val scanningLibrary = mutableStateOf(false)
   private val dialog = mutableStateOf<SettingsViewState.Dialog?>(null)
 
   @Composable
@@ -117,7 +122,7 @@ class SettingsViewModel(
     val experimentalPlaybackPersistenceEnabled by remember { experimentalPlaybackPersistenceStore.data }.collectAsState(
       initial = false,
     )
-    val ignoreFileTags by remember { ignoreFileTagsStore.data }.collectAsState(initial = false)
+    val ignoreFileTags by remember { ignoreFileTagsStore.data }.collectAsState(initial = true)
     return SettingsViewState(
       themeMode = themeMode,
       themeColor = themeColor,
@@ -145,7 +150,33 @@ class SettingsViewModel(
       experimentalPlaybackPersistenceEnabled = experimentalPlaybackPersistenceEnabled,
       sleepTimerAutoResetEnabled = autoSleepTimer.autoResetEnabled,
       ignoreFileTags = ignoreFileTags,
+      scanningLibrary = scanningLibrary.value,
     )
+  }
+
+  override fun rescanLibrary() {
+    if (scanningLibrary.value) return
+    scanningLibrary.value = true
+    scope.launch {
+      try {
+        val completed = mediaScanTrigger.scanChangesAndAwait()
+        _viewEffects.emit(
+          if (completed) SettingsViewEffect.ScanFinished(importReview.pending.first().size)
+          else SettingsViewEffect.ScanFailed,
+        )
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        Logger.e(e, "Unable to read the library scan result")
+        _viewEffects.emit(SettingsViewEffect.ScanFailed)
+      } finally {
+        scanningLibrary.value = false
+      }
+    }
+  }
+
+  internal fun reviewDiscoveries() {
+    navigator.setRoot(Destination.BookOverview)
   }
 
   override fun close() {

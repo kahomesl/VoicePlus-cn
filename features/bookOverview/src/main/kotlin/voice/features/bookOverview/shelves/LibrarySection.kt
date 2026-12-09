@@ -40,6 +40,7 @@ internal fun librarySections(
   organisation: LibraryOrganisation,
   filter: ShelfFilter,
   upNext: List<BookId> = emptyList(),
+  individualBooks: Boolean = false,
 ): List<LibrarySection> {
   val placements = organisation.placements.associateBy { BookId(it.bookId) }
   val series = organisation.series.associateBy { it.id }
@@ -94,7 +95,15 @@ internal fun librarySections(
         ShelfSort.LONGEST -> compareByDescending<LibraryEntry> { it.allBooks.sumOf { book -> book.value.durationMs } }
       }.thenBy { it.itemId }
       if (entries.isNotEmpty() || shelf.id != LibraryShelf.OTHER) {
-        add(LibrarySection(shelf.id, shelf, entries.sortedWith(comparator), homes[shelf.id].orEmpty().size))
+        val sorted = entries.sortedWith(comparator)
+        val displayed = if (individualBooks) {
+          sorted.flatMap { entry ->
+            entry.books.map { book -> LibraryEntry(null, listOf(book), shelf.id, BOOK_ITEM + book.value.id.value) }
+          }
+        } else {
+          sorted
+        }
+        add(LibrarySection(shelf.id, shelf, displayed, homes[shelf.id].orEmpty().size))
       }
     }
   }

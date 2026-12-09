@@ -4,6 +4,7 @@ import androidx.compose.runtime.retain.RetainObserver
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.GraphExtension
+import voice.core.scanner.ImportReview
 import voice.features.bookOverview.about.AboutBookViewModel
 import voice.features.bookOverview.bottomSheet.BottomSheetViewModel
 import voice.features.bookOverview.deleteBook.DeleteBookViewModel
@@ -16,6 +17,7 @@ abstract class BookOverviewScope private constructor()
 
 @GraphExtension(scope = BookOverviewScope::class)
 interface BookOverviewGraph : RetainObserver {
+  val importReview: ImportReview
   val bookOverviewViewModel: BookOverviewViewModel
   val editBookViewModel: EditBookViewModel
   val aboutBookViewModel: AboutBookViewModel

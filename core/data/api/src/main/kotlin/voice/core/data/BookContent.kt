@@ -50,6 +50,8 @@ public data class BookContent(
   /** Whether the end-of-book card has already asked for a rating, so it asks once per book. */
   @ColumnInfo(defaultValue = "0")
   val ratingPrompted: Boolean = false,
+  /** Title source used by the last complete metadata scan. Null on books imported by older versions. */
+  val fileNameTitles: Boolean? = null,
 ) {
 
   @Ignore

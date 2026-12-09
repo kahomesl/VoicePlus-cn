@@ -186,16 +186,14 @@ internal class MediaAnalyzer(
       "TALB" -> builder.album = value
       "TCON" -> builder.genre = value
       "TCOM" -> builder.narrator = value
-      "TXXX" -> when (entry.description) {
+      "TXXX" -> when (val key = entry.description?.uppercase()) {
         "MVNM" -> builder.series = value
         "MVIN" -> builder.part = if (builder.part.isNullOrBlank()) value else builder.part
-        "TXXX:PART" -> builder.part = value
-        "TXXX:NARRATOR" -> builder.narrator = if (builder.narrator.isNullOrBlank()) value else builder.narrator
-        else -> if (entry.description?.uppercase() in DESCRIPTION_KEYS) {
-          builder.description = builder.description.orIfBlank(value)
-        } else {
-          Logger.v("Unknown TXXX frame description:  ${entry.description}, value: $value")
-        }
+        "PART", "TXXX:PART" -> builder.part = value
+        "NARRATOR", "TXXX:NARRATOR" -> builder.narrator = if (builder.narrator.isNullOrBlank()) value else builder.narrator
+        "COMMENT" -> builder.comment = builder.comment.orIfBlank(value)
+        in DESCRIPTION_KEYS -> builder.description = builder.description.orIfBlank(value)
+        else -> Logger.v("Unknown TXXX frame description: $key")
       }
       "TRCK", "TYER", "TSSE" -> {}
       else -> Logger.v("Unknown frame ID: ${entry.id}, value: $value")

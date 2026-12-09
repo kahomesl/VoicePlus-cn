@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -19,7 +21,7 @@ internal fun BottomSheetContent(
   state: EditBookBottomSheetState,
   onItemClick: (BottomSheetItem) -> Unit,
 ) {
-  Column {
+  Column(Modifier.verticalScroll(rememberScrollState())) {
     state.items.forEach { item ->
       ListItem(
         colors = ListItemDefaults.colors(containerColor = BottomSheetDefaults.ContainerColor),

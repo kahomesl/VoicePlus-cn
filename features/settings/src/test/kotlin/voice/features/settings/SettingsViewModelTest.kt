@@ -7,12 +7,14 @@ import app.cash.turbine.test
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.Runs
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -27,6 +29,7 @@ import voice.core.data.ThemeColor
 import voice.core.data.ThemeMode
 import voice.core.data.sleeptimer.SleepTimerPreference
 import voice.core.featureflag.MemoryFeatureFlag
+import voice.core.scanner.ImportReview
 import voice.core.scanner.MediaScanTrigger
 import voice.navigation.Destination
 import voice.navigation.Navigator
@@ -57,6 +60,8 @@ class SettingsViewModelTest {
   private val ignoreFileTagsStore = MemoryDataStore(false)
   private val mediaScanTrigger = mockk<MediaScanTrigger>(relaxed = true)
 
+  private val importReview = mockk<ImportReview>()
+
   private val viewModel = SettingsViewModel(
     themeModeStore = themeModeStore,
     themeColorStore = themeColorStore,
@@ -76,8 +81,37 @@ class SettingsViewModelTest {
     experimentalPlaybackPersistenceStore = experimentalPlaybackPersistenceStore,
     ignoreFileTagsStore = ignoreFileTagsStore,
     mediaScanTrigger = mediaScanTrigger,
+    importReview = importReview,
     dispatcherProvider = DispatcherProvider(scope.coroutineContext, scope.coroutineContext, scope.coroutineContext),
   )
+
+  @Test
+  fun `a manual rescan reports the pending count once for rapid taps`() = scope.runTest {
+    var calls = 0
+    coEvery { mediaScanTrigger.scanChangesAndAwait() } coAnswers {
+      calls++
+      true
+    }
+    every { importReview.pending } returns flowOf(listOf(mockk(), mockk()))
+    viewModel.viewEffects.test {
+      viewModel.rescanLibrary()
+      viewModel.rescanLibrary()
+      awaitItem() shouldBe SettingsViewEffect.ScanFinished(2)
+      calls shouldBe 1
+    }
+  }
+
+  @Test
+  fun `an incomplete scan reports a failure and allows retry`() = scope.runTest {
+    coEvery { mediaScanTrigger.scanChangesAndAwait() } returnsMany listOf(false, true)
+    every { importReview.pending } returns flowOf(emptyList())
+    viewModel.viewEffects.test {
+      viewModel.rescanLibrary()
+      awaitItem() shouldBe SettingsViewEffect.ScanFailed
+      viewModel.rescanLibrary()
+      awaitItem() shouldBe SettingsViewEffect.ScanFinished(0)
+    }
+  }
 
   @Test
   fun `books per row persists independently of library view`() = scope.runTest {

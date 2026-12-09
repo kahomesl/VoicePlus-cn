@@ -242,8 +242,8 @@ private fun ReviewActions(
 @Composable
 private fun SelectFolderTypePreview() {
   val books = listOf(
-    SelectFolderTypeViewState.Book(name = "Dune", author = "Frank Herbert", fileCount = 24),
-    SelectFolderTypeViewState.Book(name = "Hyperion", author = null, fileCount = 31),
+    SelectFolderTypeViewState.Book(id = "dune", name = "Dune", author = "Frank Herbert", fileCount = 24),
+    SelectFolderTypeViewState.Book(id = "hyperion", name = "Hyperion", author = null, fileCount = 31),
   )
   VoiceTheme {
     SelectFolderType(

@@ -26,6 +26,7 @@ interface SettingsListener {
   fun setAutoSleepTimerEnd(time: LocalTime)
   fun setAutoSleepTimerDuration(minutes: Int)
   fun openFolderPicker()
+  fun rescanLibrary()
   fun onAppVersionClick()
 
   fun openListeningStats()
@@ -72,6 +73,7 @@ interface SettingsListener {
       override fun setAutoSleepTimerEnd(time: LocalTime) {}
       override fun setAutoSleepTimerDuration(minutes: Int) {}
       override fun openFolderPicker() {}
+      override fun rescanLibrary() {}
       override fun onAppVersionClick() {}
       override fun openListeningStats() {}
       override fun openHiddenBooks() {}

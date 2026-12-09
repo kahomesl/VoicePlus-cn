@@ -49,6 +49,7 @@ internal class FakeManagedFolders : AudiobookFolders {
   override fun add(
     uri: Uri,
     type: FolderType,
+    approvedBooks: Set<String>,
   ) {
     state.value = state.value + (type to (state.value[type].orEmpty() + uri))
   }
@@ -61,6 +62,10 @@ internal class FakeManagedFolders : AudiobookFolders {
   }
 
   override suspend fun hasAnyFolders(): Boolean = state.value.values.any { it.isNotEmpty() }
+
+  override suspend fun whileConfigured(source: Uri, type: FolderType, action: suspend () -> Unit) {
+    if (source in state.value[type].orEmpty()) action()
+  }
 
   override suspend fun isManaged(bookId: BookId): Boolean {
     val bookFile = bookId.toUri().toFile().absoluteFile

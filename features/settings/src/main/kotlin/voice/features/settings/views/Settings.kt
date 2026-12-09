@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -32,7 +33,9 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -51,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
@@ -171,6 +175,16 @@ private fun Settings(
               },
             )
             SettingsDivider()
+            ListItem(
+              modifier = Modifier.clickable(enabled = !viewState.scanningLibrary, onClick = listener::rescanLibrary),
+              colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+              leadingContent = { Icon(Icons.Outlined.Refresh, contentDescription = null) },
+              headlineContent = { Text(stringResource(StringsR.string.rescan)) },
+              supportingContent = {
+                Text(stringResource(if (viewState.scanningLibrary) StringsR.string.library_scan_running else StringsR.string.library_scan_summary))
+              },
+            )
+            SettingsDivider()
             if (viewState.showFolderPickerEntry) {
               ListItem(
                 modifier = Modifier.clickable { listener.openFolderPicker() },
@@ -215,7 +229,7 @@ private fun Settings(
               },
               supportingContent = {
                 Text(
-                  text = stringResource(StringsR.string.experimental),
+                  text = stringResource(StringsR.string.pref_file_titles_summary),
                   style = MaterialTheme.typography.labelMedium,
                   color = MaterialTheme.colorScheme.primary,
                 )
@@ -389,10 +403,25 @@ fun Settings() {
   val viewModel = retain<SettingsViewModel> { rootGraphAs<SettingsGraph>().settingsViewModel }
   val snackbarHostState = remember { SnackbarHostState() }
   val viewState = viewModel.viewState()
+  val context = LocalContext.current
   val currentDeveloperMenuUnlockedMessage = rememberUpdatedState(stringResource(StringsR.string.developer_menu_unlocked))
-  LaunchedEffect(viewModel) {
+  LaunchedEffect(viewModel, context) {
     viewModel.viewEffects.collect { viewEffect ->
       when (viewEffect) {
+        is SettingsViewEffect.ScanFinished -> {
+          val count = viewEffect.pendingBooks
+          if (count == 0) {
+            snackbarHostState.showSnackbar(context.getString(StringsR.string.library_scan_no_candidates))
+          } else {
+            val result = snackbarHostState.showSnackbar(
+              message = context.getString(StringsR.string.library_scan_candidates, count),
+              actionLabel = context.getString(StringsR.string.library_scan_open_library),
+              duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) viewModel.reviewDiscoveries()
+          }
+        }
+        SettingsViewEffect.ScanFailed -> snackbarHostState.showSnackbar(context.getString(StringsR.string.library_scan_failed))
         SettingsViewEffect.DeveloperMenuUnlocked -> {
           snackbarHostState.showSnackbar(currentDeveloperMenuUnlockedMessage.value)
         }

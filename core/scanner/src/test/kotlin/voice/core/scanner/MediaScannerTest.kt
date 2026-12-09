@@ -14,19 +14,23 @@ import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
+import voice.core.common.DispatcherProvider
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.folders.FolderType
-import voice.core.data.repo.BookContentRepo
+import voice.core.data.folders.ImportDecisions
+import voice.core.data.folders.bookFiles
 import voice.core.data.repo.BookContentRepoImpl
 import voice.core.data.repo.BookRepositoryImpl
 import voice.core.data.repo.ChapterRepoImpl
 import voice.core.data.repo.internals.AppDb
 import voice.core.data.toUri
+import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.FileBasedDocumentFactory
 import voice.core.documentfile.FileBasedDocumentFile
 import java.io.Closeable
@@ -48,7 +52,7 @@ class MediaScannerTest {
       audioFile(book1, "10.mp3"),
     )
 
-    scan(FolderType.Root, audiobookFolder)
+    importFolder(FolderType.Root, audiobookFolder)
 
     book1Chapters.first().delete()
 
@@ -69,7 +73,7 @@ class MediaScannerTest {
     val chapter1 = audioFile(book, "1.mp3")
     val chapter2 = audioFile(book, "2.mp3")
 
-    scan(FolderType.Root, audiobookFolder)
+    importFolder(FolderType.Root, audiobookFolder)
 
     coVerify(exactly = 1) {
       mediaAnalyzer.analyze(match { it.uri == chapter1.toUri() }).let { }
@@ -91,7 +95,7 @@ class MediaScannerTest {
       audioFile(book1, "10.mp3"),
     )
 
-    scan(FolderType.Root, audiobookFolder)
+    importFolder(FolderType.Root, audiobookFolder)
 
     val contentWithPositionAtLastChapter =
       bookContentRepo.get(BookId(book1.toUri()))!!.copy(currentChapter = ChapterId(book1Chapters.last().toUri()))
@@ -117,7 +121,7 @@ class MediaScannerTest {
     audioFile(book1, "1.mp3")
     audioFile(book1, "2.mp3")
 
-    scan(FolderType.Root, audiobookFolder)
+    importFolder(FolderType.Root, audiobookFolder)
 
     bookContentRepo.get(book1Id)!!.name shouldBe "Book Name"
 
@@ -130,16 +134,43 @@ class MediaScannerTest {
 
     ignoreFileTags.value = true
 
-    // A routine (non-forced) scan must NOT touch the existing book's name.
+    // A routine scan also repairs stale cached titles after upgrade or a missed settings scan.
     scan(FolderType.Root, audiobookFolder)
-    bookContentRepo.get(book1Id)!!.name shouldBe "Book Name"
+    bookContentRepo.get(book1Id)!!.name shouldBe "book1"
 
     scan(FolderType.Root, audiobookFolder, forceReParse = true)
     val updated = bookContentRepo.get(book1Id)!!
     updated.name shouldBe "book1"
-    updated.author shouldBe null
+    updated.author shouldBe "Author"
+    updated.genre shouldBe "Genre"
+    updated.narrator shouldBe "Narrator"
+    updated.series shouldBe "Series"
+    updated.part shouldBe "Part"
+    updated.synopsis shouldBe "Embedded synopsis"
+    chapterRepo.get(updated.currentChapter)!!.name shouldBe "Chapter"
     updated.playbackSpeed shouldBe 1.5F
     updated.positionInChapter shouldBe 500L
+  }
+
+  @Test
+  fun legacyFileTitleBookRecoversTagsOnNextScanAndKeepsUserEdits() = test {
+    val file = audioFile(folder("Library"), "River.mp3")
+    val id = BookId(file.toUri())
+    importFolder(FolderType.SingleFile, file)
+    // Old filename mode never stored descriptive tags. A migrated row has no title-source marker.
+    bookContentRepo.update(id) {
+      it.copy(name = "My title", nameOverridden = true, author = null, synopsis = "", userSynopsis = "My notes", fileNameTitles = null)
+    }
+    ignoreFileTags.value = true
+    scan(FolderType.SingleFile, file)
+    val restored = bookContentRepo.get(id)!!
+    restored.name shouldBe "My title"
+    restored.author shouldBe "Author"
+    restored.synopsis shouldBe "Embedded synopsis"
+    restored.userSynopsis shouldBe "My notes"
+    restored.fileNameTitles shouldBe true
+    scan(FolderType.SingleFile, file)
+    coVerify(exactly = 2) { mediaAnalyzer.analyze(any()).let { } }
   }
 
   @Test
@@ -149,7 +180,7 @@ class MediaScannerTest {
     val id = BookId(book.toUri())
     audioFile(book, "1.mp3")
 
-    scan(FolderType.Root, audiobookFolder)
+    importFolder(FolderType.Root, audiobookFolder)
     bookContentRepo.put(bookContentRepo.get(id)!!.copy(name = "My title", nameOverridden = true))
     ignoreFileTags.value = true
 
@@ -164,7 +195,7 @@ class MediaScannerTest {
     val book = File(audiobookFolder, "book1")
     val id = BookId(book.toUri())
     audioFile(book, "1.mp3")
-    scan(FolderType.Root, audiobookFolder)
+    importFolder(FolderType.Root, audiobookFolder)
     val played = bookContentRepo.get(id)!!.copy(playbackSpeed = 1.75F, positionInChapter = 321L)
     bookContentRepo.put(played)
 
@@ -220,7 +251,7 @@ class MediaScannerTest {
     val id = BookId(editedBook.toUri())
     audioFile(editedBook, "1.mp3")
     audioFile(otherBook, "1.mp3")
-    scan(FolderType.Root, audiobookFolder)
+    importFolder(FolderType.Root, audiobookFolder)
 
     val expectedCover = byteArrayOf(5, 6, 7, 8)
     val cover = File.createTempFile("saved-cover-", ".png").apply { writeBytes(expectedCover) }
@@ -234,7 +265,7 @@ class MediaScannerTest {
 
       editedBook.deleteRecursively() shouldBe true
       scan(FolderType.Root, audiobookFolder)
-      bookContentRepo.get(id) shouldBe edited.copy(isActive = false)
+      bookContentRepo.get(id) shouldBe edited
 
       audioFile(editedBook, "1.mp3")
       scan(FolderType.Root, audiobookFolder, forceReParse = true)
@@ -257,7 +288,7 @@ class MediaScannerTest {
     val book = File(audiobookFolder, "book1")
     val id = BookId(book.toUri())
     audioFile(book, "1.mp3")
-    scan(FolderType.Root, audiobookFolder)
+    importFolder(FolderType.Root, audiobookFolder)
 
     val analysisStarted = CompletableDeferred<Unit>()
     val finishAnalysis = CompletableDeferred<Unit>()
@@ -320,7 +351,7 @@ class MediaScannerTest {
     val chapter1 = audioFile(book1, "1.mp3")
     val chapter2 = audioFile(book1, "2.mp3")
 
-    scan(FolderType.Root, audiobookFolder)
+    importFolder(FolderType.Root, audiobookFolder)
 
     // User is partway through chapter 2.
     val content = bookContentRepo.get(book1Id)!!.copy(
@@ -353,20 +384,18 @@ class MediaScannerTest {
     val book2 = File(root2, "book2")
     val chapter2 = audioFile(book2, "1.mp3")
 
-    scan(FolderType.Root, root1, root2)
+    importFolder(FolderType.Root, root1, root2)
     assertBookContents(
       BookContentView(book1, chapters = listOf(chapter1)),
       BookContentView(book2, chapters = listOf(chapter2)),
     )
 
     // root2 can't be listed. Its books must NOT be deactivated just because this single scan couldn't see them.
-    check(root2.setReadable(false))
-    try {
-      check(root2.listFiles() == null)
-      scan(FolderType.Root, root1, root2)
-    } finally {
-      root2.setReadable(true)
+    val unlisted = object : CachedDocumentFile by FileBasedDocumentFile(root2) {
+      override val children = emptyList<CachedDocumentFile>()
+      override val childrenListed = false
     }
+    scanner.scan(mapOf(FolderType.Root to listOf(FileBasedDocumentFile(root1), unlisted)))
 
     assertBookContents(
       BookContentView(book1, chapters = listOf(chapter1)),
@@ -380,12 +409,12 @@ class MediaScannerTest {
     val other = folder("Lib")
     val before = File(emptied, "Golf Book")
     audioFile(before, "1.mp3").writeText("audio")
-    scan(FolderType.Root, emptied, other)
+    importFolder(FolderType.Root, emptied, other)
     bookContentRepo.update(BookId(before.toUri())) { it.copy(positionInChapter = 4997, lastPlayedAt = Instant.ofEpochMilli(1_000)) }
 
     val after = File(other, "Golf Book")
     check(before.renameTo(after))
-    scan(FolderType.Root, emptied, other)
+    importFolder(FolderType.Root, emptied, other)
 
     assertBookContents(BookContentView(after, chapters = listOf(File(after, "1.mp3"))))
     bookContentRepo.get(BookId(after.toUri()))!!.positionInChapter shouldBe 4997
@@ -397,7 +426,7 @@ class MediaScannerTest {
     val book1 = File(audiobookFolder, "book1")
     val chapter = audioFile(book1, "1.mp3")
 
-    scan(FolderType.Root, audiobookFolder)
+    importFolder(FolderType.Root, audiobookFolder)
     assertBookContents(BookContentView(book1, chapters = listOf(chapter)))
 
     // A scan that finds nothing (e.g. a dropped folder permission) must NOT deactivate the library.
@@ -425,7 +454,7 @@ class MediaScannerTest {
     val book2 = File(audiobookFolder2, "book2")
     val book2Chapters = listOf(audioFile(book2, "1.mp3"))
 
-    scan(FolderType.Root, audiobookFolder1, audiobookFolder2)
+    importFolder(FolderType.Root, audiobookFolder1, audiobookFolder2)
 
     assertBookContents(
       BookContentView(topFileBook, chapters = listOf(topFileBook)),
@@ -454,7 +483,7 @@ class MediaScannerTest {
       audioFile(book2, "10.mp3"),
     )
 
-    scan(FolderType.Root, audiobookFolder)
+    importFolder(FolderType.Root, audiobookFolder)
 
     assertBookContents(
       BookContentView(topFileBook, chapters = listOf(topFileBook)),
@@ -476,7 +505,7 @@ class MediaScannerTest {
   fun scanSingleFolder() = test {
     val folder = folder("book")
     val book = audioFile(parent = folder, "test.mp3")
-    scan(FolderType.SingleFolder, folder)
+    importFolder(FolderType.SingleFolder, folder)
     assertBookContents(
       BookContentView(folder, chapters = listOf(book)),
     )
@@ -497,7 +526,7 @@ class MediaScannerTest {
     val book4 = File(audioBooks, "author1/book2")
     val book4Chapter1 = audioFile(book4, "a.mp3")
 
-    scan(FolderType.Author, audioBooks)
+    importFolder(FolderType.Author, audioBooks)
     assertBookContents(
       BookContentView(book1, chapters = listOf(book1)),
       BookContentView(book2, chapters = listOf(book2)),
@@ -516,26 +545,25 @@ class MediaScannerTest {
     audioFile(parent = File(audioBooks, "author1/book1"), "c2.mp3")
     audioFile(parent = File(audioBooks, "author1/book2"), "a.mp3")
 
-    scan(FolderType.Author, audioBooks)
+    importFolder(FolderType.Author, audioBooks)
 
-    scannedBooks.size shouldBe 4
+    coVerify(exactly = 5) { mediaAnalyzer.analyze(any()).let { } }
+    bookRepo.all().size shouldBe 4
   }
 
   @Test
-  fun bookFolderLeftWithoutAudioFilesLeavesTheLibrary() = test {
+  fun bookFolderLeftWithoutAudioFilesKeepsItsChapters() = test {
     val audiobookFolder = folder("audiobooks")
     val book = File(audiobookFolder, "book")
     val chapter = audioFile(book, "1.mp3")
     File(book, "cover.jpg").writeText("cover")
-    scan(FolderType.Root, audiobookFolder)
+    importFolder(FolderType.Root, audiobookFolder)
     assertBookContents(BookContentView(book, chapters = listOf(chapter)))
 
     check(chapter.delete())
     scan(FolderType.Root, audiobookFolder)
 
-    assertBookContents()
-    // Progress stays stored, so the book comes back when its files return.
-    bookContentRepo.get(BookId(book.toUri()))!!.isActive shouldBe false
+    assertBookContents(BookContentView(book, chapters = listOf(chapter)))
   }
 
   @Test
@@ -543,7 +571,7 @@ class MediaScannerTest {
     val audiobooks = folder("audiobooks")
     val before = File(audiobooks, "Old name")
     listOf("1.mp3", "2.mp3").forEach { audioFile(before, it).writeText("audio of $it") }
-    scan(FolderType.Root, audiobooks)
+    importFolder(FolderType.Root, audiobooks)
     val oldId = BookId(before.toUri())
     bookContentRepo.update(oldId) {
       it.copy(
@@ -560,7 +588,7 @@ class MediaScannerTest {
 
     val after = File(audiobooks, "New name")
     check(before.renameTo(after))
-    scan(FolderType.Root, audiobooks)
+    importFolder(FolderType.Root, audiobooks)
 
     val newId = BookId(after.toUri())
     val moved = bookContentRepo.get(newId)!!
@@ -597,7 +625,7 @@ class MediaScannerTest {
     val shelf = File(audiobooks, "Shelf")
     val bookFolder = File(shelf, "Bravo Book")
     listOf("1.mp3", "2.mp3").forEach { audioFile(bookFolder, it).writeText("audio of $it") }
-    scan(FolderType.Root, audiobooks)
+    importFolder(FolderType.Root, audiobooks)
     val rootId = BookId(shelf.toUri())
     bookContentRepo.update(rootId) {
       it.copy(
@@ -609,7 +637,7 @@ class MediaScannerTest {
       )
     }
 
-    scan(FolderType.Author, audiobooks)
+    importFolder(FolderType.Author, audiobooks)
     val authorId = BookId(bookFolder.toUri())
     bookContentRepo.get(authorId)!!.let {
       it.positionInChapter shouldBe 2130
@@ -618,7 +646,7 @@ class MediaScannerTest {
     bookMover.moves.last().sameBook shouldBe rootId
     bookContentRepo.update(authorId) { it.copy(positionInChapter = 6635, lastPlayedAt = Instant.ofEpochMilli(2_000)) }
 
-    scan(FolderType.Root, audiobooks)
+    importFolder(FolderType.Root, audiobooks)
     bookContentRepo.get(rootId)!!.let {
       it.isActive shouldBe true
       it.positionInChapter shouldBe 6635
@@ -636,12 +664,12 @@ class MediaScannerTest {
     val audiobooks = folder("audiobooks")
     val original = File(audiobooks, "Original")
     listOf("1.mp3", "2.mp3").forEach { audioFile(original, it).writeText("audio of $it") }
-    scan(FolderType.Root, audiobooks)
+    importFolder(FolderType.Root, audiobooks)
     bookContentRepo.update(BookId(original.toUri())) { it.copy(positionInChapter = 500, lastPlayedAt = Instant.ofEpochMilli(1_000)) }
 
     val copy = File(audiobooks, "Copy")
     listOf("1.mp3", "2.mp3").forEach { audioFile(copy, it).writeText("audio of $it") }
-    scan(FolderType.Root, audiobooks)
+    importFolder(FolderType.Root, audiobooks)
 
     bookContentRepo.get(BookId(copy.toUri()))!!.positionInChapter shouldBe 0
     bookMover.moves shouldBe emptyList()
@@ -652,16 +680,16 @@ class MediaScannerTest {
     val audiobooks = folder("audiobooks")
     val before = File(audiobooks, "Bravo")
     listOf("1.mp3", "2.mp3").forEach { audioFile(before, it).writeText("audio of $it") }
-    scan(FolderType.Root, audiobooks)
+    importFolder(FolderType.Root, audiobooks)
     bookContentRepo.update(BookId(before.toUri())) { it.copy(positionInChapter = 500, lastPlayedAt = Instant.ofEpochMilli(1_000)) }
     val after = File(audiobooks, "Bravo Moved")
     check(before.renameTo(after))
-    scan(FolderType.Root, audiobooks)
+    importFolder(FolderType.Root, audiobooks)
     bookMover.moves.size shouldBe 1
 
     val copy = File(audiobooks, "Copy")
     listOf("1.mp3", "2.mp3").forEach { audioFile(copy, it).writeText("audio of $it") }
-    scan(FolderType.Root, audiobooks)
+    importFolder(FolderType.Root, audiobooks)
 
     bookMover.moves.size shouldBe 1
     bookContentRepo.get(BookId(copy.toUri()))!!.positionInChapter shouldBe 0
@@ -672,16 +700,71 @@ class MediaScannerTest {
     val audiobooks = folder("audiobooks")
     val before = File(audiobooks, "Old name")
     listOf("1.mp3", "2.mp3").forEach { audioFile(before, it).writeText("audio of $it") }
-    scan(FolderType.Root, audiobooks)
+    importFolder(FolderType.Root, audiobooks)
     bookContentRepo.update(BookId(before.toUri())) { it.copy(positionInChapter = 500, lastPlayedAt = Instant.ofEpochMilli(1_000)) }
     excludedBooks.value = setOf(BookId(before.toUri()).value)
 
     val after = File(audiobooks, "New name")
     check(before.renameTo(after))
-    scan(FolderType.Root, audiobooks)
+    importFolder(FolderType.Root, audiobooks)
 
     bookContentRepo.get(BookId(after.toUri()))!!.positionInChapter shouldBe 0
     bookMover.moves shouldBe emptyList()
+  }
+
+  @Test
+  fun aRescanUpdatesKnownBooksAndLeavesChoicesForReview() = test {
+    val root = folder("library")
+    val book = File(root, "Owned")
+    val firstChapter = audioFile(book, "1.mp3")
+    importFolder(FolderType.Root, root)
+    val id = BookId(book.toUri())
+    bookContentRepo.update(id) { it.copy(positionInChapter = 450L, name = "My title", nameOverridden = true) }
+
+    val newChapter = audioFile(book, "2.mp3")
+    val collection = File(root, "Collection")
+    val first = audioFile(collection, "First.mp3")
+    val second = audioFile(collection, "Second.mp3")
+    val later = audioFile(root, "Later.mp3")
+    val ignored = audioFile(root, "Ignore.mp3")
+    scan(FolderType.Root, root)
+
+    val review = review()
+    val deferred = review.pending.first().map { it.id }.toSet()
+    deferred shouldBe setOf(collection, later, ignored).map { it.toUri().toString() }.toSet()
+    assertBookContents(BookContentView(book, listOf(firstChapter, newChapter)))
+    bookContentRepo.get(id)!!.let {
+      it.positionInChapter shouldBe 450L
+      it.name shouldBe "My title"
+    }
+    coVerify(exactly = 0) { mediaAnalyzer.analyze(match { it.uri == later.toUri() || it.uri == first.toUri() }).let { } }
+
+    review.ignore(setOf(ignored.toUri().toString()))
+    review.importSelected(mapOf(collection.toUri().toString() to FolderType.Root))
+    assertBookContents(
+      BookContentView(book, listOf(firstChapter, newChapter)),
+      BookContentView(first, listOf(first)),
+      BookContentView(second, listOf(second)),
+    )
+    val third = audioFile(collection, "Third.mp3")
+    scan(FolderType.Root, root)
+    review().pending.first().map { it.id }.toSet() shouldBe setOf(later.toUri().toString(), third.toUri().toString())
+    ignored.isFile shouldBe true
+    review().importSelected(mapOf(third.toUri().toString() to FolderType.SingleFile))
+    review().pending.first().map { it.id } shouldBe listOf(later.toUri().toString())
+  }
+
+  @Test
+  fun removingARootDropsItsCandidatesAndRejectsStaleSelections() = test {
+    val root = folder("library")
+    val added = audioFile(root, "New.mp3")
+    scan(FolderType.Root, root)
+    val review = review()
+    review.pending.first().size shouldBe 1
+    configuredFolders.remove(root.toUri(), FolderType.Root)
+    review.pending.first() shouldBe emptyList()
+    review.importSelected(mapOf(added.toUri().toString() to FolderType.SingleFile))
+    assertBookContents()
   }
 
   private fun test(test: suspend TestEnvironment.() -> Unit) {
@@ -698,41 +781,59 @@ class MediaScannerTest {
     val bookContentRepo = BookContentRepoImpl(db.bookContentDao())
     val chapterRepo = ChapterRepoImpl(db.chapterDao())
     val ignoreFileTags = MutableStateFlow(false)
-    val excludedBooks = MutableStateFlow<Set<String>>(emptySet())
+    val excludedStore = MemoryDataStore(emptySet<String>())
+    val excludedBooks = excludedStore.data
     val mediaAnalyzer = mockk<MediaAnalyzer>()
 
-    // The scanner now gates activation on the LIVE folder set via AudiobookFolders.isManaged. These tests drive
+    // The scanner now gates activation on the LIVE folder set via AudiobookFolders.whileConfigured. These tests drive
     // scanner.scan(folders) with a literal folder map, so the fake simply mirrors that same set: every folder
     // passed to scan() is treated as currently-configured. (The remove-during-scan race — where this set diverges
     // from the snapshot mid-scan — is covered by ScanFolderRemovalRaceTest.)
     val configuredFolders = FakeManagedFolders()
     val bookMover = RecordingBookMover()
-    private val scannedRepo = ScannedBooksRecordingRepo(bookContentRepo)
-    val scannedBooks: List<BookId> get() = scannedRepo.scannedBooks
-    private val scanner = MediaScanner(
-      contentRepo = scannedRepo,
+    val decisions = MemoryDataStore(ImportDecisions())
+    val scanner = MediaScanner(
+      contentRepo = bookContentRepo,
       chapterParser = ChapterParser(
         chapterRepo = chapterRepo,
         mediaAnalyzer = mediaAnalyzer,
-        ignoreFileTagsStore = mockk { every { data } returns ignoreFileTags },
       ),
       bookParser = BookParser(
         context = ApplicationProvider.getApplicationContext(),
         contentRepo = bookContentRepo,
         mediaAnalyzer = mediaAnalyzer,
         fileFactory = FileBasedDocumentFactory,
-        ignoreFileTagsStore = mockk { every { data } returns ignoreFileTags },
       ),
       deviceHasPermissionBug = mockk(),
       audiobookFolders = configuredFolders,
-      excludedBooksStore = mockk { every { data } returns excludedBooks },
+      excludedBooksStore = excludedStore,
       chapterRepo = chapterRepo,
-      progressCarryOver = ProgressCarryOver(scannedRepo, bookMover),
+      progressCarryOver = ProgressCarryOver(bookContentRepo, bookMover),
+      titleSource = mockk { every { data } returns ignoreFileTags },
+      importDecisions = decisions,
     )
 
     val bookRepo = BookRepositoryImpl(chapterRepo, bookContentRepo)
 
     private val root: File = Files.createTempDirectory(this::class.java.canonicalName!!).toFile()
+
+    fun review(): ImportReview {
+      val trigger = mockk<MediaScanTrigger>()
+      coEvery { trigger.scanChangesAndAwait() } coAnswers {
+        scanner.scan(configuredFolders.all().first().mapValues { (_, files) -> files.map { it.documentFile } })
+        true
+      }
+      return ImportReview(
+        decisions, configuredFolders, FileBasedDocumentFactory, DispatcherProvider(), trigger,
+        excluded = mockk { every { data } returns excludedBooks },
+      )
+    }
+
+    suspend fun importFolder(type: FolderType, vararg roots: File) {
+      val books = roots.flatMap { root -> FileBasedDocumentFile(root).bookFiles(type).map { it.first.uri.toString() } }
+      decisions.updateData { it.approveBooks(books.toSet()) }
+      scan(type, *roots)
+    }
 
     suspend fun scan(
       type: FolderType = FolderType.Root,
@@ -767,6 +868,7 @@ class MediaScannerTest {
               narrator = "Narrator",
               series = "Series",
               part = "Part",
+              synopsis = "Embedded synopsis",
             )
           }
         }
@@ -796,7 +898,8 @@ class MediaScannerTest {
     }
 
     override fun close() {
-      root.delete()
+      db.close()
+      root.deleteRecursively()
     }
   }
 
@@ -804,15 +907,4 @@ class MediaScannerTest {
     val id: File,
     val chapters: List<File>,
   )
-
-  /** Records the books a scan found, which the scanner reports through the reconcile call. */
-  private class ScannedBooksRecordingRepo(private val delegate: BookContentRepo) : BookContentRepo by delegate {
-
-    val scannedBooks = mutableListOf<BookId>()
-
-    override suspend fun setAllInactiveExcept(ids: List<BookId>) {
-      scannedBooks += ids
-      delegate.setAllInactiveExcept(ids)
-    }
-  }
 }
