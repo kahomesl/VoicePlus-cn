@@ -159,33 +159,10 @@ class SettingsViewModelTest {
   }
 
   @Test
-  fun `suggest idea opens the ideas discussion form`() {
-    viewModel.suggestIdea()
+  fun `about opens the open source licenses`() {
+    viewModel.openLicenses()
 
-    verify {
-      navigator.goTo(
-        Destination.Website(
-          "https://github.com/mistermo-vibecode/VoicePlus/discussions/categories/ideas",
-        ),
-      )
-    }
-  }
-
-  @Test
-  fun `report problem opens the bug form with app version`() {
-    viewModel.reportProblem()
-
-    verify {
-      navigator.goTo(
-        match<Destination.Website> {
-          it.url.startsWith("https://github.com/mistermo-vibecode/VoicePlus/issues/new?") &&
-            it.url.contains("template=bug.yml") &&
-            it.url.contains("version=1.2.3") &&
-            it.url.contains("androidversion=") &&
-            it.url.contains("device=")
-        },
-      )
-    }
+    verify { navigator.goTo(Destination.OpenSourceLicenses) }
   }
 }
 
