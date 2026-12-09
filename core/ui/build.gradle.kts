@@ -11,6 +11,8 @@ android {
 dependencies {
   api(libs.backdrop)
   api(libs.datastore)
+  implementation(libs.coil)
+  implementation(libs.palette)
   implementation(libs.appCompat)
   implementation(projects.core.data.api)
   implementation(projects.core.initializer)

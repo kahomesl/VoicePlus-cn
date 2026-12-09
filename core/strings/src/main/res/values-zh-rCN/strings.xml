@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="cover">封面</string>
+    <string name="audio_output_speaker">本机扬声器</string>
     <string name="play_pause">播放 / 暂停</string>
     <string name="play">播放</string>
     <string name="pause">暂停</string>

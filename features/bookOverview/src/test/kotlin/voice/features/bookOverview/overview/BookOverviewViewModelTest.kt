@@ -58,6 +58,7 @@ class BookOverviewViewModelTest {
       playerController = mockk<PlayerController> {
         every { livePlaybackStateFlow(currentBook.id) } returns livePlaybackFlow
       },
+      coverGlowStore = MemoryDataStore(false),
       currentBookStoreDataStore = MemoryDataStore(currentBook.id),
       gridModeStore = MemoryDataStore(GridMode.BOOKS),
       upNextStore = MemoryDataStore(emptyList()),

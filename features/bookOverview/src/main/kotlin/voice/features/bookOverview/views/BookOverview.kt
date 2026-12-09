@@ -599,6 +599,9 @@ internal fun BookOverview(
       if (currentBook != null && viewState.playButtonState != null && !selecting && !organising && !viewState.searchActive) {
         NowPlayingBar(
           book = currentBook.value,
+          backdrop = backdrop,
+          tintFromCover = viewState.tintPlayerFromCover,
+          onOpenQueue = onUpNextClick,
           playing = viewState.playButtonState == BookOverviewViewState.PlayButtonState.Playing,
           onOpen = { onBookClick(currentBook.value.id) },
           onPlayPause = onPlayButtonClick,

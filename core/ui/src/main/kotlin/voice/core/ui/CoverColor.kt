@@ -1,4 +1,4 @@
-package voice.features.playbackScreen.view
+package voice.core.ui
 
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -12,14 +12,13 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import voice.core.ui.ImmutableFile
 
 /**
  * A vibrant (else dominant) colour from the cover artwork: transparent while it is being picked,
  * null without artwork.
  */
 @Composable
-internal fun rememberCoverColor(cover: ImmutableFile?): Color? {
+fun rememberCoverColor(cover: ImmutableFile?): Color? {
   val context = LocalContext.current
   return produceState<Color?>(Color.Transparent, cover) {
     value = cover?.let { sampleColor(context, it) }

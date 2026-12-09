@@ -38,6 +38,7 @@ import voice.core.data.repo.LibraryOrganisationRepo
 import voice.core.data.repo.ListeningSessionRepo
 import voice.core.data.repo.internals.dao.RecentBookSearchDao
 import voice.core.data.store.BooksPerRowStore
+import voice.core.data.store.CoverGlowStore
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.GridModeStore
 import voice.core.data.store.UpNextStore
@@ -72,6 +73,8 @@ class BookOverviewViewModel(
   private val currentBookStoreDataStore: DataStore<BookId?>,
   @GridModeStore
   private val gridModeStore: DataStore<GridMode>,
+  @CoverGlowStore
+  private val coverGlowStore: DataStore<Boolean>,
   @BooksPerRowStore
   private val booksPerRowStore: DataStore<Int>,
   private val navigator: Navigator,
@@ -180,6 +183,7 @@ class BookOverviewViewModel(
         }
         .toSortedMap(),
       currentBookId = currentBookId,
+      tintPlayerFromCover = remember { coverGlowStore.data }.collectAsState(initial = false).value,
       playButtonState = if (playState == PlayStateManager.PlayState.Playing) {
         BookOverviewViewState.PlayButtonState.Playing
       } else {

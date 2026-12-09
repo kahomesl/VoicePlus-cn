@@ -19,6 +19,7 @@ import voice.core.data.PlaybackToolbarAction
 import voice.core.ui.VoiceTheme
 import voice.core.ui.glassCanvas
 import voice.core.ui.glassSource
+import voice.core.ui.rememberCoverColor
 import voice.core.ui.rememberGlassBackdrop
 import voice.features.playbackScreen.BookPlayViewState
 import kotlin.time.Duration

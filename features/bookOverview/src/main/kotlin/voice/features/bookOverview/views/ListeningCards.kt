@@ -1,28 +1,19 @@
 package voice.features.bookOverview.views
 
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,12 +26,12 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -52,7 +43,6 @@ import voice.core.ui.glassSurface
 import voice.core.ui.sharedBookCover
 import voice.features.bookOverview.overview.BookOverviewItemViewState
 import voice.features.bookOverview.series.LibraryEntry
-import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
 
 @Composable
@@ -122,52 +112,16 @@ internal fun CurrentListeningCard(
 }
 
 @Composable
-internal fun NowPlayingBar(
+internal fun ListeningCover(
   book: BookOverviewItemViewState,
-  playing: Boolean,
-  onOpen: () -> Unit,
-  onPlayPause: () -> Unit,
+  modifier: Modifier,
+  shape: Shape = MaterialTheme.shapes.small,
 ) {
-  Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 5.dp), contentAlignment = Alignment.Center) {
-    Column(
-      Modifier.widthIn(max = 620.dp).fillMaxWidth().glassSurface(MaterialTheme.shapes.extraLarge).testTag("now-playing"),
-    ) {
-      Row(
-        Modifier.fillMaxWidth().padding(start = 8.dp, end = 6.dp, top = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Row(
-          Modifier.weight(1f).clickable(onClick = onOpen).padding(vertical = 4.dp),
-          horizontalArrangement = Arrangement.spacedBy(12.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          ListeningCover(book, Modifier.size(44.dp))
-          Column {
-            Text(book.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val subtitle = book.chapterName?.takeUnless { it.isBlank() || it == book.name } ?: book.statusLabel()
-            Text(subtitle, style = TileSubtitleStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-          }
-        }
-        IconButton(onClick = onPlayPause) {
-          Icon(
-            if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-            stringResource(if (playing) StringsR.string.pause else StringsR.string.play),
-            Modifier.size(30.dp),
-          )
-        }
-      }
-      BookProgress(book, Modifier.padding(start = 17.dp, end = 17.dp, top = 2.dp, bottom = 7.dp))
-    }
-  }
-}
-
-@Composable
-private fun ListeningCover(book: BookOverviewItemViewState, modifier: Modifier) {
   val fallback = painterResource(UiR.drawable.album_art)
   AsyncImage(
     model = book.cover?.file,
     contentDescription = null,
-    modifier = modifier.clip(MaterialTheme.shapes.small),
+    modifier = modifier.clip(shape),
     contentScale = ContentScale.Crop,
     placeholder = fallback,
     error = fallback,

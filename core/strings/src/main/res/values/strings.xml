@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation" tools:locale="en">
     <string name="cover">Cover</string>
+    <string name="audio_output_speaker">Device speaker</string>
     <string name="play_pause">Play / Pause</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>

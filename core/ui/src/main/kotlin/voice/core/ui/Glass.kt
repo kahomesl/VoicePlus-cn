@@ -63,8 +63,8 @@ fun Modifier.glassCanvas(accent: Color = MaterialTheme.colorScheme.primary): Mod
 fun Modifier.glassSurface(
   shape: Shape,
   backdrop: LayerBackdrop? = null,
+  base: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
 ): Modifier {
-  val base = MaterialTheme.colorScheme.surfaceContainerHigh
   val dark = base.luminance() < 0.4f
   val opacity = when {
     backdrop == null -> 0.91f
