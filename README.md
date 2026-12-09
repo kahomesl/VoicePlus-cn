@@ -1,8 +1,8 @@
 # VoicePlus 简体中文版
 
-**[直接下载 VoicePlus 1.33.2 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.33.2/VoicePlus-cn-1.33.2-release.apk)** · 适用于 Android 9 及以上 · [查看汉化版发布记录](https://github.com/kahomesl/VoicePlus-cn/releases)
+**[直接下载 VoicePlus 1.33.4 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.33.4/VoicePlus-cn-1.33.4-release.apk)** · 适用于 Android 9 及以上 · [查看汉化版发布记录](https://github.com/kahomesl/VoicePlus-cn/releases)
 
-已安装本仓库 1.33.1 测试版的用户可直接覆盖安装，书库、书签、收听进度和音效设置会保留。
+已安装本仓库 **1.33.2 正式版** 的用户可直接覆盖安装 1.33.4。升级后可从原位置续听，书库、系列、书签、收听记录和音效设置均会保留。
 
 如果手机上已安装上游正式版，请先在「备份与恢复」中将收听数据备份到自选文件夹。汉化版与上游使用相同包名，但签名不同，需要卸载上游版后再安装汉化版，随后即可恢复备份。
 
@@ -12,10 +12,10 @@ VoicePlus 是一款开源的 Android 本地有声书播放器。你可以按书�
 
 ## 应用截图
 
-以下截图来自 VoicePlus 1.33.2 正式版，展示浅色和深色界面。书籍、书签和收听记录均为演示数据，点击图片可查看原图。
+以下截图来自 VoicePlus 1.33.4 正式版，展示浅色和深色界面。书籍、书签和收听记录均为演示数据，点击图片可查看原图。
 
 <p align="center">
-  <a href="docs/screenshots/zh-CN/library.png"><img src="docs/screenshots/zh-CN/library.png" width="32%" alt="海报书库：「城市漫游」系列的三张封面呈扇形叠放"></a>
+  <a href="docs/screenshots/zh-CN/library.png"><img src="docs/screenshots/zh-CN/library.png" width="32%" alt="横向续听卡、系列海报书架和显示当前章节的液态玻璃播放栏"></a>
   <a href="docs/screenshots/zh-CN/series.png"><img src="docs/screenshots/zh-CN/series.png" width="32%" alt="展开「城市漫游」系列，按顺序展示三本有声书"></a>
   <a href="docs/screenshots/zh-CN/playback.png"><img src="docs/screenshots/zh-CN/playback.png" width="32%" alt="深色播放器随音频进度显示同名 LRC 文件中的中文字幕"></a>
 </p>
@@ -40,6 +40,7 @@ VoicePlus 是一款开源的 Android 本地有声书播放器。你可以按书�
 ## 主要功能
 
 - **书库与系列**　创建个人书架，拖动书籍调整顺序，或按书名、作者、添加日期和时长排序。同一系列的书可以共用人物列表。
+- **正在听**　横向滑动续听卡可查看每本书的进度和剩余时间。底部播放栏显示当前作品和章节，点封面回到播放页，也可直接暂停、继续或打开待播列表。
 - **待播列表**　把想听的书加入队列，按顺序连续播放。
 - **书籍详情**　查看内容简介、演播者和书籍信息，听完后可给书评 1 至 5 星。
 - **收听记录与统计**　回看每次听到的章节和位置，查看听完日期、累计时长和连续收听纪录。
