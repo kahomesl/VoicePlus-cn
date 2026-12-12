@@ -755,6 +755,145 @@ class MediaScannerTest {
   }
 
   @Test
+  fun mergingOnlySelectedLooseFilesPreservesOtherBooksAndDoesNotAbsorbNewFiles() = test {
+    val root = folder("library")
+    val owned = audioFile(root, "Owned.mp3")
+    importFolder(FolderType.Root, root)
+    val ownedId = BookId(owned.toUri())
+    bookContentRepo.update(ownedId) { it.copy(name = "My title", nameOverridden = true, positionInChapter = 450L) }
+
+    val last = audioFile(root, "10.mp3")
+    val first = audioFile(root, "2.mp3")
+    val deferred = audioFile(root, "3.mp3")
+    scan(FolderType.Root, root)
+    review().importSelected(
+      listOf(last, first).associate { it.toUri().toString() to FolderType.SingleFile },
+      mergeTitle = "Selected chapters",
+    )
+    val merged = bookContentRepo.all().single { it.name == "Selected chapters" }
+    merged.chapters shouldBe listOf(ChapterId(first.toUri()), ChapterId(last.toUri()))
+    review().pending.first().map { it.id } shouldBe listOf(deferred.toUri().toString())
+    bookContentRepo.update(merged.id) { it.copy(currentChapter = it.chapters.last(), positionInChapter = 320L) }
+
+    val later = audioFile(root, "4.mp3")
+    scan(FolderType.Root, root)
+    scan(FolderType.Root, root, forceReParse = true)
+    review().pending.first().map { it.id }.toSet() shouldBe setOf(deferred, later).map { it.toUri().toString() }.toSet()
+    val books = bookContentRepo.all().filter { it.isActive }
+    books.size shouldBe 2
+    books.single { it.id == ownedId }.let {
+      it.name shouldBe "My title"
+      it.positionInChapter shouldBe 450L
+      it.chapters shouldBe listOf(ChapterId(owned.toUri()))
+    }
+    books.single { it.id == merged.id }.let {
+      it.name shouldBe merged.name
+      it.chapters shouldBe merged.chapters
+      it.currentChapter shouldBe merged.chapters.last()
+      it.positionInChapter shouldBe 320L
+    }
+  }
+
+  @Test
+  fun hidingAMergedBookKeepsItsChaptersOutOfDiscoveryUntilRestoredTogether() = test {
+    val root = folder("library")
+    val files = listOf(audioFile(root, "1.mp3"), audioFile(root, "2.mp3"))
+    scan(FolderType.Root, root)
+    review().importSelected(files.associate { it.toUri().toString() to FolderType.SingleFile }, mergeTitle = "Two chapters")
+    val merged = bookContentRepo.all().single()
+
+    excludedBooks.value = setOf(merged.id.value)
+    bookContentRepo.put(merged.copy(isActive = false))
+    scan(FolderType.Root, root)
+    bookContentRepo.all().none { it.isActive } shouldBe true
+    review().pending.first().isEmpty() shouldBe true
+
+    excludedBooks.value = emptySet()
+    bookContentRepo.put(merged)
+    scan(FolderType.Root, root)
+    val restored = bookContentRepo.all().single()
+    restored.isActive shouldBe true
+    restored.chapters shouldBe files.map { ChapterId(it.toUri()) }
+    review().pending.first().isEmpty() shouldBe true
+  }
+
+  @Test
+  fun folderChoicesAreIndependentOfTheLooseFileMergeInTheSameReview() = test {
+    val root = folder("library")
+    val collection = File(root, "Collection")
+    val first = audioFile(collection, "First.mp3")
+    val second = audioFile(collection, "Second.mp3")
+    val novel = File(root, "Novel")
+    val chapter = audioFile(novel, "1.mp3")
+    val loose = listOf(audioFile(root, "A.mp3"), audioFile(root, "B.mp3"))
+    scan(FolderType.Root, root)
+    review().importSelected(
+      loose.associate { it.toUri().toString() to FolderType.SingleFile } + mapOf(
+        collection.toUri().toString() to FolderType.Root,
+        novel.toUri().toString() to FolderType.SingleFolder,
+      ),
+      mergeTitle = "A and B",
+    )
+    review().pending.first().isEmpty() shouldBe true
+    val nextChapter = audioFile(novel, "2.mp3")
+    val third = audioFile(collection, "Third.mp3")
+    scan(FolderType.Root, root)
+
+    val books = bookContentRepo.all().filter { it.isActive }
+    books.size shouldBe 4
+    books.single { it.name == "A and B" }.chapters shouldBe loose.map { ChapterId(it.toUri()) }
+    val novelChapters = books.single { it.id == BookId(novel.toUri()) }.chapters
+    novelChapters shouldBe listOf(ChapterId(chapter.toUri()), ChapterId(nextChapter.toUri()))
+    for (file in listOf(first, second)) {
+      books.single { it.id == BookId(file.toUri()) }.chapters shouldBe listOf(ChapterId(file.toUri()))
+    }
+    review().pending.first().map { it.id } shouldBe listOf(third.toUri().toString())
+  }
+
+  @Test
+  fun folderPreviewUsesTheRecommendedModeAndGuardsAgainstChanges() = test {
+    val root = folder("library")
+    val novel = File(root, "Novel")
+    audioFile(novel, "01.mp3")
+    audioFile(novel, "02.mp3")
+    val collection = File(root, "Collection")
+    audioFile(File(collection, "First"), "01.mp3")
+    audioFile(File(collection, "Second"), "02.mp3")
+    audioFile(File(collection, "Second"), "03.mp3")
+    scan(FolderType.Root, root)
+    val pending = review().pending.first().associateBy { it.name }
+    pending.getValue("Novel").let {
+      it.recommended shouldBe FolderType.SingleFolder
+      it.countFor(it.recommended) shouldBe 1
+      it.separateCount shouldBe 2
+    }
+    val item = pending.getValue("Collection")
+    item.recommended shouldBe FolderType.Root
+    item.separateCount shouldBe 2
+    item.authorCount shouldBe 3
+    audioFile(File(collection, "Third"), "04.mp3")
+    val result = runCatching { review().importSelected(mapOf(item.id to FolderType.Root), expectedBooks = 2) }
+    result.isFailure shouldBe true
+    bookContentRepo.all().isEmpty() shouldBe true
+    decisions.data.first().approved.isEmpty() shouldBe true
+  }
+
+  @Test
+  fun incompleteMergeNeverCreatesAPartialBookOrLosesThePendingFiles() = test {
+    val root = folder("library")
+    val first = audioFile(root, "1.mp3")
+    val last = audioFile(root, "2.mp3")
+    scan(FolderType.Root, root)
+    coEvery { mediaAnalyzer.analyze(match { it.uri == last.toUri() }) } returns null
+    val choices = listOf(first, last).associate { it.toUri().toString() to FolderType.SingleFile }
+    val result = runCatching { review().importSelected(choices, mergeTitle = "Story", expectedBooks = 1) }
+    result.isFailure shouldBe true
+    bookContentRepo.all().isEmpty() shouldBe true
+    decisions.data.first().merged.isEmpty() shouldBe true
+    review().pending.first().map { it.id }.toSet() shouldBe choices.keys
+  }
+
+  @Test
   fun removingARootDropsItsCandidatesAndRejectsStaleSelections() = test {
     val root = folder("library")
     val added = audioFile(root, "New.mp3")

@@ -17,13 +17,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -38,6 +38,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import voice.core.logging.api.Logger
 import voice.core.ui.VoiceTheme
+import voice.core.ui.libraryAccent
+import voice.core.ui.libraryGlass
+import voice.features.folderPicker.FolderChoice
 import voice.core.strings.R as StringsR
 
 /** Why the add screen offers help: the folder picker was closed without a folder, or there is none. */
@@ -61,16 +64,16 @@ internal fun FolderHelpCard(
   modifier: Modifier = Modifier,
 ) {
   Surface(
-    modifier = modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.extraLarge,
-    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    modifier = modifier.fillMaxWidth().libraryGlass(MaterialTheme.shapes.large),
+    color = Color.Transparent,
+    contentColor = MaterialTheme.colorScheme.onSurface,
   ) {
     Column(Modifier.animateContentSize().padding(16.dp)) {
       Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
           imageVector = Icons.Outlined.Lightbulb,
           contentDescription = null,
-          tint = MaterialTheme.colorScheme.tertiary,
+          tint = libraryAccent(),
         )
         Spacer(Modifier.width(16.dp))
         Text(
@@ -98,7 +101,7 @@ internal fun FolderHelpCard(
                   .selectable(selected = option == answer, role = Role.RadioButton, onClick = { onAnswer(option) }),
                 verticalAlignment = Alignment.CenterVertically,
               ) {
-                RadioButton(selected = option == answer, onClick = null)
+                FolderChoice(selected = option == answer)
                 Spacer(Modifier.width(12.dp))
                 Text(stringResource(option.label), style = MaterialTheme.typography.bodyLarge)
               }
@@ -126,7 +129,7 @@ internal fun FolderHelpCard(
 @Composable
 private fun NoFilesText() {
   val text = stringResource(StringsR.string.folder_add_help_no_files)
-  val linkColor = MaterialTheme.colorScheme.primary
+  val linkColor = libraryAccent()
   val uriHandler = LocalUriHandler.current
   val linkedText = remember(text, linkColor, uriHandler) {
     buildAnnotatedString {

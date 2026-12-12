@@ -177,6 +177,7 @@ internal constructor(
             approved = state.approved.filterNot(::belongs).toSet(),
             ignored = state.ignored.filterNot(::belongs).toSet(),
             groups = state.groups.filterKeys { !belongs(it) },
+            merged = state.merged.filterKeys { !belongs(it) },
             pending = state.pending.filterNot { belongs(it.id) },
           )
         }

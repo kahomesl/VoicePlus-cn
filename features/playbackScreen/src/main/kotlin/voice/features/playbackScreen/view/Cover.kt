@@ -5,18 +5,28 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -25,11 +35,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import voice.core.data.BookId
-import voice.core.ui.BookshelfCover
+import voice.core.ui.GeneratedCover
 import voice.core.ui.ImmutableFile
 import voice.core.ui.sharedBookCover
 import voice.core.strings.R as StringsR
-import voice.core.ui.R as UiR
 
 /**
  * @param glow a soft halo behind the cover in a colour picked from the artwork (the theme's primary
@@ -41,6 +50,8 @@ internal fun Cover(
   sharedTransitionScope: SharedTransitionScope?,
   onDoubleClick: () -> Unit,
   cover: ImmutableFile?,
+  title: String,
+  author: String?,
   bookJacket: Boolean,
   playing: Boolean,
   glow: Boolean,
@@ -61,51 +72,52 @@ internal fun Cover(
     targetValue = accent,
     label = "coverGlowColor",
   )
-  // The jacket's corner radius matches BookshelfCover's.
-  val shape = RoundedCornerShape(if (bookJacket) 16.dp else 20.dp)
+  val shape = RoundedCornerShape(19.dp)
+  val scale = animateFloatAsState(
+    targetValue = if (playing || !animationsEnabled()) 1f else 0.93f,
+    animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
+    label = "coverScale",
+  )
+  val doubleTap by rememberUpdatedState(onDoubleClick)
   val glowAndDoubleTap = Modifier
+    .graphicsLayer {
+      scaleX = scale.value
+      scaleY = scale.value
+    }
     // A coloured drop shadow: the platform elevation shadow is too faint to carry a colour.
     .dropShadow(shape) {
-      radius = 48.dp.toPx()
-      spread = 6.dp.toPx()
-      offset = Offset(0f, 16.dp.toPx())
+      radius = 32.dp.toPx()
+      spread = 1.dp.toPx()
+      offset = Offset(0f, 13.dp.toPx())
       color = glowColor.value
-      alpha = 0.85f * glowStrength.value
+      alpha = 0.48f * glowStrength.value
     }
-    .pointerInput(Unit) {
-      detectTapGestures(
-        onDoubleTap = {
-          onDoubleClick()
-        },
+    .shadow(10.dp, shape, clip = false)
+    .pointerInput(Unit) { detectTapGestures(onDoubleTap = { doubleTap() }) }
+  val coverLabel = stringResource(StringsR.string.cover)
+  var failed by remember(cover) { mutableStateOf(false) }
+  Box(
+    Modifier.fillMaxSize()
+      .sharedBookCover(bookId, sharedTransitionScope)
+      .then(glowAndDoubleTap)
+      .clip(shape)
+      .border(.8.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = .46f), Color.Transparent)), shape)
+      .semantics {
+        contentDescription = coverLabel
+        role = Role.Image
+      },
+  ) {
+    if (cover == null || failed) {
+      GeneratedCover(title, Modifier.fillMaxSize(), author)
+    } else {
+      AsyncImage(
+        model = cover.file,
+        contentDescription = null,
+        modifier = Modifier.fillMaxSize(),
+        alignment = if (bookJacket) Alignment.TopCenter else Alignment.Center,
+        contentScale = ContentScale.Crop,
+        onError = { failed = true },
       )
     }
-  if (bookJacket) {
-    val coverLabel = stringResource(id = StringsR.string.cover)
-    BookshelfCover(
-      bookId = bookId,
-      cover = cover,
-      // The whole jacket is the shared element, so the glow travels with it like the square cover's.
-      modifier = Modifier
-        .sharedBookCover(bookId, sharedTransitionScope)
-        .then(glowAndDoubleTap)
-        .semantics {
-          contentDescription = coverLabel
-          role = Role.Image
-        },
-    )
-  } else {
-    AsyncImage(
-      modifier = Modifier
-        .fillMaxSize()
-        // After the shared bounds, so the glow travels with the cover between screens.
-        .sharedBookCover(bookId, sharedTransitionScope)
-        .then(glowAndDoubleTap)
-        .clip(shape),
-      contentScale = ContentScale.Crop,
-      model = cover?.file,
-      placeholder = painterResource(id = UiR.drawable.album_art),
-      error = painterResource(id = UiR.drawable.album_art),
-      contentDescription = stringResource(id = StringsR.string.cover),
-    )
   }
 }

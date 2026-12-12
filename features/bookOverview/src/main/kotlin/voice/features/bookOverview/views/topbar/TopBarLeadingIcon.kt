@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,7 +30,8 @@ internal fun ColumnScope.TopBarLeadingIcon(
   ) {
     IconButton(onClick = { onActiveChange(false) }) {
       Icon(
-        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
+        modifier = Modifier.size(30.dp),
         contentDescription = stringResource(id = R.string.close),
       )
     }

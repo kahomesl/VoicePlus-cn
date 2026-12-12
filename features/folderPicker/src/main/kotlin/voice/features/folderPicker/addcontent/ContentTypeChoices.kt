@@ -6,17 +6,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AudioFile
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import voice.core.logging.api.Logger
 import voice.core.strings.R
+import voice.features.folderPicker.FolderAction
 import voice.features.folderPicker.folderPicker.FileTypeSelection
 import voice.features.folderPicker.rememberFolderPicker
 
@@ -41,17 +40,16 @@ internal fun ContentTypeChoices(
     onCancel = onFolderPickerCancel,
     onNoPicker = onNoPicker,
   )
-  Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Button(
-      modifier = Modifier
-        .fillMaxWidth()
-        .heightIn(min = 56.dp),
+  Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    FolderAction(
+      label = stringResource(R.string.folder_add_action_folder),
+      icon = Icons.Outlined.FolderOpen,
       onClick = pickFolder,
-    ) {
-      Text(stringResource(R.string.folder_add_action_folder))
-    }
-    TextButton(
-      modifier = Modifier.fillMaxWidth(),
+    )
+    FolderAction(
+      label = stringResource(R.string.folder_add_action_file),
+      icon = Icons.Outlined.AudioFile,
+      primary = false,
       onClick = {
         try {
           openDocumentLauncher.launch(arrayOf("*/*"))
@@ -60,8 +58,6 @@ internal fun ContentTypeChoices(
           onNoPicker()
         }
       },
-    ) {
-      Text(stringResource(R.string.folder_add_action_file))
-    }
+    )
   }
 }

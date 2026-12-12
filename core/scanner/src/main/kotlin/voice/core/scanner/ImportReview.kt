@@ -15,9 +15,12 @@ import voice.core.data.folders.DocumentFileWithUri
 import voice.core.data.folders.FolderType
 import voice.core.data.folders.ImportCandidate
 import voice.core.data.folders.ImportDecisions
-import voice.core.data.folders.bookFiles
+import voice.core.data.folders.MergedFiles
+import voice.core.data.folders.previewBooks
+import voice.core.data.isAudioFile
 import voice.core.data.store.ExcludedBooksStore
 import voice.core.documentfile.CachedDocumentFileFactory
+import java.util.UUID
 
 public typealias PendingImport = ImportCandidate
 
@@ -46,28 +49,67 @@ public class ImportReview internal constructor(
     }
   }
 
-  public suspend fun importSelected(selections: Map<String, FolderType>): Unit = withContext(dispatcher.io) {
+  public suspend fun importSelected(
+    selections: Map<String, FolderType>,
+    mergeTitle: String? = null,
+    expectedBooks: Int? = null,
+  ): Unit = withContext(dispatcher.io) {
     val items = pending.first().filter { it.id in selections }
-    if (items.isEmpty()) return@withContext
+    if (items.isEmpty() && mergeTitle == null && expectedBooks == null) return@withContext
+    check(items.size == selections.size) { "Selection changed during review" }
     val groups = mutableMapOf<String, FolderType>()
     val approved = mutableSetOf<String>()
-    val hidden = excluded.data.first()
+    val hidden = excluded.data.first() + decisions.data.first().ignored
+    val loose = items.filterNot { it.isDirectory }
+    val merge = if (mergeTitle != null) {
+      require(mergeTitle.isNotBlank() && loose.size >= 2)
+      val first = loose.first()
+      require(loose.all { it.source == first.source && it.sourceType == first.sourceType })
+      MergedFiles(first.source, first.sourceType, mergeTitle.trim(), loose.map { it.id }.sorted())
+    } else null
     for (item in items) {
       val mode = selections.getValue(item.id)
       require(if (item.isDirectory) mode != FolderType.SingleFile else mode == FolderType.SingleFile)
       val file = fileFactory.create(item.id.toUri())
-      val books = file.bookFiles(mode).map { it.first }.filter { it.audioFileCount() > 0 }
-      check(books.isNotEmpty()) { "Audio is no longer available for ${item.name}" }
-      approved += books.map { it.uri.toString() }.filterNot { it in hidden }
-      if (mode == FolderType.Root || mode == FolderType.Author) groups[item.id] = mode
+      if (!item.isDirectory) {
+        check(file.isAudioFile() && item.id !in hidden)
+        if (merge == null) approved += item.id
+        continue
+      }
+      check(file.isDirectory && file.audioFileCount() == item.fileCount) { "Audio count changed during review" }
+      val books = file.previewBooks(mode, hidden)
+      check(books.isNotEmpty() && (item.countFor(mode) == null || books.size == item.countFor(mode))) {
+        "Folder changed during review"
+      }
+      approved += books.map { it.id }
+      if (mode != FolderType.SingleFolder) groups[item.id] = mode
     }
+    val merged = if (merge == null) emptyMap() else {
+      // Keep the tree grant, but never give the new book the ID of an individual file.
+      val key = UUID.nameUUIDFromBytes(merge.members.joinToString("\u0000").encodeToByteArray())
+      val id = merge.members.first().toUri().buildUpon().fragment("voice-merge-$key").build().toString()
+      check(id !in hidden)
+      approved += id
+      mapOf(id to merge)
+    }
+    check(expectedBooks == null || expectedBooks == approved.size) { "Book count changed" }
     decisions.updateData { state ->
       val live = folders.all().first().sourceKeys()
-      check(items.all { (it.sourceType to it.source) in live && it.id !in state.ignored && it in state.pending }) { "Discovery changed during review" }
-      state.approveBooks(approved).copy(groups = (state.groups - approved) + groups)
+      val current = state.pending.associateBy { it.id }
+      check(items.all { (it.sourceType to it.source) in live && it.id !in state.ignored && current[it.id] == it }) {
+        "Discovery changed during review"
+      }
+      if (merge != null) {
+        val ids = merge.members.toSet()
+        check(state.merged.values.none { group -> group.members.any { it in ids } })
+      }
+      state.approveBooks(approved).copy(groups = (state.groups - approved) + groups, merged = state.merged + merged)
     }
     check(trigger.scanChangesAndAwait()) { "Import scan failed" }
-    check(decisions.data.first().approved.intersect(approved).isEmpty()) { "Some selected audio could not be imported" }
+    val result = decisions.data.first()
+    check(result.approved.intersect(approved).isEmpty() && result.merged.keys.containsAll(merged.keys)) {
+      "Some selected audio could not be imported"
+    }
   }
 }
 

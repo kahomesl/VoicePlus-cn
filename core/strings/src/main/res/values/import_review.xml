@@ -8,12 +8,30 @@
     <string name="discovery_title">Review new audiobooks</string>
     <string name="discovery_later">Later</string>
     <string name="discovery_select_all">Select all</string>
+    <string name="discovery_summary">%1$d of %2$d selected</string>
     <string name="discovery_source">%1$s · %2$s</string>
-    <string name="discovery_change_grouping">Change folder grouping</string>
-    <string name="discovery_group_single">Combine all audio in this folder into one book</string>
+    <string name="discovery_group_single">One book with chapters</string>
     <string name="discovery_group_children">One book per file or subfolder</string>
-    <string name="discovery_group_author">Group by author folder, then by book</string>
-    <string name="discovery_add">Add selected (%d)</string>
+    <string name="discovery_group_author">Group by author, then by book</string>
+    <plurals name="discovery_add">
+        <item quantity="one">Import %d book</item>
+        <item quantity="other">Import %d books</item>
+    </plurals>
+    <plurals name="discovery_count">
+        <item quantity="one">%d book</item>
+        <item quantity="other">%d books</item>
+    </plurals>
+    <string name="discovery_clear">Deselect all</string>
+    <string name="discovery_merge">Combine into one book</string>
+    <string name="discovery_split">Keep separate</string>
+    <string name="discovery_merge_edit">Edit title</string>
+    <string name="discovery_merge_name">Book title</string>
+    <string name="discovery_merge_files">%d individual files selected</string>
+    <string name="discovery_merge_hint">Select multiple audio files to combine them into one book.</string>
+    <string name="discovery_merge_source">Files from different library folders must be imported separately.</string>
+    <string name="discovery_merge_info">Only the %d selected files will be included, in filename order. The originals stay in place.</string>
+    <string name="discovery_merged">%1$d files as “%2$s”</string>
+    <string name="discovery_retry">Some items could not be imported. Rescan and check your files.</string>
     <string name="discovery_ignore">Ignore</string>
     <plurals name="discovery_ignore_title">
         <item quantity="one">Ignore %d item?</item>

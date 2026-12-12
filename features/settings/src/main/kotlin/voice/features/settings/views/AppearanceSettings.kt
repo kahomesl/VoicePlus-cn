@@ -1,7 +1,8 @@
 package voice.features.settings.views
 
 import android.os.Build
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,40 +20,47 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import voice.core.data.GridMode
 import voice.core.data.ThemeColor
 import voice.core.data.ThemeMode
+import voice.core.ui.GlassSheet
 import voice.core.ui.isDarkTheme
+import voice.core.ui.libraryAccent
 import voice.core.ui.voiceColorScheme
 import voice.features.settings.SettingsListener
 import voice.features.settings.SettingsViewState
@@ -70,21 +78,13 @@ internal fun AppearanceSettingsRow(
     layout
   }
   val theme = stringResource(state.themeMode.toLabelRes())
-  ListItem(
+  SettingsRow(
+    icon = Icons.Outlined.Palette,
+    tint = Color(0xFFB44CDF),
+    title = stringResource(StringsR.string.settings_section_appearance),
+    summary = stringResource(StringsR.string.settings_appearance_summary, theme, librarySummary),
     modifier = Modifier.clickable(onClick = onClick),
-    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    leadingContent = {
-      Icon(Icons.Outlined.Palette, contentDescription = null)
-    },
-    headlineContent = {
-      Text(stringResource(StringsR.string.settings_section_appearance))
-    },
-    supportingContent = {
-      Text(stringResource(StringsR.string.settings_appearance_summary, theme, librarySummary))
-    },
-    trailingContent = {
-      Icon(Icons.Outlined.ChevronRight, contentDescription = null)
-    },
+    showChevron = true,
   )
 }
 
@@ -94,7 +94,10 @@ internal fun AppearanceSettingsSheet(
   listener: SettingsListener,
   onDismiss: () -> Unit,
 ) {
-  ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+  GlassSheet(
+    onDismissRequest = onDismiss,
+    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+  ) {
     Column(
       Modifier
         .verticalScroll(rememberScrollState())
@@ -103,11 +106,12 @@ internal fun AppearanceSettingsSheet(
     ) {
       Text(
         text = stringResource(StringsR.string.settings_section_appearance),
-        modifier = Modifier.padding(vertical = 8.dp),
+        modifier = Modifier.padding(start = 4.dp).semantics { heading() },
         style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.Bold,
       )
       SectionTitle(StringsR.string.appearance_theme)
-      OptionRow {
+      OptionRow(state.themeMode.ordinal, ThemeMode.entries.size) {
         ThemeMode.entries.forEach { mode ->
           OptionTile(
             selected = state.themeMode == mode,
@@ -126,6 +130,7 @@ internal fun AppearanceSettingsSheet(
         val dark = isDarkTheme()
         ThemeColor.entries.forEach { color ->
           ColourSwatch(
+            modifier = Modifier.weight(1f),
             color = voiceColorScheme(color, dark).primary,
             label = stringResource(color.toLabelRes()),
             selected = state.themeColor == color,
@@ -135,17 +140,16 @@ internal fun AppearanceSettingsSheet(
       }
       SectionTitle(StringsR.string.pref_library_view)
       LibraryViewSettings(state, listener)
-      ListItem(
-        modifier = Modifier.toggleable(
-          value = state.coverGlow,
-          role = Role.Switch,
-          onValueChange = listener::setCoverGlow,
-        ),
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = { Text(stringResource(StringsR.string.appearance_cover_glow)) },
-        supportingContent = { Text(stringResource(StringsR.string.appearance_cover_glow_summary)) },
-        trailingContent = { Switch(checked = state.coverGlow, onCheckedChange = null) },
-      )
+      SettingsGroup {
+        SettingsToggle(
+          icon = Icons.Outlined.WbSunny,
+          tint = Color(0xFFE98528),
+          title = stringResource(StringsR.string.appearance_cover_glow),
+          summary = stringResource(StringsR.string.appearance_cover_glow_summary),
+          checked = state.coverGlow,
+          onCheckedChange = listener::setCoverGlow,
+        )
+      }
     }
   }
 }
@@ -155,8 +159,9 @@ private fun LibraryViewSettings(
   state: SettingsViewState,
   listener: SettingsListener,
 ) {
-  OptionRow {
-    listOf(GridMode.LIST, GridMode.GRID, GridMode.BOOKS).forEach { mode ->
+  val layouts = listOf(GridMode.LIST, GridMode.GRID, GridMode.BOOKS)
+  OptionRow(layouts.indexOf(state.gridMode), layouts.size) {
+    layouts.forEach { mode ->
       OptionTile(
         selected = state.gridMode == mode,
         onClick = { listener.setLibraryView(mode) },
@@ -185,13 +190,13 @@ private fun LibraryViewSettings(
         modifier = Modifier.weight(1f),
         style = MaterialTheme.typography.bodyMedium,
       )
-      Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      OptionRow(selectedIndex = state.booksPerRow - 2, count = 2, modifier = Modifier) {
         listOf(2, 3).forEach { count ->
           val label = stringResource(StringsR.string.books_per_row_count, count)
           OptionTile(
             selected = state.booksPerRow == count,
             onClick = { listener.setBooksPerRow(count) },
-            modifier = Modifier.widthIn(min = 48.dp).semantics { contentDescription = label },
+            modifier = Modifier.widthIn(min = 52.dp).semantics { contentDescription = label },
           ) {
             Text(count.toString(), modifier = Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.labelLarge)
           }
@@ -201,7 +206,7 @@ private fun LibraryViewSettings(
   }
 }
 
-/** A thumbnail of the library layout: list rows, a 2×2 grid or book spines. */
+/** A thumbnail of the library layout: list rows, a 2×2 grid or portraits. */
 @Composable
 private fun LibraryViewPicture(mode: GridMode) {
   Box(Modifier.height(40.dp), contentAlignment = Alignment.Center) {
@@ -236,7 +241,7 @@ private fun PictureBlock(
   width: Dp,
   height: Dp,
 ) {
-  Box(Modifier.size(width, height).background(LocalContentColor.current.copy(alpha = 0.4F), RoundedCornerShape(2.dp)))
+  Box(Modifier.size(width, height).background(LocalContentColor.current.copy(alpha = 0.76F), RoundedCornerShape(3.dp)))
 }
 
 @Composable
@@ -245,30 +250,71 @@ private fun ColourSwatch(
   label: String,
   selected: Boolean,
   onClick: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
   Box(
-    Modifier
-      .size(48.dp)
-      .border(2.dp, if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape)
+    modifier = modifier
+      .height(52.dp)
       .clip(CircleShape)
       .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
-      .semantics { contentDescription = label }
-      .padding(6.dp),
+      .semantics { contentDescription = label },
+    contentAlignment = Alignment.Center,
   ) {
-    Box(Modifier.matchParentSize().background(color, CircleShape))
+    Box(
+      Modifier
+        .size(42.dp)
+        .border(2.dp, if (selected) color else Color.Transparent, CircleShape)
+        .padding(4.dp)
+        .background(color, CircleShape),
+      contentAlignment = Alignment.Center,
+    ) {
+      if (selected) {
+        Icon(
+          imageVector = Icons.Outlined.Check,
+          contentDescription = null,
+          modifier = Modifier.size(19.dp),
+          tint = if (color.luminance() > 0.45f) Color.Black else Color.White,
+        )
+      }
+    }
   }
 }
 
 @Composable
 private fun SectionTitle(text: Int) {
-  Text(stringResource(text), modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall)
+  Text(
+    stringResource(text),
+    modifier = Modifier.padding(start = 6.dp, top = 8.dp).semantics { heading() },
+    style = MaterialTheme.typography.labelLarge,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+  )
 }
 
 @Composable
-private fun OptionRow(content: @Composable RowScope.() -> Unit) {
+private fun OptionRow(
+  selectedIndex: Int,
+  count: Int,
+  modifier: Modifier = Modifier.fillMaxWidth(),
+  content: @Composable RowScope.() -> Unit,
+) {
+  val position by animateFloatAsState(
+    selectedIndex.toFloat(),
+    animationSpec = spring(dampingRatio = .92f, stiffness = 470f),
+    label = "Appearance selection",
+  )
+  val fill = if (MaterialTheme.colorScheme.surface.luminance() < .4f) Color(0xFF40434C) else Color.White
   Row(
-    Modifier.fillMaxWidth().selectableGroup(),
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    modifier = modifier
+      .selectableGroup()
+      .background(MaterialTheme.colorScheme.onSurface.copy(alpha = .07f), RoundedCornerShape(20.dp))
+      .padding(4.dp)
+      .drawBehind {
+        val width = size.width / count
+        val index = position.coerceIn(0f, count - 1f)
+        val x = if (layoutDirection == LayoutDirection.Rtl) count - 1 - index else index
+        drawRoundRect(fill, Offset(width * x, 0f), Size(width, size.height), CornerRadius(16.dp.toPx()))
+      },
+    verticalAlignment = Alignment.CenterVertically,
     content = content,
   )
 }
@@ -284,15 +330,11 @@ private fun OptionTile(
     selected = selected,
     onClick = onClick,
     modifier = modifier.heightIn(min = 48.dp),
-    shape = MaterialTheme.shapes.medium,
-    color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-    contentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
-    border = BorderStroke(
-      if (selected) 2.dp else 1.dp,
-      if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-    ),
+    shape = RoundedCornerShape(16.dp),
+    color = Color.Transparent,
+    contentColor = if (selected) libraryAccent() else MaterialTheme.colorScheme.onSurfaceVariant,
   ) {
-    Box(Modifier.padding(8.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.padding(6.dp), contentAlignment = Alignment.Center) {
       content()
     }
   }

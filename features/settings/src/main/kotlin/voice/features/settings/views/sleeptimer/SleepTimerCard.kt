@@ -1,21 +1,16 @@
 package voice.features.settings.views.sleeptimer
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -24,6 +19,9 @@ import androidx.compose.ui.unit.dp
 import voice.core.ui.VoiceTheme
 import voice.features.settings.SettingsListener
 import voice.features.settings.SettingsViewState
+import voice.features.settings.views.SettingsDivider
+import voice.features.settings.views.SettingsRow
+import voice.features.settings.views.SettingsToggle
 import voice.core.strings.R as StringsR
 
 @Composable
@@ -32,79 +30,53 @@ internal fun SleepTimerCard(
   autoResetEnabled: Boolean,
   listener: SettingsListener,
 ) {
-  Column(modifier = Modifier.padding(vertical = 8.dp)) {
+  Column {
     AutoSleepTimerRow(
       autoSleepTimer = autoSleepTimer.enabled,
       start = autoSleepTimer.startTime,
       end = autoSleepTimer.endTime,
       toggleAutoSleepTimer = listener::setAutoSleepTimer,
     )
-    Row(Modifier.padding(start = 44.dp, end = 8.dp)) {
+    Row(
+      modifier = Modifier.padding(start = 56.dp, end = 14.dp, bottom = 10.dp),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
       AutoSleepTimerSetting(
+        modifier = Modifier.weight(1f),
         time = autoSleepTimer.startTime,
         label = stringResource(StringsR.string.auto_sleep_timer_start),
         enabled = autoSleepTimer.enabled,
         setAutoSleepTime = listener::setAutoSleepTimerStart,
       )
       AutoSleepTimerSetting(
+        modifier = Modifier.weight(1f),
         time = autoSleepTimer.endTime,
         label = stringResource(StringsR.string.auto_sleep_timer_end),
         enabled = autoSleepTimer.enabled,
         setAutoSleepTime = listener::setAutoSleepTimerEnd,
       )
     }
-    HorizontalDivider(
-      modifier = Modifier.padding(vertical = 8.dp),
-      color = MaterialTheme.colorScheme.outlineVariant,
+    SettingsDivider()
+    val minutes = autoSleepTimer.duration.inWholeMinutes.toInt()
+    SettingsRow(
+      modifier = Modifier
+        .alpha(if (autoSleepTimer.enabled) 1f else 0.5f)
+        .clickable(enabled = autoSleepTimer.enabled) { listener.onAutoSleepTimerDurationClick() },
+      icon = Icons.Outlined.Timer,
+      tint = Color(0xFF5551B8),
+      title = stringResource(StringsR.string.auto_sleep_timer_duration_label),
+      value = pluralStringResource(StringsR.plurals.minutes, minutes, minutes),
+      showChevron = true,
     )
-    ListItem(
-      modifier = Modifier.clickable(enabled = autoSleepTimer.enabled) {
-        listener.onAutoSleepTimerDurationClick()
-      },
-      colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-      headlineContent = {
-        Text(text = stringResource(StringsR.string.auto_sleep_timer_duration_label))
-      },
-      trailingContent = {
-        Text(
-          text = pluralStringResource(
-            StringsR.plurals.minutes,
-            autoSleepTimer.duration.inWholeMinutes.toInt(),
-            autoSleepTimer.duration.inWholeMinutes.toInt(),
-          ),
-          style = MaterialTheme.typography.bodyLarge,
-          color = if (autoSleepTimer.enabled) {
-            MaterialTheme.colorScheme.primary
-          } else {
-            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-          },
-        )
-      },
-    )
-    HorizontalDivider(
-      modifier = Modifier.padding(vertical = 8.dp),
-      color = MaterialTheme.colorScheme.outlineVariant,
-    )
-    ListItem(
-      modifier = Modifier.clickable { listener.setSleepTimerAutoReset(!autoResetEnabled) },
-      colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-      headlineContent = {
-        Text(text = stringResource(StringsR.string.pref_sleep_timer_auto_reset))
-      },
-      trailingContent = {
-        Row {
-          IconButton(onClick = listener::onSleepTimerAutoResetInfoClick) {
-            Icon(
-              imageVector = Icons.Outlined.Info,
-              contentDescription = stringResource(StringsR.string.pref_sleep_timer_info),
-            )
-          }
-          Switch(
-            checked = autoResetEnabled,
-            onCheckedChange = listener::setSleepTimerAutoReset,
-          )
-        }
-      },
+    SettingsDivider()
+    SettingsToggle(
+      icon = Icons.Outlined.Refresh,
+      tint = Color(0xFF7667D7),
+      title = stringResource(StringsR.string.pref_sleep_timer_auto_reset),
+      checked = autoResetEnabled,
+      onCheckedChange = listener::setSleepTimerAutoReset,
+      infoLabel = stringResource(StringsR.string.pref_sleep_timer_info),
+      onInfo = listener::onSleepTimerAutoResetInfoClick,
     )
   }
 }

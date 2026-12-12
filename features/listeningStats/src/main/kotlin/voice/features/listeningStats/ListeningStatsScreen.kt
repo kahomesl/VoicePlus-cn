@@ -39,7 +39,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
@@ -82,18 +81,19 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
-import kotlinx.coroutines.launch
-import voice.core.common.rootGraphAs
-import voice.core.ui.BookshelfCover
-import voice.core.ui.GlassTopAppBar
-import voice.core.ui.RatingStars
-import voice.navigation.Destination
-import voice.navigation.NavEntryProvider
 import java.text.DecimalFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.launch
+import voice.core.common.rootGraphAs
+import voice.core.ui.BookshelfCover
+import voice.core.ui.GlassSheet
+import voice.core.ui.GlassTopAppBar
+import voice.core.ui.RatingStars
+import voice.navigation.Destination
+import voice.navigation.NavEntryProvider
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
 
@@ -773,7 +773,7 @@ private fun FinishedBookDetailsSheet(
       onDismiss = { pickingDate = false },
     )
   }
-  ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+  GlassSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
     Box(
       modifier = Modifier.fillMaxWidth(),
       contentAlignment = Alignment.TopCenter,

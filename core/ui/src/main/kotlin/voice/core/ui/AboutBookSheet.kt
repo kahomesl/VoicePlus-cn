@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
@@ -16,7 +18,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,7 +30,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
@@ -90,15 +93,18 @@ fun AboutBookSheet(
   /** Opens Edit book; null where the editor is not available, which hides the edit actions. */
   onEdit: (() -> Unit)?,
 ) {
-  ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+  GlassSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
     Column(
-      Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp).navigationBarsPadding(),
+      Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding(),
       verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-      Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        BookshelfCover(state.id, state.cover, Modifier.width(96.dp))
+      Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        BookshelfCover(
+          state.id, state.cover, Modifier.width(100.dp).shadow(6.dp, RoundedCornerShape(15.dp)),
+          name = state.title, author = state.author,
+        )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-          Text(state.title, style = MaterialTheme.typography.titleLarge)
+          Text(state.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
           state.author?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
           state.narrator?.let {
             Text(
@@ -109,12 +115,17 @@ fun AboutBookSheet(
           }
         }
         if (onEdit != null) {
-          IconButton(onClick = onEdit) {
+          IconButton(onClick = onEdit, modifier = Modifier.libraryGlass(CircleShape)) {
             Icon(Icons.Outlined.Edit, contentDescription = stringResource(StringsR.string.edit_book_title))
           }
         }
       }
-      RatingStars(state.rating, onRate)
+      Column(
+        Modifier.fillMaxWidth().libraryGlass(RoundedCornerShape(22.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+      ) {
+        RatingStars(state.rating, onRate)
+      }
       val series = state.series?.let { name ->
         state.part?.let { "$name · ${stringResource(StringsR.string.series_volume, it)}" } ?: name
       }
@@ -128,12 +139,12 @@ fun AboutBookSheet(
 
 @Composable
 private fun Chip(text: String) {
-  Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer) {
+  Surface(shape = CircleShape, color = libraryAccent().copy(alpha = .09f)) {
     Text(
       text,
       Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
       style = MaterialTheme.typography.labelLarge,
-      color = MaterialTheme.colorScheme.onSecondaryContainer,
+      color = libraryAccent(),
     )
   }
 }

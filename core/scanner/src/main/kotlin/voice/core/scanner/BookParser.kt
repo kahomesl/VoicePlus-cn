@@ -39,7 +39,9 @@ internal class BookParser(
     val analyzed = firstChapterMetadata ?: mediaAnalyzer.analyze(fileFactory.create(chapters.first().id.toUri()))
     // Keep the last readable tags if the provider temporarily fails to open this file.
     if (existing != null && analyzed == null) return existing
-    val parsed = parse(chapters, id, analyzed, file, fileNameTitles)
+    val parsed = parse(chapters, id, analyzed, file, fileNameTitles).let {
+      if (file is MergedBookFile) it.copy(name = file.name, nameOverridden = true) else it
+    }
 
     // When re-parsing an existing book (e.g. after switching the title source), only the
     // metadata derived from tags/file names is refreshed. Playback-related state such as the

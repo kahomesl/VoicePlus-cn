@@ -2,18 +2,11 @@ package voice.features.bookOverview.views
 
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import voice.core.data.BookId
-import voice.core.ui.BookshelfCover
 import voice.features.bookOverview.overview.BookOverviewItemViewState
 
 @Composable
@@ -31,33 +24,24 @@ internal fun BookshelfBook(
   onCoverReady: () -> Unit = {},
   compact: Boolean = false,
 ) {
-  Column(
+  GridBookBody(
+    book = book,
     modifier = modifier
-      .fillMaxWidth()
-      .clip(MaterialTheme.shapes.small)
+      .padding(vertical = BooksTileVerticalPadding)
       .combinedClickable(
         onClick = { onBookClick(book.id) },
         onLongClick = onBookLongClick?.let { { it(book.id) } },
-      )
-      .padding(horizontal = 4.dp, vertical = BooksTileVerticalPadding),
-  ) {
-    Box {
-      BookshelfCover(
-        book.id,
-        book.cover,
-        coverModifier,
-        sharedTransitionScope,
-        onCoverReady,
-        compact,
-      )
-      if (book.finished) {
-        CompletedMedal(size = if (compact) 24.dp else 32.dp, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp))
-      }
-      TileTimeChip(book, compact, chipModifier.align(Alignment.BottomStart).padding(start = 8.dp, end = 8.dp, bottom = 8.dp))
-    }
-    TileDetails(book, title, overline, compact, detailsModifier)
-  }
+      ),
+    coverModifier = coverModifier,
+    detailsModifier = detailsModifier,
+    chipModifier = chipModifier,
+    title = title,
+    overline = overline,
+    onCoverReady = onCoverReady,
+    sharedTransitionScope = sharedTransitionScope,
+    compact = compact,
+    portrait = true,
+  )
 }
 
-/** Above and below a Books tile; two of them make the gap between rows, as Grid's row spacing does. */
-internal val BooksTileVerticalPadding = 10.dp
+internal val BooksTileVerticalPadding = 6.dp

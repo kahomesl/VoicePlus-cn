@@ -9,10 +9,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,6 +32,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import voice.core.ui.GlassAlertDialog
+import voice.core.ui.libraryAccent
+import voice.core.ui.libraryGlass
 import voice.core.strings.R as StringsR
 
 @Composable
@@ -42,7 +45,7 @@ internal fun AutoSleepTimerDurationDialog(
 ) {
   var duration by remember { mutableIntStateOf(initialDurationMinutes) }
 
-  AlertDialog(
+  GlassAlertDialog(
     onDismissRequest = onDismiss,
     title = {
       Text(text = stringResource(StringsR.string.auto_sleep_timer_duration_dialog_title))
@@ -54,7 +57,8 @@ internal fun AutoSleepTimerDurationDialog(
       ) {
         Text(
           text = pluralStringResource(StringsR.plurals.minutes, duration, duration),
-          style = MaterialTheme.typography.headlineMedium,
+          style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+          color = libraryAccent(),
         )
         Spacer(modifier = Modifier.size(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -106,16 +110,18 @@ private fun ContinuousPressIcon(
   val interactionSource = remember { MutableInteractionSource() }
   Icon(
     imageVector = icon,
+    tint = libraryAccent(),
     contentDescription = contentDescription,
     modifier = modifier
-      .size(64.dp)
+      .size(56.dp)
+      .libraryGlass(CircleShape)
       .combinedClickable(
         interactionSource = interactionSource,
         indication = ripple(),
         onClick = onEmit,
         onLongClick = { isPressed = true },
       )
-      .padding(16.dp),
+      .padding(14.dp),
   )
   LaunchedEffect(interactionSource) {
     interactionSource.interactions.collect { interaction ->

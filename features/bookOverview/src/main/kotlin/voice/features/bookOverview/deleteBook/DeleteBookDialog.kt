@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,7 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
+import voice.core.ui.GlassAlertDialog
+import voice.features.bookOverview.views.SelectionMark
 import voice.core.strings.R as StringsR
 
 @Composable
@@ -32,7 +33,8 @@ internal fun DeleteBookDialog(
   onConfirmRemove: () -> Unit,
   onToggleDeleteFiles: (Boolean) -> Unit,
 ) {
-  AlertDialog(
+  GlassAlertDialog(
+    scrollable = false,
     onDismissRequest = onDismiss,
     title = {
       Text(pluralStringResource(StringsR.plurals.library_remove_books_title, viewState.titles.size, viewState.titles.size))
@@ -42,8 +44,8 @@ internal fun DeleteBookDialog(
         onClick = onConfirmRemove,
         colors = if (viewState.alsoDeleteFiles) {
           ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.error,
+            containerColor = MaterialTheme.colorScheme.error,
+            contentColor = MaterialTheme.colorScheme.onError,
           )
         } else {
           ButtonDefaults.buttonColors()
@@ -87,7 +89,7 @@ internal fun DeleteBookDialog(
               onValueChange = onToggleDeleteFiles,
             ).padding(vertical = 8.dp),
           ) {
-            Checkbox(checked = viewState.alsoDeleteFiles, onCheckedChange = null, modifier = Modifier.padding(end = 8.dp))
+            SelectionMark(ToggleableState(viewState.alsoDeleteFiles), Modifier.padding(end = 8.dp))
             Text(stringResource(StringsR.string.remove_book_also_delete_files))
           }
         }

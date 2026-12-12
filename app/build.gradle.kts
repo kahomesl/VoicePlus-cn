@@ -40,8 +40,8 @@ android {
   defaultConfig {
     applicationId = "com.github.mistermo_vibecode.voiceplus"
     // Keep these as literals so F-Droid's tag checker can discover releases.
-    versionName = "1.33.5"
-    versionCode = 5408033
+    versionName = "1.33.6"
+    versionCode = 5408038
 
     testInstrumentationRunner = "voice.app.VoiceJUnitRunner"
   }

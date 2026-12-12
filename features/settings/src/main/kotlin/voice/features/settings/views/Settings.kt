@@ -4,40 +4,29 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Book
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Gavel
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Science
+import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -50,13 +39,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavEntry
@@ -68,8 +55,10 @@ import voice.core.common.rootGraphAs
 import voice.core.data.GridMode
 import voice.core.data.LockscreenSecondaryTextMode
 import voice.core.data.LockscreenSliderMode
+import voice.core.ui.GlassAlertDialog
 import voice.core.ui.GlassTopAppBar
 import voice.core.ui.VoiceTheme
+import voice.core.ui.libraryMist
 import voice.features.settings.SettingsListener
 import voice.features.settings.SettingsViewEffect
 import voice.features.settings.SettingsViewModel
@@ -100,7 +89,8 @@ private fun Settings(
   val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
   var showAppearanceSettings by rememberSaveable { mutableStateOf(false) }
   Scaffold(
-    modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+    modifier = Modifier.libraryMist().nestedScroll(scrollBehavior.nestedScrollConnection),
+    containerColor = Color.Transparent,
     snackbarHost = {
       SnackbarHost(hostState = snackbarHostState)
     },
@@ -117,7 +107,7 @@ private fun Settings(
             },
           ) {
             Icon(
-              imageVector = Icons.Outlined.Close,
+              imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
               contentDescription = stringResource(StringsR.string.close),
             )
           }
@@ -128,25 +118,17 @@ private fun Settings(
     LazyColumn(
       modifier = Modifier.padding(contentPadding),
       contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
-      verticalArrangement = Arrangement.spacedBy(16.dp),
+      verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
       item(key = "top") {
         SettingsGroup {
-          ListItem(
+          SettingsRow(
+            icon = Icons.Outlined.BarChart,
+            tint = Color(0xFFEC7034),
+            title = stringResource(StringsR.string.listening_stats),
+            summary = stringResource(StringsR.string.settings_listening_stats_summary),
             modifier = Modifier.clickable { listener.openListeningStats() },
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            leadingContent = {
-              Icon(Icons.Outlined.BarChart, contentDescription = null)
-            },
-            headlineContent = {
-              Text(stringResource(StringsR.string.listening_stats))
-            },
-            supportingContent = {
-              Text(stringResource(StringsR.string.settings_listening_stats_summary))
-            },
-            trailingContent = {
-              Icon(Icons.Outlined.ChevronRight, contentDescription = null)
-            },
+            showChevron = true,
           )
           SettingsDivider()
           AppearanceSettingsRow(viewState) {
@@ -158,96 +140,51 @@ private fun Settings(
       item(key = "library") {
         SettingsSection(stringResource(StringsR.string.settings_section_library)) {
           SettingsGroup {
-            ListItem(
+            SettingsRow(
+              icon = Icons.Outlined.FolderOpen,
+              tint = Color(0xFF2485F5),
+              title = stringResource(StringsR.string.backup_title),
+              summary = stringResource(StringsR.string.settings_backup_summary),
               modifier = Modifier.clickable { listener.openBackup() },
-              colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-              leadingContent = {
-                Icon(Icons.Outlined.FolderOpen, contentDescription = null)
-              },
-              headlineContent = {
-                Text(stringResource(StringsR.string.backup_title))
-              },
-              supportingContent = {
-                Text(stringResource(StringsR.string.settings_backup_summary))
-              },
-              trailingContent = {
-                Icon(Icons.Outlined.ChevronRight, contentDescription = null)
-              },
+              showChevron = true,
             )
             SettingsDivider()
-            ListItem(
+            SettingsRow(
+              icon = Icons.Outlined.Refresh,
+              tint = Color(0xFF12A886),
+              title = stringResource(StringsR.string.rescan),
+              summary = stringResource(if (viewState.scanningLibrary) StringsR.string.library_scan_running else StringsR.string.library_scan_summary),
               modifier = Modifier.clickable(enabled = !viewState.scanningLibrary, onClick = listener::rescanLibrary),
-              colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-              leadingContent = { Icon(Icons.Outlined.Refresh, contentDescription = null) },
-              headlineContent = { Text(stringResource(StringsR.string.rescan)) },
-              supportingContent = {
-                Text(stringResource(if (viewState.scanningLibrary) StringsR.string.library_scan_running else StringsR.string.library_scan_summary))
-              },
             )
             SettingsDivider()
             if (viewState.showFolderPickerEntry) {
-              ListItem(
+              SettingsRow(
+                icon = Icons.Outlined.Book,
+                tint = Color(0xFFE99023),
+                title = stringResource(StringsR.string.audiobook_folders_title),
+                summary = stringResource(StringsR.string.pref_audiobook_folders_explanation),
                 modifier = Modifier.clickable { listener.openFolderPicker() },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                leadingContent = {
-                  Icon(Icons.Outlined.Book, contentDescription = null)
-                },
-                headlineContent = {
-                  Text(stringResource(StringsR.string.audiobook_folders_title))
-                },
-                supportingContent = {
-                  Text(stringResource(StringsR.string.pref_audiobook_folders_explanation))
-                },
-                trailingContent = {
-                  Icon(Icons.Outlined.ChevronRight, contentDescription = null)
-                },
+                showChevron = true,
               )
               SettingsDivider()
             }
-            ListItem(
+            SettingsRow(
+              icon = Icons.Outlined.VisibilityOff,
+              tint = Color(0xFF697383),
+              title = stringResource(StringsR.string.hidden_books),
               modifier = Modifier.clickable { listener.openHiddenBooks() },
-              colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-              leadingContent = {
-                Icon(Icons.Outlined.VisibilityOff, contentDescription = null)
-              },
-              headlineContent = {
-                Text(stringResource(StringsR.string.hidden_books))
-              },
-              trailingContent = {
-                Icon(Icons.Outlined.ChevronRight, contentDescription = null)
-              },
+              showChevron = true,
             )
             SettingsDivider()
-            ListItem(
-              modifier = Modifier.clickable { listener.setIgnoreFileTags(!viewState.ignoreFileTags) },
-              colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-              leadingContent = {
-                Icon(Icons.Outlined.FolderOpen, contentDescription = null)
-              },
-              headlineContent = {
-                Text(stringResource(StringsR.string.pref_ignore_file_tags))
-              },
-              supportingContent = {
-                Text(
-                  text = stringResource(StringsR.string.pref_file_titles_summary),
-                  style = MaterialTheme.typography.labelMedium,
-                  color = MaterialTheme.colorScheme.primary,
-                )
-              },
-              trailingContent = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                  IconButton(onClick = listener::onIgnoreFileTagsInfoClick) {
-                    Icon(
-                      imageVector = Icons.Outlined.Info,
-                      contentDescription = stringResource(StringsR.string.pref_ignore_file_tags_more_info),
-                    )
-                  }
-                  Switch(
-                    checked = viewState.ignoreFileTags,
-                    onCheckedChange = listener::setIgnoreFileTags,
-                  )
-                }
-              },
+            SettingsToggle(
+              icon = Icons.Outlined.TextFields,
+              tint = Color(0xFF5758D7),
+              title = stringResource(StringsR.string.pref_ignore_file_tags),
+              summary = stringResource(StringsR.string.pref_file_titles_summary),
+              checked = viewState.ignoreFileTags,
+              onCheckedChange = listener::setIgnoreFileTags,
+              infoLabel = stringResource(StringsR.string.pref_ignore_file_tags_more_info),
+              onInfo = listener::onIgnoreFileTagsInfoClick,
             )
           }
         }
@@ -306,40 +243,15 @@ private fun Settings(
       item(key = "advanced") {
         SettingsSection(stringResource(StringsR.string.settings_section_advanced)) {
           SettingsGroup {
-            ListItem(
-              modifier = Modifier.clickable {
-                listener.setExperimentalPlaybackPersistence(!viewState.experimentalPlaybackPersistenceEnabled)
-              },
-              colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-              leadingContent = {
-                Icon(Icons.Outlined.Science, contentDescription = null)
-              },
-              headlineContent = {
-                Text(stringResource(StringsR.string.pref_experimental_playback_persistence))
-              },
-              supportingContent = {
-                Text(
-                  text = stringResource(StringsR.string.experimental),
-                  style = MaterialTheme.typography.labelMedium,
-                  color = MaterialTheme.colorScheme.primary,
-                )
-              },
-              trailingContent = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                  IconButton(onClick = listener::onExperimentalPlaybackPersistenceInfoClick) {
-                    Icon(
-                      imageVector = Icons.Outlined.Info,
-                      contentDescription = stringResource(
-                        StringsR.string.pref_experimental_playback_persistence_more_info,
-                      ),
-                    )
-                  }
-                  Switch(
-                    checked = viewState.experimentalPlaybackPersistenceEnabled,
-                    onCheckedChange = listener::setExperimentalPlaybackPersistence,
-                  )
-                }
-              },
+            SettingsToggle(
+              icon = Icons.Outlined.Science,
+              tint = Color(0xFF8A51DB),
+              title = stringResource(StringsR.string.pref_experimental_playback_persistence),
+              summary = stringResource(StringsR.string.experimental),
+              checked = viewState.experimentalPlaybackPersistenceEnabled,
+              onCheckedChange = listener::setExperimentalPlaybackPersistence,
+              infoLabel = stringResource(StringsR.string.pref_experimental_playback_persistence_more_info),
+              onInfo = listener::onExperimentalPlaybackPersistenceInfoClick,
             )
           }
         }
@@ -348,18 +260,12 @@ private fun Settings(
       item(key = "about") {
         SettingsSection(stringResource(StringsR.string.settings_section_about)) {
           SettingsGroup {
-            ListItem(
+            SettingsRow(
+              icon = Icons.Outlined.Gavel,
+              tint = Color(0xFF758091),
+              title = stringResource(StringsR.string.open_source_licenses),
               modifier = Modifier.clickable { listener.openLicenses() },
-              colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-              leadingContent = {
-                Icon(Icons.Outlined.Gavel, contentDescription = null)
-              },
-              headlineContent = {
-                Text(stringResource(StringsR.string.open_source_licenses))
-              },
-              trailingContent = {
-                Icon(Icons.Outlined.ChevronRight, contentDescription = null)
-              },
+              showChevron = true,
             )
             SettingsDivider()
             AppVersion(
@@ -505,7 +411,7 @@ private fun Dialog(
       )
     }
     SettingsViewState.Dialog.SleepTimerAutoResetInfo -> {
-      AlertDialog(
+      GlassAlertDialog(
         onDismissRequest = listener::dismissDialog,
         title = { Text(stringResource(StringsR.string.pref_sleep_timer_auto_reset)) },
         text = { Text(stringResource(StringsR.string.pref_sleep_timer_auto_reset_info)) },
@@ -517,7 +423,7 @@ private fun Dialog(
       )
     }
     SettingsViewState.Dialog.ExperimentalPlaybackPersistenceInfo -> {
-      AlertDialog(
+      GlassAlertDialog(
         onDismissRequest = listener::dismissDialog,
         title = { Text(stringResource(StringsR.string.pref_experimental_playback_persistence)) },
         text = { Text(stringResource(StringsR.string.pref_experimental_playback_persistence_info)) },
@@ -529,7 +435,7 @@ private fun Dialog(
       )
     }
     SettingsViewState.Dialog.IgnoreFileTagsInfo -> {
-      AlertDialog(
+      GlassAlertDialog(
         onDismissRequest = listener::dismissDialog,
         title = { Text(stringResource(StringsR.string.pref_ignore_file_tags)) },
         text = { Text(stringResource(StringsR.string.pref_ignore_file_tags_info)) },
@@ -546,7 +452,7 @@ private fun Dialog(
       } else {
         stringResource(StringsR.string.folder_names)
       }
-      AlertDialog(
+      GlassAlertDialog(
         onDismissRequest = listener::dismissDialog,
         title = { Text(stringResource(StringsR.string.ignore_file_tags_confirm_title)) },
         text = { Text(stringResource(StringsR.string.ignore_file_tags_confirm_message, sourceLabel)) },
@@ -570,21 +476,13 @@ private fun LockscreenSliderRow(
   currentMode: LockscreenSliderMode,
   onClick: () -> Unit,
 ) {
-  val title = stringResource(StringsR.string.pref_lockscreen_slider)
-  ListItem(
-    modifier = Modifier
-      .clickable(onClick = onClick)
-      .fillMaxWidth(),
-    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    leadingContent = {
-      Icon(Icons.Outlined.Lock, contentDescription = null)
-    },
-    headlineContent = {
-      Text(title)
-    },
-    trailingContent = {
-      Text(stringResource(currentMode.toLabelRes()))
-    },
+  SettingsRow(
+    icon = Icons.Outlined.Lock,
+    tint = Color(0xFF3979E5),
+    title = stringResource(StringsR.string.pref_lockscreen_slider),
+    value = stringResource(currentMode.toLabelRes()),
+    modifier = Modifier.clickable(onClick = onClick),
+    showChevron = true,
   )
 }
 
@@ -594,28 +492,17 @@ private fun LockscreenSliderDialog(
   onModeSelect: (LockscreenSliderMode) -> Unit,
   onDismiss: () -> Unit,
 ) {
-  AlertDialog(
+  GlassAlertDialog(
     onDismissRequest = onDismiss,
     title = { Text(stringResource(StringsR.string.pref_lockscreen_slider)) },
     text = {
       Column(Modifier.selectableGroup()) {
         LockscreenSliderMode.entries.forEach { mode ->
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .selectable(
-                selected = mode == currentMode,
-                onClick = { onModeSelect(mode) },
-                role = Role.RadioButton,
-              ),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            RadioButton(
-              selected = mode == currentMode,
-              onClick = null,
-            )
-            Text(stringResource(mode.toLabelRes()))
-          }
+          SettingsChoice(
+            label = stringResource(mode.toLabelRes()),
+            selected = mode == currentMode,
+            onClick = { onModeSelect(mode) },
+          )
         }
       }
     },
@@ -632,21 +519,13 @@ private fun LockscreenSecondaryTextRow(
   currentMode: LockscreenSecondaryTextMode,
   onClick: () -> Unit,
 ) {
-  val title = stringResource(StringsR.string.pref_lockscreen_secondary_text)
-  ListItem(
-    modifier = Modifier
-      .clickable(onClick = onClick)
-      .fillMaxWidth(),
-    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    leadingContent = {
-      Icon(Icons.AutoMirrored.Outlined.ViewList, contentDescription = null)
-    },
-    headlineContent = {
-      Text(title)
-    },
-    trailingContent = {
-      Text(stringResource(currentMode.toLabelRes()))
-    },
+  SettingsRow(
+    icon = Icons.AutoMirrored.Outlined.ViewList,
+    tint = Color(0xFF2793B4),
+    title = stringResource(StringsR.string.pref_lockscreen_secondary_text),
+    value = stringResource(currentMode.toLabelRes()),
+    modifier = Modifier.clickable(onClick = onClick),
+    showChevron = true,
   )
 }
 
@@ -656,28 +535,17 @@ private fun LockscreenSecondaryTextDialog(
   onModeSelect: (LockscreenSecondaryTextMode) -> Unit,
   onDismiss: () -> Unit,
 ) {
-  AlertDialog(
+  GlassAlertDialog(
     onDismissRequest = onDismiss,
     title = { Text(stringResource(StringsR.string.pref_lockscreen_secondary_text)) },
     text = {
       Column(Modifier.selectableGroup()) {
         LockscreenSecondaryTextMode.entries.forEach { mode ->
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .selectable(
-                selected = mode == currentMode,
-                onClick = { onModeSelect(mode) },
-                role = Role.RadioButton,
-              ),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            RadioButton(
-              selected = mode == currentMode,
-              onClick = null,
-            )
-            Text(stringResource(mode.toLabelRes()))
-          }
+          SettingsChoice(
+            label = stringResource(mode.toLabelRes()),
+            selected = mode == currentMode,
+            onClick = { onModeSelect(mode) },
+          )
         }
       }
     },

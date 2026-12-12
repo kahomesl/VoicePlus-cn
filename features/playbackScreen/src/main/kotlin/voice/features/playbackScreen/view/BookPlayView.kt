@@ -23,6 +23,7 @@ import kotlin.time.Duration.Companion.minutes
 import voice.core.data.BookId
 import voice.core.data.PlaybackToolbarAction
 import voice.core.ui.VoiceTheme
+import voice.core.ui.generatedCoverColor
 import voice.core.ui.glassSource
 import voice.core.ui.rememberCoverColor
 import voice.core.ui.rememberGlassBackdrop
@@ -75,7 +76,11 @@ internal fun BookPlayView(
     }
   }
   val colors = MaterialTheme.colorScheme
-  val seed = rememberCoverColor(viewState.cover.takeIf { viewState.coverGlow })?.takeIf { it.alpha > 0f }
+  val seed = when {
+    !viewState.coverGlow -> null
+    viewState.cover == null -> generatedCoverColor(viewState.title)
+    else -> rememberCoverColor(viewState.cover)?.takeIf { it.alpha > 0f }
+  }
   val scheme = remember(colors, seed) {
     if (seed == null) colors else {
       val dark = colors.surface.luminance() < 0.5f
@@ -83,9 +88,10 @@ internal fun BookPlayView(
       colors.copy(
         primary = primary,
         onPrimary = if (primary.luminance() > 0.179f) Color.Black else Color.White,
-        primaryContainer = lerp(colors.surface, seed, if (dark) 0.32f else 0.25f),
+        primaryContainer = lerp(colors.surface, seed, if (dark) .51f else .37f),
         onPrimaryContainer = colors.onSurface,
-        secondaryContainer = lerp(colors.surface, seed, 0.15f),
+        secondaryContainer = lerp(colors.surface, seed, if (dark) .24f else .16f),
+        tertiaryContainer = lerp(colors.surface, primary, if (dark) .28f else .18f),
         onSecondaryContainer = colors.onSurface,
       )
     }
@@ -120,7 +126,6 @@ internal fun BookPlayView(
         ) { padding ->
           BookPlayContent(
             accent = seed ?: colors.primary,
-            clock = { clock.value },
             bookId = bookId,
             sharedTransitionScope = sharedTransitionScope,
             contentPadding = padding,

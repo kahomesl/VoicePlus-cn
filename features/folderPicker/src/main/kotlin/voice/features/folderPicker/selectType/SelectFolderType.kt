@@ -1,29 +1,33 @@
 package voice.features.folderPicker.selectType
 
 import android.net.Uri
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
+import androidx.compose.material.icons.outlined.AudioFile
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,9 +36,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.documentfile.provider.DocumentFile
@@ -46,6 +57,11 @@ import dev.zacsweers.metro.Provides
 import voice.core.common.rootGraphAs
 import voice.core.ui.GlassTopAppBar
 import voice.core.ui.VoiceTheme
+import voice.core.ui.libraryAccent
+import voice.core.ui.libraryGlass
+import voice.core.ui.libraryMist
+import voice.features.folderPicker.FolderAction
+import voice.features.folderPicker.FolderGlyph
 import voice.features.folderPicker.rememberFolderPicker
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
@@ -105,13 +121,15 @@ private fun SelectFolderType(
 ) {
   var showModes by rememberSaveable { mutableStateOf(false) }
   Scaffold(
+    modifier = Modifier.libraryMist(),
+    containerColor = Color.Transparent,
     topBar = {
       GlassTopAppBar(
         title = {},
         navigationIcon = {
           IconButton(onClick = onBackClick) {
             Icon(
-              imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+              imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
               contentDescription = stringResource(StringsR.string.navigate_back),
             )
           }
@@ -122,20 +140,16 @@ private fun SelectFolderType(
       ReviewActions(
         viewState = viewState,
         onAddClick = onAddClick,
-        onChangeClick = { showModes = true },
         onChooseAnotherFolder = rememberFolderPicker(onChooseAnotherFolder),
       )
     },
   ) { contentPadding ->
-    ReviewContent(contentPadding = contentPadding, viewState = viewState)
+    ReviewContent(contentPadding = contentPadding, viewState = viewState, onChangeClick = { showModes = true })
   }
   if (showModes) {
     FolderModeSheet(
       viewState = viewState,
-      onModeSelect = {
-        onModeSelect(it)
-        showModes = false
-      },
+      onModeSelect = onModeSelect,
       onDismiss = { showModes = false },
     )
   }
@@ -145,10 +159,13 @@ private fun SelectFolderType(
 private fun ReviewContent(
   contentPadding: PaddingValues,
   viewState: SelectFolderTypeViewState,
+  onChangeClick: () -> Unit,
 ) {
   LazyColumn(
-    modifier = Modifier.fillMaxSize(),
-    contentPadding = contentPadding,
+    modifier = Modifier.fillMaxSize().padding(contentPadding),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
   ) {
     item(key = "header") {
       ReviewHeader(viewState)
@@ -156,31 +173,60 @@ private fun ReviewContent(
     if (viewState.loading) {
       item(key = "loading") {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-          CircularProgressIndicator()
+          CircularProgressIndicator(color = libraryAccent())
         }
       }
     } else {
-      items(viewState.books) { book ->
-        ListItem(
-          headlineContent = { Text(book.name) },
-          supportingContent = { Text(book.details()) },
-        )
+      // A mode can give zero books even though another mode found some.
+      if (viewState.hasBooksInAnyMode) {
+        item(key = "mode") {
+          Box(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(bottom = 10.dp)) {
+            FolderAction(
+              label = stringResource(StringsR.string.folder_review_action_change),
+              icon = Icons.Outlined.Tune,
+              onClick = onChangeClick,
+              primary = false,
+            )
+          }
+        }
+      }
+      items(viewState.books, key = { it.id }) { book ->
+        Row(
+          modifier = Modifier.animateItem().widthIn(max = 600.dp).fillMaxWidth().libraryGlass(MaterialTheme.shapes.large)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+          horizontalArrangement = Arrangement.spacedBy(14.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          FolderGlyph(if (book.fileCount > 1) Icons.Outlined.FolderOpen else Icons.Outlined.AudioFile)
+          Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(book.name, style = MaterialTheme.typography.titleMedium)
+            Text(book.details(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+          }
+        }
       }
     }
   }
 }
 
+private val SelectFolderTypeViewState.hasBooksInAnyMode: Boolean
+  get() = booksByMode?.values?.any { it.isNotEmpty() } == true
+
 @Composable
 private fun ReviewHeader(viewState: SelectFolderTypeViewState) {
-  val empty = !viewState.loading && viewState.books.isEmpty()
-  Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
+  val empty = !viewState.loading && !viewState.hasBooksInAnyMode
+  Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().animateContentSize(tween(180)).padding(horizontal = 6.dp, vertical = 12.dp)) {
     Text(
+      modifier = Modifier.semantics {
+        heading()
+        liveRegion = LiveRegionMode.Polite
+      },
       text = when {
         viewState.loading -> stringResource(StringsR.string.folder_review_loading, viewState.folderName)
         empty -> stringResource(StringsR.string.folder_review_empty_title, viewState.folderName)
         else -> pluralStringResource(StringsR.plurals.folder_review_title, viewState.books.size, viewState.books.size)
       },
       style = MaterialTheme.typography.headlineMedium,
+      fontWeight = FontWeight.Bold,
     )
     if (!viewState.loading) {
       Text(
@@ -209,31 +255,27 @@ private fun SelectFolderTypeViewState.Book.details(): String {
 private fun ReviewActions(
   viewState: SelectFolderTypeViewState,
   onAddClick: () -> Unit,
-  onChangeClick: () -> Unit,
   onChooseAnotherFolder: () -> Unit,
 ) {
-  Surface {
-    Column(
-      modifier = Modifier
-        .navigationBarsPadding()
-        .padding(horizontal = 24.dp, vertical = 16.dp),
-      verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-      val buttonModifier = Modifier
-        .fillMaxWidth()
-        .heightIn(min = 56.dp)
-      if (!viewState.loading && viewState.books.isEmpty()) {
-        Button(modifier = buttonModifier, onClick = onChooseAnotherFolder) {
-          Text(stringResource(StringsR.string.folder_add_action_folder))
-        }
-      } else {
-        Button(modifier = buttonModifier, onClick = onAddClick, enabled = !viewState.loading) {
-          Text(pluralStringResource(StringsR.plurals.folder_review_action_add, viewState.books.size, viewState.books.size))
-        }
-        TextButton(modifier = Modifier.fillMaxWidth(), onClick = onChangeClick, enabled = !viewState.loading) {
-          Text(stringResource(StringsR.string.folder_review_action_change))
-        }
-      }
+  val empty = !viewState.loading && viewState.books.isEmpty()
+  val surface = MaterialTheme.colorScheme.surface
+  Box(
+    modifier = Modifier.fillMaxWidth()
+      .background(Brush.verticalGradient(listOf(Color.Transparent, surface.copy(alpha = .82f))))
+      .navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
+    contentAlignment = Alignment.Center,
+  ) {
+    Box(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
+      FolderAction(
+        label = if (empty) {
+          stringResource(StringsR.string.folder_add_action_folder)
+        } else {
+          pluralStringResource(StringsR.plurals.folder_review_action_add, viewState.books.size, viewState.books.size)
+        },
+        icon = if (empty) Icons.Outlined.FolderOpen else Icons.Outlined.Check,
+        onClick = if (empty) onChooseAnotherFolder else onAddClick,
+        enabled = !viewState.loading,
+      )
     }
   }
 }

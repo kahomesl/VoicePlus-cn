@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -44,7 +43,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -61,6 +62,8 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
+import java.util.UUID
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.merge
@@ -70,10 +73,11 @@ import voice.core.data.BookId
 import voice.core.data.LibraryOrganisation
 import voice.core.data.ShelfSort
 import voice.core.ui.AboutBookSheet
+import voice.core.ui.GlassSheet
 import voice.core.ui.HoldSplashScreenWhile
 import voice.core.ui.VoiceTheme
-import voice.core.ui.glassCanvas
 import voice.core.ui.glassSource
+import voice.core.ui.libraryMist
 import voice.core.ui.rememberGlassBackdrop
 import voice.features.bookOverview.bottomSheet.BottomSheetContent
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
@@ -90,6 +94,7 @@ import voice.features.bookOverview.series.SeriesEditorSheet
 import voice.features.bookOverview.shelves.CURRENT
 import voice.features.bookOverview.shelves.LibrarySection
 import voice.features.bookOverview.shelves.LibraryShelfDragState
+import voice.features.bookOverview.shelves.SearchRowHeight
 import voice.features.bookOverview.shelves.ShelfControls
 import voice.features.bookOverview.shelves.ShelfDialog
 import voice.features.bookOverview.shelves.ShelfFilter
@@ -103,8 +108,6 @@ import voice.features.upNext.UpNextSheet
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
 import voice.navigation.SharedTransitionNavEntryProvider
-import java.util.UUID
-import kotlin.time.Duration.Companion.seconds
 import voice.core.strings.R as StringsR
 
 @ContributesTo(AppScope::class)
@@ -360,9 +363,10 @@ fun BookOverviewScreen(
       gridState = gridState,
       viewState = viewState,
       sections = sections,
-      libraryBar = { backdrop ->
+      libraryBar = { backdrop, fold ->
         ShelfLibraryBar(
           backdrop,
+          fold,
           shelfViewModel,
           viewState.organisation ?: LibraryOrganisation(),
           onSearch = { bookOverviewViewModel.onSearchActiveChange(true) },
@@ -509,9 +513,10 @@ fun BookOverviewScreen(
 
   if (showBottomSheet) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
+    GlassSheet(
       modifier = modifier,
       sheetState = sheetState,
+      dragHandle = null,
       content = {
         BottomSheetContent(
           state = bottomSheetViewModel.state.value,
@@ -553,7 +558,7 @@ internal fun BookOverview(
   onSeriesLongClick: (BookId) -> Unit = {},
   openSeriesKey: String? = null,
   sections: List<LibrarySection> = emptyList(),
-  libraryBar: @Composable (LayerBackdrop?) -> Unit = {},
+  libraryBar: @Composable (LayerBackdrop?, Float) -> Unit = { _, _ -> },
   discoveryBanner: @Composable () -> Unit = {},
   snackbar: @Composable () -> Unit = {},
   onShelfToggle: (LibrarySection) -> Unit = {},
@@ -575,9 +580,24 @@ internal fun BookOverview(
     modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     topBar = {
       if (!viewState.searchActive) {
-        Column {
+        val layout = viewState.layoutMode
+        val height = LocalWindowInfo.current.containerSize.height
+        val distance = with(LocalDensity.current) { SearchRowHeight.toPx() }
+        val compact = height < with(LocalDensity.current) { 700.dp.toPx() }
+        val progress by remember(layout, listState, gridState, distance) {
+          derivedStateOf {
+            val list = layout == BookOverviewLayoutMode.List
+            val index = if (list) listState.firstVisibleItemIndex else gridState.firstVisibleItemIndex
+            val offset = if (list) listState.firstVisibleItemScrollOffset else gridState.firstVisibleItemScrollOffset
+            if (index > 0) 1f else (offset / distance).coerceIn(0f, 1f)
+          }
+        }
+        val collapse = if (compact || selecting || organising) 0f else progress
+        // Preserve Scaffold's inset as the search row folds, so scrolling never moves its own anchor.
+        val top = if (progress > 0f) Modifier.libraryMist(height) else Modifier
+        Column(Modifier.padding(bottom = SearchRowHeight * collapse).then(top)) {
           Box {
-            libraryBar(backdrop)
+            libraryBar(backdrop, if (compact) 1f else collapse)
             // drawn over the bar's bottom edge, so the library doesn't move when it shows
             ScanProgress(
               scanning = viewState.isLoading,
@@ -626,18 +646,21 @@ internal fun BookOverview(
     contentWindowInsets = WindowInsets(0, 0, 0, 0),
   ) { contentPadding ->
     val barHeight = contentPadding.calculateTopPadding()
+    val playing = viewState.currentBookId.takeIf { viewState.playButtonState == BookOverviewViewState.PlayButtonState.Playing }
     Box(
       Modifier
         .fillMaxSize()
         .glassSource(backdrop)
-        .glassCanvas()
-        .padding(top = if (viewState.searchActive) barHeight else 0.dp, bottom = contentPadding.calculateBottomPadding())
+        .libraryMist()
+        .padding(top = if (viewState.searchActive) barHeight else 0.dp)
         .consumeWindowInsets(contentPadding),
     ) {
       when (viewState.layoutMode) {
         BookOverviewLayoutMode.List -> {
           ListBooks(
             topInset = if (viewState.searchActive) 0.dp else barHeight,
+            bottomInset = contentPadding.calculateBottomPadding(),
+            playingBook = playing,
             openSeriesKey = openSeriesKey,
             sharedTransitionScope = sharedTransitionScope,
             state = listState,
@@ -665,6 +688,8 @@ internal fun BookOverview(
         BookOverviewLayoutMode.Grid, BookOverviewLayoutMode.Books -> {
           GridBooks(
             topInset = if (viewState.searchActive) 0.dp else barHeight,
+            bottomInset = contentPadding.calculateBottomPadding(),
+            playingBook = playing,
             openSeriesKey = openSeriesKey,
             booksMode = viewState.layoutMode == BookOverviewLayoutMode.Books,
             booksPerRow = viewState.booksPerRow,

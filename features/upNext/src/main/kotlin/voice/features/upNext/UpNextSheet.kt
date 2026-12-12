@@ -20,7 +20,6 @@ import androidx.compose.material.icons.outlined.DragHandle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -52,6 +51,7 @@ import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.realTimeRemainingMs
 import voice.core.ui.BookReorderState
+import voice.core.ui.GlassSheet
 import voice.core.ui.formatShortTime
 import voice.core.ui.rememberBookReorderState
 import voice.core.strings.R as StringsR
@@ -62,7 +62,7 @@ import voice.core.ui.R as UiR
 fun UpNextSheet(onDismiss: () -> Unit) {
   val viewModel = retain { rootGraphAs<UpNextGraph>().upNextViewModel }
   val state = remember(viewModel) { viewModel.state }.collectAsState(initial = null).value
-  ModalBottomSheet(
+  GlassSheet(
     onDismissRequest = onDismiss,
     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
   ) {

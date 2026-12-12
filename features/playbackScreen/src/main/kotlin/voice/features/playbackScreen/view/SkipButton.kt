@@ -4,7 +4,7 @@ package voice.features.playbackScreen.view
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -31,8 +31,8 @@ internal fun SkipButton(
     },
   ) {
     Icon(
-      modifier = Modifier.size(29.dp).graphicsLayer { scaleX = if (forward) -1f else 1f },
-      imageVector = Icons.Filled.Replay,
+      modifier = Modifier.size(32.dp).graphicsLayer { scaleX = if (forward) -1f else 1f },
+      imageVector = Icons.Rounded.Replay,
       contentDescription = stringResource(if (forward) R.string.fast_forward else R.string.rewind),
     )
   }

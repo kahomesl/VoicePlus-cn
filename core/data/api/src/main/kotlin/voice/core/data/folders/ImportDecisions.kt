@@ -11,6 +11,24 @@ public data class ImportCandidate(
   val fileCount: Int,
   val source: String,
   val sourceType: FolderType,
+  val recommended: FolderType = if (isDirectory) FolderType.SingleFolder else FolderType.SingleFile,
+  val separateCount: Int? = null,
+  val authorCount: Int? = null,
+) {
+  public fun countFor(mode: FolderType): Int? = when (mode) {
+    FolderType.SingleFile, FolderType.SingleFolder -> 1
+    FolderType.Root -> separateCount
+    FolderType.Author -> authorCount
+  }
+}
+
+/** The exact documents selected by the listener. Never expand to the parent directory. */
+@Serializable
+public data class MergedFiles(
+  val source: String,
+  val sourceType: FolderType,
+  val title: String,
+  val members: List<String>,
 )
 
 /** Decisions are keyed by the same document URI as the book. Approvals survive interrupted scans. */
@@ -20,6 +38,7 @@ public data class ImportDecisions(
   val approved: Set<String> = emptySet(),
   val ignored: Set<String> = emptySet(),
   val groups: Map<String, FolderType> = emptyMap(),
+  val merged: Map<String, MergedFiles> = emptyMap(),
 ) {
   public fun approveBooks(ids: Set<String>): ImportDecisions = copy(
     approved = approved + ids,

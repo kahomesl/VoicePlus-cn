@@ -1,6 +1,5 @@
 package voice.features.settings.views
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -8,6 +7,7 @@ import androidx.compose.material3.TimePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import voice.core.ui.GlassAlertDialog
 import voice.core.strings.R as StringsR
 
 @Composable
@@ -22,7 +22,7 @@ fun TimePickerDialog(
     initialMinute = initialMinute,
   )
 
-  AlertDialog(
+  GlassAlertDialog(
     onDismissRequest = onDismiss,
     dismissButton = {
       TextButton(onClick = { onDismiss() }) {

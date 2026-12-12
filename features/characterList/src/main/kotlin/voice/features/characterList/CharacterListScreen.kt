@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -20,11 +20,10 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -39,6 +38,7 @@ import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -130,12 +130,12 @@ internal fun CharacterListScreen(
             Icon(Icons.Default.Close, contentDescription = stringResource(StringsR.string.close))
           }
         },
+        actions = {
+          IconButton(onClick = { dialog = CharacterDialog.Add }) {
+            Icon(Icons.Default.Add, contentDescription = stringResource(StringsR.string.character_list_add))
+          }
+        },
       )
-    },
-    floatingActionButton = {
-      FloatingActionButton(onClick = { dialog = CharacterDialog.Add }) {
-        Icon(Icons.Default.Add, contentDescription = stringResource(StringsR.string.character_list_add))
-      }
     },
   ) { paddingValues ->
     if (viewState.characters.isEmpty()) {
@@ -155,16 +155,12 @@ internal fun CharacterListScreen(
       }
     } else {
       LazyColumn(contentPadding = paddingValues) {
-        itemsIndexed(items = viewState.characters, key = { _, item -> item.id }) { index, character ->
+        items(items = viewState.characters, key = { it.id }) { character ->
           CharacterItem(
             character = character,
             onEdit = { dialog = CharacterDialog.Edit(character) },
           )
-          if (index < viewState.characters.lastIndex) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-          }
         }
-        item { Spacer(Modifier.size(80.dp)) }
       }
     }
   }
@@ -234,7 +230,10 @@ private fun CharacterItem(
   modifier: Modifier = Modifier,
 ) {
   ListItem(
+    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     modifier = modifier
+      .padding(horizontal = 16.dp, vertical = 4.dp)
+      .clip(MaterialTheme.shapes.medium)
       .fillMaxWidth()
       .clickable(
         onClickLabel = stringResource(StringsR.string.character_edit),

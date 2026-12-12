@@ -1,41 +1,59 @@
 package voice.features.playbackScreen
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import kotlin.math.roundToInt
 import voice.core.data.BookId
 import voice.core.playback.audio.SoundEffectStore
 import voice.core.playback.audio.SoundPreset
 import voice.core.playback.audio.SoundProfile
 import voice.core.playback.audio.bandFrequencies
-import voice.core.ui.glassSurface
-import kotlin.math.roundToInt
+import voice.core.ui.GlassSheet
+import voice.core.ui.GlassSwitch
+import voice.core.ui.libraryAccent
+import voice.core.ui.libraryGlass
+import voice.features.playbackScreen.view.PlayerSlider
 import voice.core.strings.R as StringsR
 
 @Composable
@@ -45,53 +63,77 @@ internal fun SoundEffectsPanel(book: BookId, fallback: Float, store: SoundEffect
   fun edit(change: (SoundProfile) -> SoundProfile) {
     store.save(book, change(store.profile(book, fallback)))
   }
-  Dialog(onDismissRequest = dismiss) {
-    Column(
-      Modifier.fillMaxWidth().glassSurface(MaterialTheme.shapes.extraLarge).padding(16.dp),
+  val colors = MaterialTheme.colorScheme
+  val accent = libraryAccent()
+  GlassSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    Row(
+      Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, bottom = 8.dp),
+      verticalAlignment = Alignment.CenterVertically,
     ) {
-      Text(stringResource(StringsR.string.sound_effects), style = MaterialTheme.typography.headlineSmall)
-      Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+      Text(
+        stringResource(StringsR.string.sound_effects),
+        Modifier.weight(1f).semantics { heading() },
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.Bold,
+      )
+      TextButton(onClick = { store.save(book, SoundProfile()) }) {
+        Text(stringResource(StringsR.string.sound_reset), color = accent)
+      }
+      IconButton(onClick = dismiss) {
+        Icon(
+          Icons.Outlined.Close,
+          stringResource(StringsR.string.close),
+          Modifier.libraryGlass(CircleShape).padding(8.dp).size(20.dp),
+        )
+      }
+    }
+    Column(
+      Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+        .padding(horizontal = 16.dp).padding(bottom = 20.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      val group = RoundedCornerShape(24.dp)
+      val divider = colors.onSurface.copy(alpha = .10f)
+      Column(Modifier.fillMaxWidth().libraryGlass(group).padding(horizontal = 16.dp, vertical = 3.dp)) {
         SwitchRow(stringResource(StringsR.string.sound_enabled), profile.enabled) { on -> edit { it.copy(enabled = on) } }
+        HorizontalDivider(thickness = .5.dp, color = divider)
         SwitchRow(stringResource(StringsR.string.sound_per_book), store.independent(book)) { on ->
           store.setIndependent(book, on, fallback)
         }
-        Row(
-          Modifier.horizontalScroll(rememberScrollState()),
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-          SoundPreset.entries.forEach { preset ->
-            FilterChip(
-              selected = profile.preset == preset,
-              enabled = profile.enabled,
-              onClick = { edit { it.copy(preset = preset) } },
-              label = { Text(stringResource(preset.label)) },
-            )
-          }
-        }
+      }
+      PresetPicker(profile.preset, profile.enabled) { preset -> edit { it.copy(preset = preset) } }
+      Column(Modifier.fillMaxWidth().libraryGlass(group).padding(horizontal = 16.dp, vertical = 6.dp)) {
         val boost = stringResource(StringsR.string.volume_boost)
-        Text("$boost  +${profile.boost} dB", style = MaterialTheme.typography.titleSmall)
-        Slider(
-          value = profile.boost, valueRange = 0f..18f, steps = 35,
+        val numberStyle = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+          Text(boost, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+          Text("+${profile.boost} dB", style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), color = accent)
+        }
+        PlayerSlider(
+          value = profile.boost, valueRange = 0f..18f, steps = 35, accent = accent,
           onValueChange = { value -> edit { it.copy(boost = (value * 2).roundToInt() / 2f) } },
           modifier = Modifier.semantics { contentDescription = boost },
         )
+        HorizontalDivider(thickness = .5.dp, color = divider)
         bandFrequencies.forEachIndexed { index, hz ->
           val label = if (hz < 1000) "$hz Hz" else "${hz / 1000} kHz"
           val gain = profile.bands[index]
           Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(label, Modifier.width(52.dp), style = MaterialTheme.typography.labelMedium)
-            Slider(
-              value = gain.toFloat(), valueRange = -12f..12f, steps = 23, enabled = profile.canEditBands,
+            Text(label, Modifier.width(52.dp), style = numberStyle)
+            PlayerSlider(
+              value = gain.toFloat(), valueRange = -12f..12f, steps = 23, enabled = profile.canEditBands, accent = accent,
               onValueChange = { value -> edit { it.withBand(index, value.roundToInt()) } },
               modifier = Modifier.weight(1f).semantics { contentDescription = label },
             )
-            Text((if (gain > 0) "+" else "") + "$gain dB", Modifier.width(43.dp), style = MaterialTheme.typography.labelMedium)
+            Text(
+              (if (gain > 0) "+" else "") + "$gain dB",
+              Modifier.width(56.dp),
+              textAlign = TextAlign.End,
+              style = numberStyle,
+              color = if (profile.canEditBands) accent else colors.onSurfaceVariant,
+            )
           }
         }
-      }
-      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        TextButton(onClick = { store.save(book, SoundProfile()) }) { Text(stringResource(StringsR.string.sound_reset)) }
-        TextButton(onClick = dismiss) { Text(stringResource(StringsR.string.close)) }
       }
     }
   }
@@ -104,7 +146,46 @@ private fun SwitchRow(label: String, checked: Boolean, change: (Boolean) -> Unit
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Text(label, Modifier.weight(1f))
-    Switch(checked, onCheckedChange = null)
+    GlassSwitch(checked, onCheckedChange = null)
+  }
+}
+
+@Composable
+private fun PresetPicker(current: SoundPreset, enabled: Boolean, onSelect: (SoundPreset) -> Unit) {
+  val colors = MaterialTheme.colorScheme
+  val accent = libraryAccent()
+  val shape = RoundedCornerShape(22.dp)
+  Column(
+    Modifier.libraryGlass(shape).padding(5.dp).selectableGroup(),
+    verticalArrangement = Arrangement.spacedBy(3.dp),
+  ) {
+    SoundPreset.entries.chunked(3).forEach { presets ->
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        presets.forEach { preset ->
+          val selected = current == preset
+          val tint by animateColorAsState(if (selected) accent.copy(alpha = if (enabled) .14f else .06f) else Color.Transparent, label = "preset")
+          Box(
+            Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(17.dp))
+              .background(tint)
+              .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = { onSelect(preset) })
+              .padding(4.dp),
+            contentAlignment = Alignment.Center,
+          ) {
+            Text(
+              stringResource(preset.label),
+              style = MaterialTheme.typography.labelLarge,
+              fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+              textAlign = TextAlign.Center,
+              color = when {
+                !enabled -> colors.onSurface.copy(alpha = 0.5f)
+                selected -> accent
+                else -> colors.onSurfaceVariant
+              },
+            )
+          }
+        }
+      }
+    }
   }
 }
 

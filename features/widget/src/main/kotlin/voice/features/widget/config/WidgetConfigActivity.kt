@@ -30,7 +30,6 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,15 +46,16 @@ import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
 import dev.zacsweers.metro.Inject
+import java.util.Locale
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import voice.core.common.rootGraph
+import voice.core.ui.GlassSwitch
 import voice.core.ui.GlassTopAppBar
 import voice.core.ui.VoiceTheme
 import voice.features.widget.R
 import voice.features.widget.WidgetGraph
 import voice.features.widget.WidgetUpdater
-import java.util.Locale
-import kotlin.math.roundToInt
 import voice.core.strings.R as StringsR
 
 class WidgetConfigActivity : ComponentActivity() {
@@ -193,7 +193,7 @@ class WidgetConfigActivity : ComponentActivity() {
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                   )
-                  Switch(checked = chapterButtons, onCheckedChange = null)
+                  GlassSwitch(checked = chapterButtons, onCheckedChange = null)
                 }
               }
 

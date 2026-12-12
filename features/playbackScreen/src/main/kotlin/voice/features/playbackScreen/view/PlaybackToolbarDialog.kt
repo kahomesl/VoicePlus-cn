@@ -4,11 +4,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,6 +22,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import voice.core.data.PlaybackToolbarAction
+import voice.core.ui.GlassAlertDialog
+import voice.core.ui.GlassSwitch
 import voice.core.strings.R as StringsR
 
 /** Picks which [PlaybackToolbarAction]s are pinned as icons on the now-playing app bar. */
@@ -30,11 +33,12 @@ internal fun PlaybackToolbarDialog(
   onActionToggle: (PlaybackToolbarAction, Boolean) -> Unit,
   onDismiss: () -> Unit,
 ) {
-  AlertDialog(
+  GlassAlertDialog(
+    scrollable = false,
     onDismissRequest = onDismiss,
     title = { Text(text = stringResource(StringsR.string.playback_toolbar_customize)) },
     text = {
-      Column {
+      Column(Modifier.verticalScroll(rememberScrollState())) {
         Text(
           text = pluralStringResource(
             StringsR.plurals.playback_toolbar_description,
@@ -51,20 +55,15 @@ internal fun PlaybackToolbarDialog(
           val enabled = checked || !atCapacity
           Row(
             Modifier
-              .fillMaxWidth()
+              .fillMaxWidth().heightIn(min = 50.dp)
               .toggleable(
                 value = checked,
                 enabled = enabled,
                 onValueChange = { onActionToggle(action, it) },
-                role = Role.Checkbox,
+                role = Role.Switch,
               ),
             verticalAlignment = Alignment.CenterVertically,
           ) {
-            Checkbox(
-              checked = checked,
-              onCheckedChange = null,
-              enabled = enabled,
-            )
             Icon(
               imageVector = action.icon,
               contentDescription = null,
@@ -72,9 +71,11 @@ internal fun PlaybackToolbarDialog(
             )
             Spacer(Modifier.width(12.dp))
             Text(
+              modifier = Modifier.weight(1f).padding(end = 8.dp),
               text = stringResource(action.labelRes),
               color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            GlassSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
           }
         }
       }

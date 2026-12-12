@@ -15,11 +15,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -114,7 +114,7 @@ private fun ChapterEditorContent(
         navigationIcon = {
           IconButton(onClick = onBack) {
             Icon(
-              imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+              imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
               contentDescription = stringResource(StringsR.string.close),
             )
           }
@@ -123,7 +123,7 @@ private fun ChapterEditorContent(
           Box {
             IconButton(onClick = { menuExpanded = true }) {
               Icon(
-                imageVector = Icons.Outlined.MoreVert,
+                imageVector = Icons.Outlined.MoreHoriz,
                 contentDescription = stringResource(StringsR.string.more),
               )
             }

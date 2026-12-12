@@ -1,8 +1,13 @@
 // Adapted from PaulWoitaschek/Voice at 51cc5238 (GPL-3.0), modified for VoicePlus-cn.
 package voice.features.playbackScreen.view
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -24,22 +30,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.min
-import kotlin.math.sin
 import kotlin.time.Duration
 import kotlinx.coroutines.delay
 import voice.core.strings.R
@@ -54,8 +53,6 @@ internal fun SliderRow(
   onSeek: (Duration) -> Unit,
   showRemaining: Boolean,
   onTimeClick: () -> Unit,
-  playing: Boolean,
-  clock: () -> Float,
 ) {
   Column(Modifier.fillMaxWidth()) {
     var localValue by remember { mutableFloatStateOf(0F) }
@@ -65,7 +62,7 @@ internal fun SliderRow(
     // to the stale pre-drag position for a beat and then leaps forward, which reads as jitter.
     var heldAfterSeek by remember { mutableStateOf<Float?>(null) }
 
-    val liveFraction = (playedTime / duration).toFloat().coerceIn(0F, 1F)
+    val liveFraction = if (duration > Duration.ZERO) (playedTime / duration).toFloat().coerceIn(0F, 1F) else 0f
     heldAfterSeek?.let { held ->
       // Release the hold as soon as the reported position lands near the chosen target. Done in an
       // effect, not the composition body — writing state that this pass already read is the classic
@@ -89,11 +86,11 @@ internal fun SliderRow(
     // Labels show listening time at the current speed; the slider itself stays on audio time.
     val listeningMs = duration.atSpeed(playbackSpeed).inWholeMilliseconds
     val elapsedMs = (listeningMs * displayedFraction).toLong()
-    Slider(
+    PlayerSlider(
       modifier = Modifier.fillMaxWidth(),
-      thumb = { Box(Modifier.size(width = 4.dp, height = 24.dp)) },
-      track = { WaveTrack(displayedFraction, playing && !dragging, clock) },
       value = displayedFraction,
+      accent = MaterialTheme.colorScheme.primary,
+      timeline = true,
       onValueChange = {
         dragging = true
         localValue = it
@@ -104,16 +101,20 @@ internal fun SliderRow(
         dragging = false
       },
     )
+    val timeStyle = MaterialTheme.typography.labelMedium.copy(
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      fontFeatureSettings = "tnum",
+    )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically) {
-      Text(formatTime(timeMs = elapsedMs, durationMs = listeningMs), style = MaterialTheme.typography.labelMedium)
+      Text(formatTime(timeMs = elapsedMs, durationMs = listeningMs), style = timeStyle)
       Text(
         text = if (showRemaining) "−" + formatTime(timeMs = listeningMs - elapsedMs + 999, durationMs = listeningMs)
           else formatTime(timeMs = listeningMs, durationMs = listeningMs),
         modifier = Modifier.clip(MaterialTheme.shapes.small)
           .clickable(onClickLabel = stringResource(R.string.chapter_time_toggle), role = Role.Button, onClick = onTimeClick)
           .padding(horizontal = 4.dp, vertical = 4.dp),
-        style = MaterialTheme.typography.labelMedium,
+        style = timeStyle,
       )
     }
   }
@@ -126,70 +127,85 @@ private const val CATCH_UP_TOLERANCE_MS = 2_500L
 
 private const val HOLD_TIMEOUT_MS = 2_000L
 
-
+/** Keep Slider's focus, accessibility range, discrete steps and touch target while drawing a slim track. */
 @Composable
-private fun WaveTrack(fraction: Float, playing: Boolean, clock: () -> Float) {
-  val colors = MaterialTheme.colorScheme
-  val path = remember { Path() }
-  Canvas(Modifier.fillMaxWidth().height(24.dp)) {
-    drawWavyTrack(path, fraction, if (playing) 1f else 0f, clock() * 2f * PI.toFloat() * 0.2f,
-      4.dp.toPx(), 24.dp.toPx(), colors.primary, colors.secondaryContainer)
-  }
-}
-
-private fun DrawScope.drawWavyTrack(
-  path: Path,
-  fraction: Float,
-  amplitudeFactor: Float,
-  phase: Float,
-  thumbWidth: Float,
-  thumbHeight: Float,
-  activeColor: Color,
-  inactiveColor: Color,
+internal fun PlayerSlider(
+  value: Float,
+  onValueChange: (Float) -> Unit,
+  modifier: Modifier = Modifier,
+  valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+  steps: Int = 0,
+  enabled: Boolean = true,
+  accent: Color = MaterialTheme.colorScheme.primary,
+  timeline: Boolean = false,
+  onValueChangeFinished: (() -> Unit)? = null,
 ) {
-  val inset = 0f
-  val strokeWidth = 5.dp.toPx()
-  val gap = 5.dp.toPx()
-  val centerY = size.height / 2
-  val end = size.width - inset
-  val thumbX = inset + (end - inset) * fraction
-  val amplitude = 1.75.dp.toPx() * amplitudeFactor
-  val wavelength = 44.dp.toPx()
-  val step = 1.5.dp.toPx()
-
-  val activeEnd = thumbX - thumbWidth / 2 - gap
-  if (activeEnd > inset) {
-    path.reset()
-    var x = inset
-    path.moveTo(x, centerY + amplitude * sin(phase))
-    while (x < activeEnd) {
-      x = min(x + step, activeEnd)
-      val angle = (x - inset) / wavelength * 2F * PI.toFloat() + phase
-      path.lineTo(x, centerY + amplitude * sin(angle))
-    }
-    drawPath(
-      path = path,
-      color = activeColor,
-      style = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round),
-    )
-  }
-
-  val inactiveStart = thumbX + thumbWidth / 2 + gap
-  if (inactiveStart < end) {
-    drawLine(
-      color = inactiveColor,
-      start = Offset(inactiveStart, centerY),
-      end = Offset(end, centerY),
-      strokeWidth = strokeWidth,
-      cap = StrokeCap.Round,
-    )
-    drawCircle(color = activeColor, radius = 1.5.dp.toPx(), center = Offset(end, centerY))
-  }
-
-  drawRoundRect(
-    color = activeColor,
-    topLeft = Offset(thumbX - thumbWidth / 2, centerY - thumbHeight / 2),
-    size = Size(thumbWidth, thumbHeight),
-    cornerRadius = CornerRadius(thumbWidth / 2),
+  val interactions = remember { MutableInteractionSource() }
+  val dragging by interactions.collectIsDraggedAsState()
+  val pressed by interactions.collectIsPressedAsState()
+  val active = (dragging || pressed) && enabled
+  val thumbSize by animateDpAsState(
+    when {
+      active -> 23.dp
+      timeline -> 6.dp
+      else -> 18.dp
+    },
+    label = "sliderThumb",
+  )
+  val thickness by animateDpAsState(
+    when {
+      active && timeline -> 11.dp
+      active -> 7.dp
+      timeline -> 6.dp
+      else -> 5.dp
+    },
+    label = "sliderTrack",
+  )
+  val trackColor = MaterialTheme.colorScheme.onSurface
+  val range = valueRange.endInclusive - valueRange.start
+  val start = ((0f - valueRange.start) / range).coerceIn(0f, 1f)
+  val end = ((value - valueRange.start) / range).coerceIn(0f, 1f)
+  Slider(
+    value = value,
+    onValueChange = onValueChange,
+    modifier = modifier,
+    enabled = enabled,
+    steps = steps,
+    valueRange = valueRange,
+    onValueChangeFinished = onValueChangeFinished,
+    interactionSource = interactions,
+    thumb = {
+      // The fixed outer size keeps the thumb under the finger while it expands.
+      Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+        Box(
+          Modifier.size(if (enabled) thumbSize else 11.dp)
+            .shadow(if (enabled && (!timeline || active)) 3.dp else 0.dp, CircleShape)
+            .background(
+              when {
+                !enabled -> trackColor.copy(alpha = .5f)
+                timeline && !active -> accent
+                else -> Color.White
+              },
+              CircleShape,
+            ),
+        )
+      }
+    },
+    track = {
+      Canvas(Modifier.fillMaxWidth().height(thickness)) {
+        val y = center.y
+        drawLine(trackColor.copy(alpha = 0.15f), Offset(0f, y), Offset(size.width, y), size.height, StrokeCap.Round)
+        if (start != end) {
+          val rtl = layoutDirection == LayoutDirection.Rtl
+          drawLine(
+            if (enabled) accent else trackColor.copy(alpha = 0.36f),
+            Offset(size.width * (if (rtl) 1f - start else start), y),
+            Offset(size.width * (if (rtl) 1f - end else end), y),
+            size.height,
+            StrokeCap.Round,
+          )
+        }
+      }
+    },
   )
 }

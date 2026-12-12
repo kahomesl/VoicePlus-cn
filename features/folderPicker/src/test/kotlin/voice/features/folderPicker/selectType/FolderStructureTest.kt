@@ -9,6 +9,10 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import voice.core.data.BookId
+import voice.core.data.folders.FolderType
+import voice.core.data.folders.PreviewBook
+import voice.core.data.folders.guessBookMode
+import voice.core.data.folders.previewBooks
 import voice.core.documentfile.FileBasedDocumentFile
 import java.io.File
 
@@ -21,6 +25,26 @@ class FolderStructureTest {
   @Test
   fun `a folder of chapter files is one book`() {
     assertGuess(FolderMode.SingleBook, "01.mp3", "02.mp3", "03.mp3")
+  }
+
+  @Test
+  fun `shared preview counts books separately from audio files and ignores sidecars`() = runTest {
+    val tracks = (1..120).map { "第${it}集.mp3" }
+    val folder = folder(*tracks.toTypedArray(), "第1集.lrc", "cover.jpg")
+
+    folder.guessBookMode() shouldBe FolderType.SingleFolder
+    folder.previewBooks(FolderType.SingleFolder).single().fileCount shouldBe 120
+    folder.previewBooks(FolderType.Root).size shouldBe 120
+    folder.previewBooks(FolderType.Author).size shouldBe 120
+  }
+
+  @Test
+  fun `a loose audio file previews one book unless it is excluded`() = runTest {
+    val file = folder("独立有声书.m4b").children.single()
+    val id = file.uri.toString()
+    file.guessBookMode() shouldBe FolderType.SingleFile
+    file.previewBooks(FolderType.SingleFile) shouldBe listOf(PreviewBook(id, "独立有声书", null, 1))
+    file.previewBooks(FolderType.SingleFile, setOf(id)) shouldBe emptyList()
   }
 
   @Test

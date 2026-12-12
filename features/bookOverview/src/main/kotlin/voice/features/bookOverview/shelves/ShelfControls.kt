@@ -1,44 +1,62 @@
 package voice.features.bookOverview.shelves
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
+import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material.icons.outlined.DragIndicator
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -48,6 +66,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -56,25 +77,62 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import voice.core.data.BookId
 import voice.core.data.LibraryOrganisation
 import voice.core.data.LibraryShelf
 import voice.core.data.ShelfSort
+import voice.core.ui.GlassAlertDialog
+import voice.core.ui.GlassSheet
 import voice.core.ui.GlassTopAppBar
+import voice.core.ui.libraryAccent
+import voice.core.ui.libraryAction
+import voice.core.ui.libraryGlass
+import voice.features.bookOverview.bottomSheet.LibraryActionRow
+import voice.features.bookOverview.bottomSheet.LibrarySheetContent
 import voice.features.bookOverview.overview.BookOverviewItemViewState
 import voice.features.bookOverview.overview.BookOverviewLayoutMode
 import voice.core.strings.R as StringsR
 
+internal val SearchRowHeight = 54.dp
+
+@Composable
+private fun BarButton(
+  onClick: () -> Unit,
+  content: @Composable () -> Unit,
+) {
+  val source = remember { MutableInteractionSource() }
+  val pressed by source.collectIsPressedAsState()
+  val scale by animateFloatAsState(
+    if (pressed) .90f else 1f,
+    spring(dampingRatio = .72f, stiffness = 550f), label = "Toolbar press",
+  )
+  IconButton(onClick = onClick, interactionSource = source) {
+    Box(
+      Modifier.size(42.dp).graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+      }.libraryGlass(CircleShape),
+      contentAlignment = Alignment.Center,
+    ) { content() }
+  }
+}
+
 @Composable
 internal fun ShelfLibraryBar(
   backdrop: LayerBackdrop?,
+  fold: Float,
   model: ShelfViewModel,
   organisation: LibraryOrganisation,
   onSearch: () -> Unit,
@@ -85,7 +143,87 @@ internal fun ShelfLibraryBar(
 ) {
   var menu by remember { mutableStateOf(false) }
   Column {
-    GlassTopAppBar(
+    if (!model.selecting && !model.organising) {
+      val compact = fold >= .65f
+      val accent = libraryAccent()
+      val searchLabel = stringResource(StringsR.string.library_search)
+      val filter: @Composable () -> Unit = {
+        BarButton(onClick = { model.dialog = ShelfDialog.Filter }) {
+          Icon(
+            Icons.Outlined.Tune,
+            stringResource(StringsR.string.library_filter),
+            tint = if (model.filter == ShelfFilter.ALL) MaterialTheme.colorScheme.onSurface else accent,
+          )
+        }
+      }
+      Column(
+        Modifier.fillMaxWidth().windowInsetsPadding(TopAppBarDefaults.windowInsets)
+          .padding(start = 18.dp, end = 12.dp, top = 5.dp, bottom = 4.dp),
+      ) {
+        Row(
+          Modifier.fillMaxWidth().height(48.dp),
+          horizontalArrangement = Arrangement.spacedBy(3.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(
+            stringResource(StringsR.string.library_title),
+            modifier = Modifier.weight(1f).semantics { heading() },
+            style = MaterialTheme.typography.headlineLarge.copy(letterSpacing = (-1.1).sp),
+            autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = (36 - 10 * fold).sp),
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+          if (compact) {
+            BarButton(onClick = onSearch) {
+              Icon(Icons.Outlined.Search, searchLabel)
+            }
+            filter()
+          }
+          BarButton(onClick = onSettings) {
+            Icon(Icons.Outlined.Settings, stringResource(StringsR.string.action_settings))
+          }
+          BarButton(onClick = onImport) {
+            Icon(Icons.Outlined.Add, stringResource(StringsR.string.library_add_audiobooks), Modifier.size(28.dp), tint = accent)
+          }
+        }
+        if (compact) {
+          Spacer(Modifier.height(SearchRowHeight * (1f - fold)))
+        } else {
+          Row(
+            Modifier.fillMaxWidth().height(SearchRowHeight * (1f - fold)).clipToBounds()
+              .wrapContentHeight(Alignment.Bottom, unbounded = true)
+              .height(SearchRowHeight)
+              .graphicsLayer {
+                alpha = (1f - fold * 1.55f).coerceAtLeast(0f)
+                scaleX = 1f - .10f * fold
+                scaleY = 1f - .15f * fold
+              },
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Row(
+              Modifier.weight(1f).libraryGlass(CircleShape)
+                .clickable(role = Role.Button, onClick = onSearch)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Icon(Icons.Outlined.Search, searchLabel, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+              Text(
+                stringResource(StringsR.string.search_hint),
+                modifier = Modifier.clearAndSetSemantics { },
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+            filter()
+          }
+        }
+      }
+    } else GlassTopAppBar(
       backdrop = backdrop,
       title = {
         Text(
@@ -95,21 +233,21 @@ internal fun ShelfLibraryBar(
               model.selected.size,
               model.selected.size,
             )
-          } else if (model.organising) {
-            stringResource(StringsR.string.library_organise)
           } else {
-            stringResource(StringsR.string.library_title)
+            stringResource(StringsR.string.library_organise)
           },
           maxLines = 1,
+          autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize),
+          overflow = TextOverflow.Ellipsis,
         )
       },
-      navigationIcon = {
-        if (model.selecting) {
+      navigationIcon = if (model.selecting) {
+        {
           IconButton(onClick = model::cancelSelection) {
             Icon(Icons.Outlined.Close, stringResource(StringsR.string.library_cancel_selection))
           }
         }
-      },
+      } else null,
       actions = {
         if (model.selecting && model.selectionDestination == null) {
           IconButton(onClick = onRemoveSelection, enabled = model.selected.isNotEmpty() && !model.busy) {
@@ -130,21 +268,6 @@ internal fun ShelfLibraryBar(
           }
         } else if (model.organising) {
           TextButton(onClick = model::finishOrganising) { Text(stringResource(StringsR.string.series_done_adding)) }
-        } else if (!model.selecting) {
-          IconButton(onClick = onImport) { Icon(Icons.Outlined.Add, stringResource(StringsR.string.library_add_audiobooks)) }
-          IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, stringResource(StringsR.string.library_search)) }
-          IconButton(onClick = { model.dialog = ShelfDialog.Filter }) {
-            Icon(
-              Icons.Outlined.FilterList,
-              stringResource(StringsR.string.library_filter),
-              tint = if (model.filter == ShelfFilter.ALL) {
-                MaterialTheme.colorScheme.onSurfaceVariant
-              } else {
-                MaterialTheme.colorScheme.primary
-              },
-            )
-          }
-          IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, stringResource(StringsR.string.action_settings)) }
         }
         // Only selecting and organising have extra actions; the plain library has none left to hide.
         if ((model.selecting && !model.individualSelection) || model.organising) {
@@ -238,7 +361,7 @@ internal fun ShelfControls(
   fun name(id: String?) = organisation.shelves.find { it.id == id }?.name.orEmpty().ifEmpty { other }
   val dialog = model.dialog
   if (dialog is ShelfDialog.Name) {
-    AlertDialog(
+    GlassAlertDialog(
       onDismissRequest = model::dismiss,
       title = {
         Text(
@@ -283,7 +406,7 @@ internal fun ShelfControls(
       },
     )
   } else if (dialog is ShelfDialog.Remove) {
-    AlertDialog(
+    GlassAlertDialog(
       onDismissRequest = model::dismiss,
       title = { Text(stringResource(StringsR.string.library_remove_shelf_title, name(dialog.id))) },
       text = { Text(stringResource(StringsR.string.library_remove_shelf_message)) },
@@ -297,66 +420,77 @@ internal fun ShelfControls(
       },
     )
   } else if (dialog != null) {
-    ModalBottomSheet(onDismissRequest = model::dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-      Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-        when (dialog) {
-          is ShelfDialog.Menu -> {
-            Text(name(dialog.id), Modifier.padding(16.dp), style = MaterialTheme.typography.titleLarge)
-            ShelfAction(stringResource(StringsR.string.library_sort)) { model.dialog = ShelfDialog.Sort(dialog.id) }
-            ShelfAction(
-              if (model.filter ==
-                ShelfFilter.ALL
+    GlassSheet(
+      onDismissRequest = model::dismiss,
+      sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+      dragHandle = null,
+    ) {
+      LibrarySheetContent {
+        val title = when (dialog) {
+          is ShelfDialog.Menu -> name(dialog.id)
+          is ShelfDialog.Sort -> stringResource(StringsR.string.library_sort_shelf, name(dialog.id))
+          is ShelfDialog.Move -> stringResource(StringsR.string.shelf_move)
+          ShelfDialog.Filter -> stringResource(StringsR.string.library_filter)
+        }
+        Text(
+          title, Modifier.padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 12.dp).semantics { heading() },
+          style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+          maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
+        Column(
+          Modifier.padding(horizontal = 16.dp).padding(bottom = 18.dp).libraryGlass(RoundedCornerShape(24.dp))
+            .verticalScroll(rememberScrollState()).padding(6.dp),
+        ) {
+          when (dialog) {
+            is ShelfDialog.Menu -> {
+              LibraryActionRow(stringResource(StringsR.string.library_sort), Icons.AutoMirrored.Outlined.Sort) { model.dialog = ShelfDialog.Sort(dialog.id) }
+              LibraryActionRow(
+                if (model.filter == ShelfFilter.ALL) {
+                  stringResource(StringsR.string.library_rearrange)
+                } else {
+                  stringResource(StringsR.string.library_show_all_rearrange)
+                },
+                Icons.Outlined.DragIndicator,
               ) {
-                stringResource(StringsR.string.library_rearrange)
-              } else {
-                stringResource(StringsR.string.library_show_all_rearrange)
-              },
-            ) {
-              model.filter = ShelfFilter.ALL
-              val all = librarySections(books, emptyList(), organisation, ShelfFilter.ALL).find { it.id == dialog.id }
-              model.beginOrder(dialog.id, all?.entries.orEmpty().map { it.itemId })
-            }
-            ShelfAction(stringResource(StringsR.string.series_add_books)) { model.addToShelf(dialog.id) }
-            ShelfAction(stringResource(StringsR.string.library_organise)) {
-              model.dismiss()
-              model.beginOrganising()
-            }
-            if (dialog.id != LibraryShelf.OTHER) {
-              ShelfAction(stringResource(StringsR.string.library_rename)) { model.dialog = ShelfDialog.Name(dialog.id, name(dialog.id)) }
-              ShelfAction(stringResource(StringsR.string.library_remove_shelf)) { model.dialog = ShelfDialog.Remove(dialog.id) }
-            }
-          }
-          is ShelfDialog.Sort -> {
-            Text(
-              stringResource(StringsR.string.library_sort_shelf, name(dialog.id)),
-              Modifier.padding(16.dp),
-              style = MaterialTheme.typography.titleLarge,
-            )
-            ShelfSort.entries.forEach { sort ->
-              ShelfChoice(sort.label, organisation.shelves.find { it.id == dialog.id }?.sort == sort) { model.sort(dialog.id, sort) }
-            }
-          }
-          is ShelfDialog.Move -> {
-            Text(stringResource(StringsR.string.shelf_move), Modifier.padding(16.dp), style = MaterialTheme.typography.titleLarge)
-            Text(
-              stringResource(StringsR.string.library_series_move_together),
-              Modifier.padding(horizontal = 16.dp),
-              style = MaterialTheme.typography.bodyMedium,
-            )
-            organisation.shelves.sortedBy {
-              it.position
-            }.forEach { shelf -> ShelfAction(name(shelf.id), enabled = !model.busy) { model.moveTo(shelf.id) } }
-          }
-          ShelfDialog.Filter -> {
-            Text(stringResource(StringsR.string.library_filter), Modifier.padding(16.dp), style = MaterialTheme.typography.titleLarge)
-            listOf(
-              ShelfFilter.ALL to stringResource(StringsR.string.library_all),
-              ShelfFilter.NOT_STARTED to stringResource(StringsR.string.library_not_started),
-              ShelfFilter.COMPLETED to stringResource(StringsR.string.book_header_completed),
-            ).forEach { (filter, label) ->
-              ShelfChoice(label, model.filter == filter) {
-                model.filter = filter
+                model.filter = ShelfFilter.ALL
+                val all = librarySections(books, emptyList(), organisation, ShelfFilter.ALL).find { it.id == dialog.id }
+                model.beginOrder(dialog.id, all?.entries.orEmpty().map { it.itemId })
+              }
+              LibraryActionRow(stringResource(StringsR.string.series_add_books), Icons.Outlined.Add) { model.addToShelf(dialog.id) }
+              LibraryActionRow(stringResource(StringsR.string.library_organise), Icons.AutoMirrored.Outlined.LibraryBooks) {
                 model.dismiss()
+                model.beginOrganising()
+              }
+              if (dialog.id != LibraryShelf.OTHER) {
+                LibraryActionRow(stringResource(StringsR.string.library_rename), Icons.Outlined.Edit) { model.dialog = ShelfDialog.Name(dialog.id, name(dialog.id)) }
+                LibraryActionRow(stringResource(StringsR.string.library_remove_shelf), Icons.Outlined.Delete, destructive = true) { model.dialog = ShelfDialog.Remove(dialog.id) }
+              }
+            }
+            is ShelfDialog.Sort -> {
+              ShelfSort.entries.forEach { sort ->
+                ShelfChoice(sort.label, organisation.shelves.find { it.id == dialog.id }?.sort == sort) { model.sort(dialog.id, sort) }
+              }
+            }
+            is ShelfDialog.Move -> {
+              Text(
+                stringResource(StringsR.string.library_series_move_together),
+                Modifier.padding(horizontal = 16.dp),
+                style = MaterialTheme.typography.bodyMedium,
+              )
+              organisation.shelves.sortedBy {
+                it.position
+              }.forEach { shelf -> LibraryActionRow(name(shelf.id), Icons.Outlined.Folder, enabled = !model.busy) { model.moveTo(shelf.id) } }
+            }
+            ShelfDialog.Filter -> {
+              listOf(
+                ShelfFilter.ALL to stringResource(StringsR.string.library_all),
+                ShelfFilter.NOT_STARTED to stringResource(StringsR.string.library_not_started),
+                ShelfFilter.COMPLETED to stringResource(StringsR.string.book_header_completed),
+              ).forEach { (filter, label) ->
+                ShelfChoice(label, model.filter == filter) {
+                  model.filter = filter
+                  model.dismiss()
+                }
               }
             }
           }
@@ -391,7 +525,7 @@ private fun ShelfOrderSheet(
   val grid = rememberLazyGridState()
   val drag = rememberShelfDragState(grid) { from, to -> onMove(from, draft.ids.indexOf(to)) }
   var itemMenu by remember { mutableStateOf<String?>(null) }
-  ModalBottomSheet(
+  GlassSheet(
     onDismissRequest = onDismiss,
     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     sheetGesturesEnabled = false,
@@ -536,25 +670,22 @@ private fun ShelfOrderSheet(
 }
 
 @Composable
-private fun ShelfAction(
-  text: String,
-  enabled: Boolean = true,
-  onClick: () -> Unit,
-) {
-  ListItem(headlineContent = { Text(text) }, modifier = Modifier.clickable(enabled = enabled, onClick = onClick))
-}
-
-@Composable
 private fun ShelfChoice(
   text: String,
   selected: Boolean,
   onClick: () -> Unit,
 ) {
-  ListItem(headlineContent = {
-    Text(text)
-  }, modifier = Modifier.selectable(selected, role = Role.RadioButton, onClick = onClick), trailingContent = {
-    if (selected) Icon(Icons.Outlined.Check, null)
-  })
+  val accent = libraryAccent()
+  Row(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+      .background(if (selected) accent.copy(alpha = .11f) else Color.Transparent)
+      .selectable(selected, role = Role.RadioButton, onClick = onClick)
+      .heightIn(min = 50.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(text, Modifier.weight(1f), fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+    if (selected) Icon(Icons.Outlined.Check, null, Modifier.libraryAction(CircleShape).padding(4.dp).size(16.dp), tint = Color.White)
+  }
 }
 
 private val ShelfSort.label: String @Composable get() = when (this) {

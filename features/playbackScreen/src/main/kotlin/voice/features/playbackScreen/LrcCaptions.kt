@@ -38,10 +38,13 @@ internal fun parseLrc(source: String): List<CaptionCue> {
   return lines.map { (time, text) -> CaptionCue(time - offset, text.joinToString("\n")) }
 }
 
-internal fun List<CaptionCue>.captionAt(positionMs: Long): String? {
+internal fun List<CaptionCue>.captionAt(positionMs: Long): String? = getOrNull(captionIndexAt(positionMs))?.text
+
+/** Keep repeated lyrics distinct. Blank cues explicitly clear the display until the next time tag. */
+internal fun List<CaptionCue>.captionIndexAt(positionMs: Long): Int {
   val match = binarySearchBy(positionMs) { it.startMs }
   val index = if (match >= 0) match else -match - 2
-  return getOrNull(index)?.text?.takeIf { it.isNotBlank() }
+  return if (index < 0 || this[index].text.isBlank()) -1 else index
 }
 
 internal fun decodeLrc(bytes: ByteArray): String {

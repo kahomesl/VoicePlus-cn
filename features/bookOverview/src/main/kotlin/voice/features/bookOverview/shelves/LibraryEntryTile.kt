@@ -7,14 +7,14 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -24,6 +24,8 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import voice.core.data.BookId
@@ -34,6 +36,7 @@ import voice.features.bookOverview.views.CurrentListeningCard
 import voice.features.bookOverview.views.LibraryGridBook
 import voice.features.bookOverview.views.ListBookRow
 import voice.features.bookOverview.views.QueueBadge
+import voice.features.bookOverview.views.SelectionMark
 
 @Composable
 internal fun LibraryEntryTile(
@@ -54,6 +57,7 @@ internal fun LibraryEntryTile(
   compactBooks: Boolean = false,
   dragState: LibraryShelfDragState? = null,
   onOrganise: ((Set<BookId>) -> Unit)? = null,
+  playingBook: BookId? = null,
 ) {
   val ids = entry.allBooks.map { it.value.id }.toSet()
   val toggle = { onSelect(ids) }
@@ -159,7 +163,8 @@ internal fun LibraryEntryTile(
       }
       val scope = sharedTransitionScope.takeIf { entry.key == activeCoverKey }
       if (entry.sectionId == CURRENT) {
-        CurrentListeningCard(entry.books.single().value, click, longClick, scope)
+        val book = entry.books.single().value
+        CurrentListeningCard(book, click, longClick, scope, playing = book.id == playingBook)
       } else if (layout == BookOverviewLayoutMode.List) {
         ListBookRow(entry.books.single().value, click, longClick, scope, queuePosition = entry.queuePosition)
       } else {
@@ -167,6 +172,15 @@ internal fun LibraryEntryTile(
         entry.queuePosition?.let { QueueBadge(it, Modifier.align(Alignment.TopEnd).padding(8.dp)) }
       }
     }
-    if (selecting) Checkbox(selected.containsAll(ids), onCheckedChange = { toggle() }, Modifier.align(Alignment.TopEnd).padding(4.dp))
+    if (selecting) {
+      val checked = selected.containsAll(ids)
+      SelectionMark(
+        state = ToggleableState(checked),
+        overCover = layout != BookOverviewLayoutMode.List,
+        modifier = Modifier.align(Alignment.TopEnd)
+          .toggleable(checked, role = Role.Checkbox, onValueChange = { toggle() })
+          .minimumInteractiveComponentSize(),
+      )
+    }
   }
 }

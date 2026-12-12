@@ -3,7 +3,7 @@ package voice.features.cover
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,7 +34,7 @@ internal fun CoverSearchBar(
         leadingIcon = {
           IconButton(onClick = onCloseClick) {
             Icon(
-              imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+              imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
               contentDescription = stringResource(id = R.string.close),
             )
           }

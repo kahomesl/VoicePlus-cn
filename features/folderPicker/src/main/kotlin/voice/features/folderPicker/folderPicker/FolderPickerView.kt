@@ -1,20 +1,21 @@
 package voice.features.folderPicker.folderPicker
 
 import android.net.Uri
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -24,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.retain.retain
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -36,7 +38,9 @@ import dev.zacsweers.metro.Provides
 import voice.core.common.rootGraphAs
 import voice.core.data.folders.FolderType
 import voice.core.ui.GlassTopAppBar
-import voice.core.ui.plus
+import voice.core.ui.libraryAccent
+import voice.core.ui.libraryGlass
+import voice.core.ui.libraryMist
 import voice.features.folderPicker.FolderTypeIcon
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
@@ -89,7 +93,8 @@ private fun FolderOverviewView(
 ) {
   val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
   Scaffold(
-    modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+    modifier = Modifier.libraryMist().nestedScroll(scrollBehavior.nestedScrollConnection),
+    containerColor = Color.Transparent,
     topBar = {
       GlassTopAppBar(
         scrollBehavior = scrollBehavior,
@@ -99,73 +104,51 @@ private fun FolderOverviewView(
         navigationIcon = {
           IconButton(onClick = onCloseClick) {
             Icon(
-              imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+              imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
               contentDescription = stringResource(StringsR.string.close),
             )
           }
         },
-      )
-    },
-    floatingActionButton = {
-      val text = stringResource(id = StringsR.string.add)
-      ExtendedFloatingActionButton(
-        text = {
-          Text(text)
-        },
-        onClick = {
-          onAddClick()
-        },
-        icon = {
-          Icon(
-            imageVector = Icons.Outlined.Add,
-            contentDescription = text,
-          )
+        actions = {
+          IconButton(onClick = onAddClick) {
+            Icon(Icons.Outlined.Add, contentDescription = stringResource(StringsR.string.add), tint = libraryAccent())
+          }
         },
       )
     },
   ) { contentPadding ->
-    // room below the last row so it can scroll clear of the add button
-    LazyColumn(contentPadding = contentPadding + PaddingValues(bottom = 88.dp)) {
+    LazyColumn(contentPadding = contentPadding) {
       item { Spacer(modifier = Modifier.size(16.dp)) }
       items(viewState.items) { item ->
-        ListItem(
-          leadingContent = {
-            FolderTypeIcon(folderType = item.folderType)
-          },
-          trailingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-              if (!item.hasAccess) {
-                TextButton(onClick = { onAllowAccessClick(item) }) {
-                  Text(stringResource(StringsR.string.library_folders_no_access_action))
-                }
-              }
-              IconButton(
-                onClick = {
-                  onDeleteClick(item)
-                },
-                content = {
-                  Icon(
-                    imageVector = Icons.Outlined.Delete,
-                    contentDescription = stringResource(StringsR.string.delete),
-                  )
-                },
-              )
-            }
-          },
-          headlineContent = {
-            Text(text = item.name)
-          },
-          supportingContent = if (item.hasAccess) {
-            null
-          } else {
-            {
+        Row(
+          modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)
+            .libraryGlass(MaterialTheme.shapes.large).padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+          horizontalArrangement = Arrangement.spacedBy(12.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          FolderTypeIcon(folderType = item.folderType)
+          Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(text = item.name, style = MaterialTheme.typography.titleMedium)
+            if (!item.hasAccess) {
               Text(
                 text = stringResource(StringsR.string.library_folders_no_access),
                 color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
               )
+              TextButton(onClick = { onAllowAccessClick(item) }) {
+                Text(stringResource(StringsR.string.library_folders_no_access_action))
+              }
             }
-          },
-        )
+          }
+          IconButton(onClick = { onDeleteClick(item) }) {
+            Icon(
+              imageVector = Icons.Outlined.Delete,
+              contentDescription = stringResource(StringsR.string.delete),
+              tint = MaterialTheme.colorScheme.error,
+              modifier = Modifier.size(21.dp),
+            )
+          }
+        }
       }
     }
   }

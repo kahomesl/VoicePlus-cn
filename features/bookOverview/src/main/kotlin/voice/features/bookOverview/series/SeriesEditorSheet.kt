@@ -20,19 +20,16 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DragHandle
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
@@ -61,6 +58,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -68,8 +66,11 @@ import coil.compose.AsyncImage
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.ui.BookshelfCover
+import voice.core.ui.GlassAlertDialog
+import voice.core.ui.GlassSheet
 import voice.core.ui.ImmutableFile
 import voice.core.ui.rememberBookReorderState
+import voice.features.bookOverview.views.SelectionMark
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
 
@@ -98,7 +99,7 @@ internal fun SeriesEditorSheet(
     focusManager.clearFocus()
     if (!adding) listState.scrollToItem(0)
   }
-  ModalBottomSheet(
+  GlassSheet(
     onDismissRequest = { if (adding) adding = false else onDismiss() },
     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     sheetGesturesEnabled = false,
@@ -112,7 +113,7 @@ internal fun SeriesEditorSheet(
       Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (adding) {
           IconButton(onClick = { adding = false }) {
-            Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(StringsR.string.series_back_to_editor))
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(StringsR.string.series_back_to_editor))
           }
         }
         Text(
@@ -159,7 +160,7 @@ internal fun SeriesEditorSheet(
             val selected = book.id in state.selected
             Row(
               Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
-                .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)
+                .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceContainerLow)
                 .toggleable(selected, role = Role.Checkbox, onValueChange = { onToggle(book.id) })
                 .padding(8.dp),
               verticalAlignment = Alignment.CenterVertically,
@@ -175,7 +176,7 @@ internal fun SeriesEditorSheet(
                   )
                 }
               }
-              Checkbox(selected, onCheckedChange = null)
+              SelectionMark(ToggleableState(selected))
             }
           }
         }
@@ -378,7 +379,7 @@ internal fun SeriesEditorSheet(
     }
   }
   if (confirmUngroup) {
-    AlertDialog(
+    GlassAlertDialog(
       modifier = Modifier.testTag("series-ungroup-confirmation"),
       onDismissRequest = { confirmUngroup = false },
       title = { Text(stringResource(StringsR.string.series_ungroup)) },
@@ -400,7 +401,7 @@ private fun EditorCover(
   jacket: Boolean,
 ) {
   if (jacket) {
-    BookshelfCover(book.id, book.cover?.let(::ImmutableFile), Modifier.width(36.dp), compact = true)
+    BookshelfCover(book.id, book.cover?.let(::ImmutableFile), Modifier.width(36.dp), compact = true, name = book.name, author = book.author)
   } else {
     // A square, like the Grid and List covers, which suits audiobook art.
     AsyncImage(

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.Bedtime
@@ -26,13 +27,23 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.text.DecimalFormat
 import voice.core.data.PlaybackToolbarAction
 import voice.core.strings.R
 import voice.core.ui.glassSurface
@@ -48,17 +59,19 @@ internal fun BookPlayAppBar(
   Row(
     Modifier.fillMaxWidth()
       .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-      .padding(horizontal = 12.dp, vertical = 4.dp),
+      .padding(horizontal = 18.dp, vertical = 4.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     CloseIcon(onClose)
     Spacer(Modifier.weight(1f))
-    if (showChapters) {
-      IconButton(onClick = onChapters) {
-        Icon(Icons.AutoMirrored.Outlined.List, stringResource(R.string.chapter_editor_chapters))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      if (showChapters) {
+        IconButton(onClick = onChapters) {
+          Icon(Icons.AutoMirrored.Outlined.List, stringResource(R.string.chapter_editor_chapters))
+        }
       }
+      more()
     }
-    more()
   }
 }
 
@@ -71,8 +84,12 @@ internal fun PlaybackShortcuts(
   onBookmarkLongClick: () -> Unit,
   onVolumeBoostClick: () -> Unit,
 ) {
-  Box(Modifier.glassSurface(CircleShape, LocalPlayerBackdrop.current)) {
-    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 2.dp),
+  val colors = MaterialTheme.colorScheme
+  val tint = lerp(colors.surface, colors.primaryContainer, .30f)
+  CompositionLocalProvider(LocalContentColor provides colors.onSurface.copy(alpha = .80f)) {
+    Row(
+      Modifier.glassSurface(CircleShape, LocalPlayerBackdrop.current, tint)
+        .horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 1.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       IconButton(onClick = onSleepTimerClick) {
@@ -83,6 +100,7 @@ internal fun PlaybackShortcuts(
             Icons.Outlined.BedtimeOff
           },
           contentDescription = stringResource(id = R.string.action_sleep),
+          tint = if (viewState.sleepTimerState is BookPlayViewState.SleepTimerViewState.Enabled) colors.primary else LocalContentColor.current,
         )
       }
       pinnedActions.forEach { action ->
@@ -120,6 +138,19 @@ internal fun PlaybackShortcuts(
                   contentDescription = stringResource(id = action.labelRes),
                 )
               }
+            }
+          }
+          PlaybackToolbarAction.PLAYBACK_SPEED -> {
+            val label = stringResource(action.labelRes)
+            val speed = remember { DecimalFormat("0.##×") }
+            IconButton(onClick = { onActionClick(action) }) {
+              Text(
+                text = speed.format(viewState.playbackSpeed),
+                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 14.sp),
+                modifier = Modifier.semantics { contentDescription = label },
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                maxLines = 1,
+              )
             }
           }
           else -> {

@@ -5,7 +5,6 @@ import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.AudioFile
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -14,10 +13,7 @@ import voice.core.strings.R as StringsR
 
 @Composable
 internal fun FolderTypeIcon(folderType: FolderType) {
-  Icon(
-    imageVector = folderType.icon(),
-    contentDescription = folderType.contentDescription(),
-  )
+  FolderGlyph(folderType.icon(), folderType.contentDescription())
 }
 
 private fun FolderType.icon(): ImageVector = when (this) {

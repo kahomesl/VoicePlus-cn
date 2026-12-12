@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,15 +40,17 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,13 +77,12 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
@@ -91,7 +91,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -100,30 +99,33 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.dialog
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
-import coil.compose.AsyncImage
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import voice.core.data.BookId
 import voice.core.ui.PosterAspectRatio
+import voice.core.ui.libraryAccent
+import voice.core.ui.libraryGlass
+import voice.core.ui.libraryMist
 import voice.features.bookOverview.overview.BookOverviewLayoutMode
 import voice.features.bookOverview.views.BooksTileVerticalPadding
 import voice.features.bookOverview.views.BookshelfBook
-import voice.features.bookOverview.views.CoverChip
 import voice.features.bookOverview.views.GridBarHeight
 import voice.features.bookOverview.views.GridBookBody
-import voice.features.bookOverview.views.GridTileSpacing
+import voice.features.bookOverview.views.PosterImage
+import voice.features.bookOverview.views.PosterTile
 import voice.features.bookOverview.views.TileSubtitleStyle
 import voice.features.bookOverview.views.TileTextGap
 import voice.features.bookOverview.views.booksColumnCount
 import voice.features.bookOverview.views.gridTitleStyle
 import voice.core.strings.R as StringsR
-import voice.core.ui.R as UiR
 
 @Composable
 internal fun SeriesCard(
@@ -144,19 +146,12 @@ internal fun SeriesCard(
     if (wasExpanded && !expanded) focusRequester.requestFocus()
     wasExpanded = expanded
   }
-  // Grid tiles are not clipped: their text runs to the corner, where a rounded clip would cut it.
-  val tileShape = when {
-    booksMode -> MaterialTheme.shapes.small
-    listMode -> MaterialTheme.shapes.extraLarge
-    else -> RectangleShape
-  }
-  // A Box rather than a Surface, which always clips, even a Grid tile, cutting its front cover's shadow.
   Box(
     modifier = modifier.testTag(
       entry.key,
     ).fillMaxWidth().focusRequester(focusRequester)
-      // List and Books tiles keep their text inset; a Grid tile's text runs to its edge, so it is not clipped.
-      .then(if (listMode || booksMode) Modifier.clip(tileShape) else Modifier)
+      .graphicsLayer { alpha = if (expanded) 0f else 1f }
+      .then(if (listMode) Modifier.libraryGlass(RoundedCornerShape(23.dp)) else Modifier)
       // No ripple: the stack flies open at once, which answers the tap, and a ripple would play unseen
       // behind the opening on the render thread, costing every other frame of it.
       .combinedClickable(
@@ -165,16 +160,9 @@ internal fun SeriesCard(
         onClick = { onClick(cover[0]?.takeIf { it.isAttached }?.let { Rect(it.positionInWindow(), it.size.toSize()) } ?: Rect.Zero) },
         onLongClick = onLongClick,
         role = Role.Button,
-      )
-      .graphicsLayer { alpha = if (expanded) 0f else 1f },
+      ),
   ) {
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-      if (listMode) {
-        Box(
-          Modifier.matchParentSize()
-            .background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.extraLarge),
-        )
-      }
       if (listMode) {
         Row(
           Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = 12.dp),
@@ -185,27 +173,30 @@ internal fun SeriesCard(
             SeriesCovers(entry, { cover[0] = it }, portrait = true, modifier = Modifier.size(61.dp, 76.dp), compact = true)
           }
           SeriesLabel(entry, Modifier.weight(1f), listMode = true)
-          Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+          Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
       } else {
-        // The same rows as a single book's tile, with one bar segment per book where its progress bar sits.
-        // Portrait posters get room around them; Grid covers fill the tile. One padding whose values change,
-        // rather than a padding that comes and goes, so switching views moves the content with it.
-        Column(
-          Modifier.padding(horizontal = if (booksMode) 4.dp else 0.dp, vertical = if (booksMode) BooksTileVerticalPadding else 0.dp),
+        PosterTile(
+          lead = entry.books.first().value,
+          portrait = booksMode,
+          compact = compact,
+          stacked = true,
+          modifier = Modifier.padding(vertical = if (booksMode) BooksTileVerticalPadding else 0.dp),
+          artwork = {
+            SeriesCovers(
+              entry,
+              { cover[0] = it },
+              portrait = booksMode,
+              modifier = Modifier.fillMaxSize(),
+              compact = compact,
+            )
+          },
+          progress = {
+            if (entry.books.any { it.value.finished || it.value.progress > 0f }) {
+              SeriesProgress(entry, Modifier.height(GridBarHeight))
+            }
+          },
         ) {
-          SeriesCovers(
-            entry,
-            { cover[0] = it },
-            portrait = booksMode,
-            modifier = Modifier.fillMaxWidth().aspectRatio(if (booksMode) PosterAspectRatio else 1f),
-            compact = compact,
-            badge = entry.books.any { it.value.author != null },
-          )
-          Spacer(Modifier.height(GridTileSpacing))
-          // The label shows the author, not the finished count, so the bar says it.
-          SeriesProgress(entry, Modifier.height(GridBarHeight), announce = true)
-          Spacer(Modifier.height(GridTileSpacing))
           SeriesLabel(entry, compact = compact)
         }
       }
@@ -222,29 +213,38 @@ private fun SeriesLabel(
 ) {
   val count = entry.books.size
   val finished = entry.books.count { it.value.finished }
-  Column(modifier) {
+  val style = gridTitleStyle(compact)
+  Column(modifier.fillMaxWidth(), horizontalAlignment = if (listMode) Alignment.Start else Alignment.CenterHorizontally) {
     Text(
       entry.seriesName.orEmpty(),
-      style = if (listMode) MaterialTheme.typography.titleSmall else gridTitleStyle(compact),
-      // One line on a tile, like a single book's title, so every tile in a row has the same rows.
+      style = style,
+      autoSize = if (listMode) null else TextAutoSize.StepBased(minFontSize = if (compact) 12.sp else 13.sp, maxFontSize = style.fontSize),
+      color = LocalContentColor.current,
       maxLines = if (listMode) 2 else 1,
       overflow = TextOverflow.Ellipsis,
     )
     if (!listMode) Spacer(Modifier.height(TileTextGap))
-    // With an author on this line, the artwork carries the count instead.
     val author = entry.books.firstNotNullOfOrNull { it.value.author }.takeIf { !listMode }
-    Text(
-      when {
-        author != null -> author
-        // A List row has no badge or segmented bar, so it says how far through the series is.
-        finished > 0 && listMode -> pluralStringResource(StringsR.plurals.series_finished_count, count, finished, count)
-        else -> pluralStringResource(StringsR.plurals.series_book_count, count, count)
-      },
-      style = if (listMode) MaterialTheme.typography.labelMedium else TileSubtitleStyle,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
-    )
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+      if (!listMode) {
+        Icon(Icons.Rounded.Layers, contentDescription = null, modifier = Modifier.size(14.dp), tint = libraryAccent())
+      }
+      Text(
+        when {
+          finished > 0 && listMode -> pluralStringResource(StringsR.plurals.series_finished_count, count, finished, count)
+          else -> pluralStringResource(StringsR.plurals.series_book_count, count, count)
+        },
+        style = if (listMode) MaterialTheme.typography.labelMedium else TileSubtitleStyle,
+        color = color,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+      if (!author.isNullOrBlank()) {
+        Text("·", style = TileSubtitleStyle, color = color)
+        Text(author, style = TileSubtitleStyle, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+      }
+    }
   }
 }
 
@@ -253,14 +253,13 @@ private fun SeriesLabel(
 private fun SeriesProgress(
   entry: LibraryEntry,
   modifier: Modifier = Modifier,
-  announce: Boolean = false,
 ) {
   val progress = entry.books.map { if (it.value.finished) 1f else it.value.progress }
   val finished = entry.books.count { it.value.finished }
   val description = pluralStringResource(StringsR.plurals.series_finished_count, progress.size, finished, progress.size)
-  val track = ProgressIndicatorDefaults.linearTrackColor
-  val fill = ProgressIndicatorDefaults.linearColor
-  Canvas(modifier.fillMaxWidth().then(if (announce) Modifier.semantics { contentDescription = description } else Modifier)) {
+  val track = MaterialTheme.colorScheme.onSurface.copy(alpha = .10f)
+  val fill = libraryAccent()
+  Canvas(modifier.fillMaxWidth().semantics { contentDescription = description }) {
     val radius = CornerRadius(size.height / 2)
     val rtl = layoutDirection == LayoutDirection.Rtl
     fun bar(
@@ -293,15 +292,15 @@ private const val SERIES_PREVIEW_COUNT = 3
 private data class StackLayer(val scale: Float, val x: Float, val y: Float, val angle: Float)
 
 private fun stackLayer(index: Int, count: Int, rtl: Boolean): StackLayer {
-  val last = (count - 1).coerceIn(0, SERIES_PREVIEW_COUNT - 1)
-  val depth = index.coerceAtMost(last)
   val direction = if (rtl) -1f else 1f
-  return StackLayer(
-    scale = 1f - 0.14f * last - 0.035f * depth,
-    x = direction * (0.11f * depth - 0.065f * last),
-    y = 0.07f * last - 0.118f * depth,
-    angle = direction * 5f * depth,
-  )
+  return when {
+    count == 1 -> StackLayer(.85f, 0f, -.045f, 0f)
+    count == 2 && index == 0 -> StackLayer(.81f, -.066f * direction, -.018f, 0f)
+    count == 2 -> StackLayer(.74f, .069f * direction, -.068f, 6f * direction)
+    index == 0 -> StackLayer(.79f, -.094f * direction, -.015f, 0f)
+    index == 1 -> StackLayer(.735f, .018f * direction, -.065f, 3f * direction)
+    else -> StackLayer(.664f, .11f * direction, -.123f, 6f * direction)
+  }
 }
 
 @Composable
@@ -311,12 +310,10 @@ private fun SeriesCovers(
   portrait: Boolean,
   modifier: Modifier = Modifier,
   compact: Boolean = false,
-  badge: Boolean = false,
 ) {
   val covers = entry.books.take(SERIES_PREVIEW_COUNT)
   val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-  val shape = if (compact) MaterialTheme.shapes.small else MaterialTheme.shapes.medium
-  val placeholder = painterResource(UiR.drawable.album_art)
+  val shape = RoundedCornerShape(if (compact) 13.dp else 17.dp)
   Box(modifier.onPlaced(onFramePlaced)) {
     // Paint back to front so the lead artwork stays fully visible.
     for (index in covers.indices.reversed()) {
@@ -329,27 +326,16 @@ private fun SeriesCovers(
           translationY = layer.y * size.height
           rotationZ = layer.angle
         }.testTag("${entry.key}:cover:$index")
-          .shadow(if (compact) 2.dp else 4.dp, shape)
+          .shadow(if (compact) 4.dp else 7.dp, shape)
           .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-          .border(1.dp, MaterialTheme.colorScheme.surface.copy(alpha = 0.65f), shape),
+          .border(.8.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = .66f), Color.White.copy(alpha = .12f))), shape),
       ) {
-        AsyncImage(
-          model = covers[index].value.cover?.file,
-          contentDescription = null,
-          placeholder = placeholder,
-          error = placeholder,
-          alignment = if (portrait) Alignment.TopCenter else Alignment.Center,
-          contentScale = ContentScale.Crop,
+        PosterImage(
+          book = covers[index].value,
+          portrait = portrait,
           modifier = Modifier.fillMaxSize(),
         )
       }
-    }
-    if (badge) {
-      CoverChip(
-        pluralStringResource(StringsR.plurals.series_book_count, entry.books.size, entry.books.size),
-        compact,
-        Modifier.align(Alignment.BottomStart).padding(6.dp).clearAndSetSemantics {},
-      )
     }
   }
 }
@@ -480,7 +466,7 @@ internal fun SeriesDetails(
                   compositingStrategy = CompositingStrategy.ModulateAlpha
                   alpha = reveal.value
                 }
-                  .background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.extraLarge),
+                  .libraryMist(),
               )
               Column {
                 Column(
@@ -497,12 +483,13 @@ internal fun SeriesDetails(
                     verticalAlignment = Alignment.CenterVertically,
                   ) {
                     IconButton(onClick = dismiss, enabled = !closing, modifier = Modifier.focusRequester(closeFocus)) {
-                      Icon(Icons.Outlined.Close, stringResource(StringsR.string.close))
+                      Icon(Icons.Outlined.Close, stringResource(StringsR.string.close), Modifier.libraryGlass(CircleShape).padding(8.dp).size(20.dp))
                     }
                     Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
                       Text(
                         entry.seriesName.orEmpty(),
                         style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                       )
@@ -513,7 +500,7 @@ internal fun SeriesDetails(
                       )
                     }
                     IconButton(onClick = onEdit, enabled = prepared && !closing) {
-                      Icon(Icons.Outlined.Edit, stringResource(StringsR.string.series_manage_all))
+                      Icon(Icons.Outlined.Edit, stringResource(StringsR.string.series_manage_all), Modifier.libraryGlass(CircleShape).padding(8.dp).size(20.dp))
                     }
                   }
                   if (onShowAll != null) {
@@ -535,8 +522,8 @@ internal fun SeriesDetails(
                     modifier = Modifier.fillMaxWidth().testTag("series-grid")
                       .onGloballyPositioned { gridBounds = Rect(it.positionInWindow(), it.size.toSize()) },
                     contentPadding = PaddingValues(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    // 20dp between rows, as in the library: Grid items add 4dp each side, Books tiles their own padding.
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    // Each tile adds 4dp on both sides. Keep the same 12dp gutter as the library.
                     verticalArrangement = Arrangement.spacedBy(if (grid) 12.dp else 0.dp),
                   ) {
                     itemsIndexed(entry.books, key = { _, book -> book.value.id.value }) { index, book ->
@@ -589,7 +576,7 @@ internal fun SeriesDetails(
                           ) { this@drawWithContent.drawContent() }
                         }.testTag("series-book:${book.value.id.value}")
                         val overline = label.part?.let { stringResource(StringsR.string.series_volume, it) }.orEmpty()
-                        // The details and the time on the cover fade in as each card lands.
+                        // The caption and progress fade in as each card lands.
                         val fade = Modifier.graphicsLayer {
                           compositingStrategy = CompositingStrategy.ModulateAlpha
                           alpha = reveal.value
@@ -599,7 +586,6 @@ internal fun SeriesDetails(
                         if (grid) {
                           GridBookBody(
                             book.value,
-                            // Unclipped, so the author line is never cut by a rounded corner.
                             modifier = itemModifier
                               .combinedClickable(onClick = { click(book.value.id) }, onLongClick = { longClick(book.value.id) })
                               .padding(4.dp),
@@ -617,7 +603,7 @@ internal fun SeriesDetails(
                             onBookClick = click,
                             onBookLongClick = longClick,
                             sharedTransitionScope = null,
-                            modifier = itemModifier,
+                            modifier = itemModifier.padding(horizontal = 4.dp),
                             coverModifier = Modifier.testTag("book-cover:${book.value.id.value}"),
                             detailsModifier = fade,
                             chipModifier = fade,

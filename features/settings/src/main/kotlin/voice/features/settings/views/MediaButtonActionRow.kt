@@ -2,26 +2,17 @@ package voice.features.settings.views
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.TouchApp
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import voice.core.data.MediaButtonClickAction
+import voice.core.ui.GlassAlertDialog
 import voice.core.strings.R as StringsR
 
 @Composable
@@ -30,23 +21,13 @@ internal fun MediaButtonActionRow(
   currentAction: MediaButtonClickAction,
   onClick: () -> Unit,
 ) {
-  ListItem(
-    modifier = Modifier
-      .clickable { onClick() }
-      .fillMaxWidth(),
-    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    leadingContent = {
-      Icon(
-        imageVector = Icons.Outlined.TouchApp,
-        contentDescription = title,
-      )
-    },
-    headlineContent = {
-      Text(text = title)
-    },
-    trailingContent = {
-      Text(text = stringResource(currentAction.toLabelRes()))
-    },
+  SettingsRow(
+    icon = Icons.Outlined.TouchApp,
+    tint = Color(0xFF00A390),
+    title = title,
+    value = stringResource(currentAction.toLabelRes()),
+    modifier = Modifier.clickable(onClick = onClick),
+    showChevron = true,
   )
 }
 
@@ -57,28 +38,17 @@ internal fun MediaButtonActionDialog(
   onActionConfirm: (MediaButtonClickAction) -> Unit,
   onDismiss: () -> Unit,
 ) {
-  AlertDialog(
+  GlassAlertDialog(
     onDismissRequest = onDismiss,
     title = { Text(text = title) },
     text = {
       Column(Modifier.selectableGroup()) {
         MediaButtonClickAction.entries.forEach { action ->
-          Row(
-            Modifier
-              .fillMaxWidth()
-              .selectable(
-                selected = (action == currentAction),
-                onClick = { onActionConfirm(action) },
-                role = Role.RadioButton,
-              ),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            RadioButton(
-              selected = (action == currentAction),
-              onClick = null,
-            )
-            Text(text = stringResource(action.toLabelRes()))
-          }
+          SettingsChoice(
+            label = stringResource(action.toLabelRes()),
+            selected = action == currentAction,
+            onClick = { onActionConfirm(action) },
+          )
         }
       }
     },

@@ -1,18 +1,19 @@
 package voice.features.playbackScreen.view
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.GraphicEq
-import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.Checkbox
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,7 +21,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import voice.core.data.PlaybackToolbarAction
+import voice.core.ui.GlassSwitch
 import voice.core.strings.R as StringsR
 
 @Composable
@@ -41,12 +44,15 @@ internal fun OverflowMenu(
       },
     ) {
       Icon(
-        imageVector = Icons.Outlined.MoreVert,
+        imageVector = Icons.Rounded.MoreHoriz,
         contentDescription = stringResource(id = StringsR.string.more),
       )
     }
     DropdownMenu(
       expanded = expanded,
+      shape = RoundedCornerShape(24.dp),
+      containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+      tonalElevation = 0.dp,
       onDismissRequest = { expanded = false },
     ) {
       DropdownMenuItem(
@@ -61,7 +67,7 @@ internal fun OverflowMenu(
           Text(text = stringResource(id = StringsR.string.skip_silence))
         },
         trailingIcon = {
-          Checkbox(
+          GlassSwitch(
             checked = skipSilence,
             onCheckedChange = {
               expanded = false
@@ -110,7 +116,7 @@ internal fun OverflowMenu(
           },
         )
       }
-      HorizontalDivider()
+      HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
       DropdownMenuItem(
         onClick = {
           expanded = false

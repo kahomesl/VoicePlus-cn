@@ -32,7 +32,6 @@ import voice.features.playbackScreen.BookPlayViewState
 @Composable
 internal fun BookPlayContent(
   accent: Color,
-  clock: () -> Float,
   bookId: BookId,
   sharedTransitionScope: SharedTransitionScope?,
   contentPadding: PaddingValues,
@@ -52,14 +51,8 @@ internal fun BookPlayContent(
     CoverRow(
       bookId = bookId,
       sharedTransitionScope = sharedTransitionScope,
-      cover = viewState.cover,
-      bookJacket = viewState.bookJacket,
-      glow = viewState.coverGlow,
+      state = viewState,
       accent = accent,
-      playing = viewState.playing,
-      sleepTimerState = viewState.sleepTimerState,
-      audioFile = viewState.audioFile,
-      filePositionMs = viewState.filePositionMs,
       onPlayClick = onPlayClick,
       modifier = modifier,
     )
@@ -67,29 +60,36 @@ internal fun BookPlayContent(
   val controls: @Composable () -> Unit = {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
       viewState.chapterName?.let { name ->
-        ChapterRow(name, viewState.chapterNumber, viewState.chapterCount, onSkipToPrevious, onSkipToNext, onCurrentChapterClick)
+        ChapterRow(name, viewState.chapterNumber, viewState.chapterCount, onCurrentChapterClick)
       }
       SliderRow(
         duration = viewState.duration,
         playedTime = viewState.playedTime,
         playbackSpeed = viewState.playbackSpeed,
-        playing = viewState.playing,
-        clock = clock,
         onSeek = onSeek,
         showRemaining = viewState.chapterCountdown,
         onTimeClick = onChapterTimeClick,
       )
-      PlaybackRow(viewState.playing, onPlayClick, onRewindClick, onFastForwardClick, useLandscapeLayout)
+      PlaybackRow(
+        playing = viewState.playing,
+        onPlayClick = onPlayClick,
+        onRewindClick = onRewindClick,
+        onFastForwardClick = onFastForwardClick,
+        showChapters = viewState.showPreviousNextButtons,
+        onPrevious = onSkipToPrevious,
+        onNext = onSkipToNext,
+        compact = useLandscapeLayout,
+      )
     }
     toolbar()
   }
   BoxWithConstraints(Modifier.fillMaxSize().padding(contentPadding), contentAlignment = Alignment.Center) {
     val availableHeight = maxHeight
-    val gap = Arrangement.spacedBy(if (useLandscapeLayout || maxHeight < 650.dp) 6.dp else 12.dp, Alignment.CenterVertically)
+    val gap = Arrangement.spacedBy(if (useLandscapeLayout || maxHeight < 650.dp) 6.dp else 10.dp, Alignment.CenterVertically)
     if (useLandscapeLayout) {
       Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-        Column(Modifier.weight(1f).fillMaxHeight().padding(bottom = 8.dp)) {
-          cover(Modifier.weight(1f).padding(bottom = 6.dp))
+        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
+          cover(Modifier.height((availableHeight - 96.dp).coerceAtLeast(185.dp)).padding(bottom = 6.dp))
           PlayerBookTitle(viewState)
         }
         Column(Modifier.weight(1.3f).fillMaxHeight().verticalScroll(rememberScrollState()).heightIn(min = availableHeight)
@@ -99,15 +99,15 @@ internal fun BookPlayContent(
       }
     } else {
       // When space is tight, allow the whole page to scroll so the captions and every action remain reachable.
-      val scroll = maxHeight < 490.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+      val scroll = maxHeight < 555.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
       val column = Modifier.widthIn(max = 560.dp).fillMaxWidth()
       Column(
         (if (scroll) column.verticalScroll(rememberScrollState()) else column.fillMaxHeight())
-          .padding(horizontal = 24.dp, vertical = 8.dp),
+          .padding(horizontal = 22.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = gap,
       ) {
-        cover(if (scroll) Modifier.height(260.dp) else Modifier.weight(1f))
+        cover(if (scroll) Modifier.height(300.dp) else Modifier.weight(1f))
         PlayerBookTitle(viewState)
         controls()
       }

@@ -1,6 +1,7 @@
 // Adapted from PaulWoitaschek/Voice at 51cc5238 (GPL-3.0), modified for VoicePlus-cn.
 package voice.features.playbackScreen.view
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
@@ -56,15 +57,20 @@ internal fun AuroraBackground(
   val starsTop = starInsets.getTop(LocalDensity.current).toFloat()
   // Dark containers can still be quite bright (yellows especially), so keep the blobs subtle there
   // to preserve text contrast against the surface.
-  val strength = if (colorScheme.surface.luminance() < 0.5F) 0.35F else 0.85F
+  val strength = if (colorScheme.surface.luminance() < 0.5F) .67f else .87f
+  // Ease only the three backdrop colours as the artwork arrives. No animated MaterialTheme
+  // or recomposition of the transport controls for every frame of this transition.
+  val top by animateColorAsState(colorScheme.primaryContainer, tween(550), label = "coverLight")
+  val middle by animateColorAsState(colorScheme.tertiaryContainer, tween(550), label = "coverShade")
+  val bottom by animateColorAsState(colorScheme.secondaryContainer, tween(550), label = "coverReflection")
   Spacer(
     modifier =
       modifier.drawWithCache {
         val sparkle = sparklePath()
         // built once and moved around per frame, as every new gradient allocates a shader
-        val primaryBlob = blobBrush(colorScheme.primaryContainer.copy(alpha = strength))
-        val tertiaryBlob = blobBrush(colorScheme.tertiaryContainer.copy(alpha = strength * 0.8F))
-        val secondaryBlob = blobBrush(colorScheme.secondaryContainer.copy(alpha = strength * 0.85F))
+        val primaryBlob = blobBrush(top.copy(alpha = strength))
+        val tertiaryBlob = blobBrush(middle.copy(alpha = strength * 0.8F))
+        val secondaryBlob = blobBrush(bottom.copy(alpha = strength * 0.85F))
         onDrawBehind {
           val t = clock()
           val w = size.width

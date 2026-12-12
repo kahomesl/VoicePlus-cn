@@ -1,17 +1,12 @@
 package voice.features.settings.views
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FastRewind
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import voice.core.strings.R as StringsR
 
@@ -20,31 +15,13 @@ internal fun AutoRewindRow(
   autoRewindInSeconds: Int,
   openAutoRewindDialog: () -> Unit,
 ) {
-  ListItem(
-    modifier = Modifier
-      .clickable {
-        openAutoRewindDialog()
-      }
-      .fillMaxWidth(),
-    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    leadingContent = {
-      Icon(
-        imageVector = Icons.Outlined.FastRewind,
-        contentDescription = stringResource(StringsR.string.pref_auto_rewind_title),
-      )
-    },
-    headlineContent = {
-      Text(text = stringResource(StringsR.string.pref_auto_rewind_title))
-    },
-    trailingContent = {
-      Text(
-        text = LocalResources.current.getQuantityString(
-          StringsR.plurals.seconds,
-          autoRewindInSeconds,
-          autoRewindInSeconds,
-        ),
-      )
-    },
+  SettingsRow(
+    icon = Icons.Outlined.FastRewind,
+    tint = Color(0xFF3085D8),
+    title = stringResource(StringsR.string.pref_auto_rewind_title),
+    value = pluralStringResource(StringsR.plurals.seconds, autoRewindInSeconds, autoRewindInSeconds),
+    modifier = Modifier.clickable(onClick = openAutoRewindDialog),
+    showChevron = true,
   )
 }
 

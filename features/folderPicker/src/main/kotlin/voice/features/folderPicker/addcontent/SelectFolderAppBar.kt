@@ -1,7 +1,7 @@
 package voice.features.folderPicker.addcontent
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -16,7 +16,7 @@ internal fun SelectFolderAppBar(onBack: () -> Unit) {
     navigationIcon = {
       IconButton(onClick = onBack) {
         Icon(
-          imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+          imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
           contentDescription = stringResource(id = R.string.navigate_back),
         )
       }

@@ -1,5 +1,7 @@
 package voice.core.scanner
 
+import android.net.Uri
+import androidx.core.net.toUri
 import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.currentCoroutineContext
@@ -13,6 +15,8 @@ import voice.core.data.folders.FolderType
 import voice.core.data.folders.ImportCandidate
 import voice.core.data.folders.ImportDecisions
 import voice.core.data.folders.bookFiles
+import voice.core.data.folders.guessBookMode
+import voice.core.data.folders.previewBooks
 import voice.core.data.isAudioFile
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.ChapterRepo
@@ -56,13 +60,25 @@ internal class MediaScanner(
     val decisions = importDecisions.data.first()
     val files = linkedMapOf<String, LocatedBook>()
     val pending = linkedMapOf<String, ImportCandidate>()
+    val hidden = excluded + decisions.ignored
+    val members = mutableMapOf<String, LocatedBook>()
+    val newMerges = decisions.merged.keys.intersect(decisions.approved)
+    val owned = if (newMerges.isEmpty()) emptySet() else library.asSequence()
+      .filter { it.id.value !in newMerges && (it.isActive || it.id.value in excluded) }
+      .flatMap { it.chapters }.map { it.value.toUri().documentKey() }.toSet()
 
     for ((sourceType, sources) in folders) {
       for (source in sources) {
+        val merged = decisions.merged.filterValues { it.sourceType == sourceType && it.source == source.uri.toString() }
+        val memberIds = merged.values.flatMapTo(mutableSetOf()) { it.members }
         suspend fun discover(file: CachedDocumentFile, folderName: String) {
           currentCoroutineContext().ensureActive()
           val id = file.uri.toString()
-          if (id in excluded || id in decisions.ignored) return
+          if (id in hidden) return
+          if (id in memberIds && file.isAudioFile()) {
+            members[id] = LocatedBook(file, folderName, source, sourceType)
+            return
+          }
           val group = decisions.groups[id]
           if (file.isDirectory && (group == FolderType.Root || group == FolderType.Author)) {
             for ((child, author) in file.bookFiles(group)) discover(child, author ?: file.nameWithoutExtension())
@@ -71,12 +87,20 @@ internal class MediaScanner(
           } else {
             val count = file.audioFileCount()
             if (count > 0) {
-              pending[id] = LocatedBook(file, folderName, source, sourceType).candidate(count)
+              pending[id] = LocatedBook(file, folderName, source, sourceType).candidate(hidden, count)
             }
           }
         }
         for ((file, author) in source.bookFiles(sourceType)) {
           discover(file, author ?: source.nameWithoutExtension())
+        }
+        for ((id, group) in merged) {
+          if (id in hidden) continue
+          val parts = group.members.mapNotNull { members[it]?.file }
+          // On a partial provider listing keep the complete stored book and its current chapter.
+          if (parts.size != group.members.size || (id in newMerges && parts.any { it.uri.documentKey() in owned })) continue
+          val file = MergedBookFile(id.toUri(), group.title, parts)
+          files[id] = LocatedBook(file, source.nameWithoutExtension(), source, sourceType)
         }
       }
     }
@@ -87,7 +111,7 @@ internal class MediaScanner(
         audiobookFolders.withoutAccess().first().values.all { it.isEmpty() }
       PreviousBooks(
         library = library,
-        scanned = (files.keys + pending.keys).mapTo(mutableSetOf(), ::BookId),
+        scanned = (files.keys + pending.keys + decisions.merged.keys).mapTo(mutableSetOf(), ::BookId),
         excluded = excluded,
         reconciles = fullyListed,
         chapterRepo = chapterRepo,
@@ -98,10 +122,17 @@ internal class MediaScanner(
     val completed = mutableSetOf<String>()
     for ((id, book) in files) {
       val refreshMetadata = forceReParse || imported[id]?.fileNameTitles != fileNameTitles
-      if (scan(book, refreshMetadata, fileNameTitles, previousBooks.takeIf { id in approvals })) {
+      if (scan(book, refreshMetadata, fileNameTitles, previousBooks.takeIf { id in approvals && id !in decisions.merged })) {
         completed += id
-      } else if (id !in imported && book.file.audioFileCount() > 0) {
-        pending[id] = book.candidate()
+      } else if (id !in decisions.merged && id !in imported && book.file.audioFileCount() > 0) {
+        pending[id] = book.candidate(hidden)
+      }
+    }
+    // A new merge is all-or-nothing. Let the listener retry or pick a different set of files.
+    val rejected = newMerges - completed - imported.keys
+    for (id in rejected) {
+      for (member in decisions.merged.getValue(id).members) {
+        members[member]?.let { pending[member] = it.candidate(hidden) }
       }
     }
     importDecisions.updateData { latest ->
@@ -110,7 +141,8 @@ internal class MediaScanner(
         pending = pending.values.filter {
           (it.sourceType to it.source) in live && it.id !in latest.ignored && it.id !in completed
         },
-        approved = latest.approved - completed,
+        approved = latest.approved - completed - rejected,
+        merged = latest.merged - rejected,
       )
     }
   }
@@ -121,9 +153,19 @@ internal class MediaScanner(
     val source: CachedDocumentFile,
     val sourceType: FolderType,
   ) {
-    fun candidate(count: Int = file.audioFileCount()) = ImportCandidate(
-      file.uri.toString(), file.nameWithoutExtension(), folderName, file.isDirectory, count, source.uri.toString(), sourceType,
-    )
+    suspend fun candidate(hidden: Set<String>, count: Int = file.audioFileCount()): ImportCandidate {
+      val separate = if (file.isDirectory) file.previewBooks(FolderType.Root, hidden).size else null
+      val authors = if (file.isDirectory) file.previewBooks(FolderType.Author, hidden).size else null
+      val recommendation = when (val guess = file.guessBookMode()) {
+        FolderType.Root -> if (separate == 0) FolderType.SingleFolder else guess
+        FolderType.Author -> if (authors == 0) FolderType.SingleFolder else guess
+        else -> guess
+      }
+      return ImportCandidate(
+        file.uri.toString(), file.nameWithoutExtension(), folderName, file.isDirectory, count, source.uri.toString(), sourceType,
+        recommendation, separate, authors,
+      )
+    }
   }
 
   private suspend fun scan(
@@ -136,7 +178,7 @@ internal class MediaScanner(
     val id = BookId(file.uri)
     val parsed = chapterParser.parse(file, forceReParse, fileNameTitles)
     val chapters = parsed.chapters
-    if (chapters.isEmpty()) return false
+    if (chapters.isEmpty() || (file is MergedBookFile && chapters.size != file.children.size)) return false
     val chapterIds = chapters.map { it.id }
     if (!chapterIds.fitIntoOneBook()) {
       Logger.e("Skipping $file, its ${chapters.size} chapters are too many for one book")
@@ -173,4 +215,15 @@ internal class MediaScanner(
     }
     return completed
   }
+}
+
+/** A read-only folder view, never used to open audio. Chapters keep their original document URIs. */
+internal class MergedBookFile(
+  override val uri: Uri,
+  override val name: String,
+  override val children: List<CachedDocumentFile>,
+) : CachedDocumentFile by children.first() {
+  override val isFile: Boolean = false
+  override val isDirectory: Boolean = true
+  override val childrenListed: Boolean = true
 }

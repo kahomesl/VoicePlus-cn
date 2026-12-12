@@ -2,11 +2,18 @@ package voice.core.ui
 
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,22 +33,34 @@ fun BookshelfCover(
   sharedTransitionScope: SharedTransitionScope? = null,
   onCoverReady: () -> Unit = {},
   compact: Boolean = false,
+  name: String? = null,
+  author: String? = null,
 ) {
   val placeholder = painterResource(R.drawable.album_art)
-  AsyncImage(
-    model = cover?.file,
-    contentDescription = null,
-    alignment = Alignment.TopCenter,
-    contentScale = ContentScale.Crop,
-    placeholder = placeholder,
-    error = placeholder,
-    onSuccess = { onCoverReady() },
-    onError = { onCoverReady() },
-    modifier = modifier
-      .fillMaxWidth()
-      .aspectRatio(PosterAspectRatio)
-      .sharedBookCover(bookId, sharedTransitionScope)
-      .clip(RoundedCornerShape(if (compact) 10.dp else 16.dp))
+  var failed by remember(cover) { mutableStateOf(false) }
+  Box(
+    modifier.fillMaxWidth().aspectRatio(PosterAspectRatio).sharedBookCover(bookId, sharedTransitionScope)
+      .clip(RoundedCornerShape(if (compact) 9.dp else 15.dp))
       .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-  )
+  ) {
+    if (name != null && (cover == null || failed)) {
+      GeneratedCover(name, Modifier.fillMaxSize(), author)
+      if (cover == null) LaunchedEffect(bookId) { onCoverReady() }
+    } else {
+      AsyncImage(
+        model = cover?.file,
+        contentDescription = null,
+        alignment = Alignment.TopCenter,
+        contentScale = ContentScale.Crop,
+        placeholder = placeholder,
+        error = placeholder,
+        onSuccess = { onCoverReady() },
+        onError = {
+          failed = true
+          onCoverReady()
+        },
+        modifier = Modifier.fillMaxSize(),
+      )
+    }
+  }
 }

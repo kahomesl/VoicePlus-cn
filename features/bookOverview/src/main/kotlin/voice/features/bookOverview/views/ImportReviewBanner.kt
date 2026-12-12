@@ -1,31 +1,46 @@
 package voice.features.bookOverview.views
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.triStateToggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TriStateCheckbox
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,17 +50,29 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.retain.retain
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import voice.core.common.RetainedViewModel
@@ -53,6 +80,12 @@ import voice.core.data.folders.FolderType
 import voice.core.logging.api.Logger
 import voice.core.scanner.ImportReview
 import voice.core.scanner.PendingImport
+import voice.core.ui.GlassSheet
+import voice.core.ui.libraryAccent
+import voice.core.ui.libraryAction
+import voice.core.ui.libraryGlass
+import voice.core.ui.libraryMist
+import voice.features.bookOverview.bottomSheet.LibrarySheetContent
 import voice.core.strings.R as StringsR
 
 @Composable
@@ -64,22 +97,25 @@ internal fun ImportReviewBanner(review: ImportReview) {
     LaunchedEffect(Unit) { session.dismiss() }
     return
   }
-  Surface(
-    onClick = { session.open = true },
-    color = MaterialTheme.colorScheme.primaryContainer,
-    modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+  Row(
+    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)
+      .libraryGlass(RoundedCornerShape(22.dp))
+      .semantics { liveRegion = LiveRegionMode.Polite }
+      .clickable(role = Role.Button) { session.open = true }
+      .padding(horizontal = 10.dp, vertical = 8.dp),
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
+    verticalAlignment = Alignment.CenterVertically,
   ) {
-    Row(
-      modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Text(
-        pluralStringResource(StringsR.plurals.discovery_found, candidates.size, candidates.size),
-        modifier = Modifier.weight(1f),
-        style = MaterialTheme.typography.titleSmall,
-      )
-      Text(stringResource(StringsR.string.discovery_review), style = MaterialTheme.typography.labelLarge)
+    ImportIcon(directory = true)
+    Text(
+      pluralStringResource(StringsR.plurals.discovery_found, candidates.size, candidates.size),
+      modifier = Modifier.weight(1f),
+      style = MaterialTheme.typography.bodyMedium,
+      fontWeight = FontWeight.Medium,
+    )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Text(stringResource(StringsR.string.discovery_review), style = MaterialTheme.typography.labelLarge, color = libraryAccent())
+      Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp), tint = libraryAccent())
     }
   }
   if (session.open) ImportReviewSheet(candidates, session)
@@ -93,6 +129,18 @@ private class ImportReviewSession(private val review: ImportReview) : RetainedVi
     private set
   var confirmIgnore by mutableStateOf(false)
   val selected = mutableStateMapOf<String, FolderType>()
+  val modes = mutableStateMapOf<String, FolderType>()
+  var mergeTitle by mutableStateOf<String?>(null)
+
+  fun choose(item: PendingImport, mode: FolderType?) {
+    if (!item.isDirectory) mergeTitle = null
+    if (mode == null) {
+      selected.remove(item.id)
+    } else {
+      selected[item.id] = mode
+      if (item.isDirectory) modes[item.id] = mode
+    }
+  }
 
   fun dismiss() {
     if (busy) return
@@ -100,20 +148,24 @@ private class ImportReviewSession(private val review: ImportReview) : RetainedVi
     failed = false
     confirmIgnore = false
     selected.clear()
+    modes.clear()
+    mergeTitle = null
   }
 
   fun submit(
     candidates: List<PendingImport>,
     ignore: Boolean,
+    expectedBooks: Int? = null,
   ) {
     val choices = candidates.mapNotNull { item -> selected[item.id]?.let { item.id to it } }.toMap()
     if (busy || choices.isEmpty()) return
+    val title = mergeTitle
     busy = true
     failed = false
     confirmIgnore = false
     scope.launch {
       try {
-        if (ignore) review.ignore(choices.keys) else review.importSelected(choices)
+        if (ignore) review.ignore(choices.keys) else review.importSelected(choices, title, expectedBooks)
         busy = false
         dismiss()
       } catch (e: CancellationException) {
@@ -128,33 +180,119 @@ private class ImportReviewSession(private val review: ImportReview) : RetainedVi
   }
 }
 
-private fun PendingImport.defaultMode() = if (isDirectory) FolderType.SingleFolder else FolderType.SingleFile
-
 @Composable
 private fun ImportReviewSheet(
   candidates: List<PendingImport>,
   session: ImportReviewSession,
 ) {
-  val selectedCount = candidates.count { it.id in session.selected }
+  val chosen = candidates.filter { it.id in session.selected }
+  val loose = chosen.filterNot { it.isDirectory }
+  val selectedCount = chosen.size
+  val canMerge = loose.size >= 2 && loose.all { it.source == loose.first().source && it.sourceType == loose.first().sourceType }
+  val mergeTitle = session.mergeTitle
+  val bookCount = chosen.sumOf { item -> item.countFor(session.selected.getValue(item.id)) ?: 0 } -
+    if (mergeTitle == null) 0 else loose.size - 1
+  var naming by rememberSaveable { mutableStateOf(false) }
+  LaunchedEffect(candidates) {
+    // Never carry a confirmation across a scan that removed a selected file.
+    if (selectedCount != session.selected.size) {
+      val ids = candidates.mapTo(mutableSetOf()) { it.id }
+      for (id in session.selected.keys.toList()) {
+        if (id !in ids) session.selected.remove(id)
+      }
+      session.mergeTitle = null
+      session.confirmIgnore = false
+      naming = false
+    }
+  }
   val selectAllState = when (selectedCount) {
     0 -> ToggleableState.Off
     candidates.size -> ToggleableState.On
     else -> ToggleableState.Indeterminate
   }
-  ModalBottomSheet(
+  val colors = MaterialTheme.colorScheme
+  val accent = libraryAccent()
+  val window = LocalWindowInfo.current.containerSize
+  val compact = with(LocalDensity.current) { window.width.toDp() / fontScale < 360.dp }
+  val short = with(LocalDensity.current) { window.height.toDp() / fontScale < 430.dp }
+  val mergeActions: @Composable () -> Unit = {
+    if (candidates.count { !it.isDirectory } > 1) {
+      val message = when {
+        loose.size < 2 -> stringResource(StringsR.string.discovery_merge_hint)
+        !canMerge -> stringResource(StringsR.string.discovery_merge_source)
+        mergeTitle == null -> stringResource(StringsR.string.discovery_merge_files, loose.size)
+        else -> stringResource(StringsR.string.discovery_merged, loose.size, mergeTitle)
+      }
+      val wrap = canMerge && (compact || mergeTitle != null)
+      // The same audio glyph links this summary to loose tracks, independent of the folder choices.
+      val summary: @Composable (Modifier) -> Unit = { modifier ->
+        Row(
+          modifier.padding(vertical = 7.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+          Icon(Icons.Rounded.GraphicEq, null, Modifier.size(20.dp), tint = accent)
+          Text(
+            message, Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (canMerge) colors.onSurface else colors.onSurfaceVariant,
+            fontWeight = if (canMerge) FontWeight.Medium else FontWeight.Normal,
+          )
+        }
+      }
+      Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).animateContentSize(tween(180))) {
+        if (wrap) summary(Modifier.fillMaxWidth())
+        Row(
+          Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          if (!wrap) summary(Modifier.weight(1f))
+          if (canMerge) {
+            ImportButton(
+              label = stringResource(if (mergeTitle == null) StringsR.string.discovery_merge else StringsR.string.discovery_merge_edit),
+              modifier = if (wrap) Modifier.weight(1f) else Modifier,
+              enabled = !session.busy,
+              onClick = { naming = true },
+            )
+            if (mergeTitle != null) {
+              ImportButton(
+                label = stringResource(StringsR.string.discovery_split),
+                modifier = Modifier.weight(1f),
+                enabled = !session.busy,
+                onClick = { session.mergeTitle = null },
+              )
+            }
+          }
+        }
+      }
+    }
+  }
+  GlassSheet(
     onDismissRequest = session::dismiss,
     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     sheetGesturesEnabled = !session.busy,
+    dragHandle = null,
   ) {
-    Column(Modifier.fillMaxWidth()) {
+    LibrarySheetContent {
       LazyColumn(Modifier.weight(1f, fill = false)) {
         item {
           Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
           ) {
-            Text(stringResource(StringsR.string.discovery_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = session::dismiss, enabled = !session.busy) { Text(stringResource(StringsR.string.discovery_later)) }
+            Text(
+              stringResource(StringsR.string.discovery_title),
+              Modifier.weight(1f).semantics { heading() },
+              style = MaterialTheme.typography.headlineSmall,
+              fontWeight = FontWeight.Bold,
+            )
+            IconButton(onClick = session::dismiss, enabled = !session.busy) {
+              Box(Modifier.size(36.dp).libraryGlass(CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Close, stringResource(StringsR.string.discovery_later), Modifier.size(20.dp))
+              }
+            }
           }
           Row(
             modifier = Modifier.fillMaxWidth().triStateToggleable(
@@ -162,64 +300,122 @@ private fun ImportReviewSheet(
               enabled = !session.busy,
               role = Role.Checkbox,
               onClick = {
+                session.mergeTitle = null
                 if (selectAllState == ToggleableState.On) {
                   session.selected.clear()
                 } else {
-                  candidates.forEach { session.selected.putIfAbsent(it.id, it.defaultMode()) }
+                  candidates.forEach { session.selected.putIfAbsent(it.id, session.modes[it.id] ?: it.recommended) }
                 }
               },
-            ).padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ).heightIn(min = 48.dp).padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
           ) {
-            TriStateCheckbox(selectAllState, onClick = null, enabled = !session.busy)
-            Text(stringResource(StringsR.string.discovery_select_all))
+            Text(
+              stringResource(StringsR.string.discovery_summary, selectedCount, candidates.size),
+              Modifier.weight(1f),
+              color = colors.onSurfaceVariant,
+              style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+              stringResource(if (selectAllState == ToggleableState.On) StringsR.string.discovery_clear else StringsR.string.discovery_select_all),
+              color = accent,
+              style = MaterialTheme.typography.labelLarge,
+            )
+            ImportMark(selectAllState)
           }
         }
         items(candidates, key = { it.id }) { item ->
-          HorizontalDivider()
           ImportReviewItem(
             item = item,
-            mode = session.selected[item.id],
+            checked = item.id in session.selected,
+            mode = session.modes[item.id] ?: item.recommended,
+            compact = compact,
             enabled = !session.busy,
-            onChange = { mode ->
-              if (mode == null) session.selected.remove(item.id) else session.selected[item.id] = mode
-            },
+            onChange = { mode -> session.choose(item, mode) },
           )
         }
+        if (short) item { mergeActions() }
       }
-      if (session.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+      if (!short) mergeActions()
+      if (session.busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = accent)
       if (session.failed) {
         Text(
-          stringResource(StringsR.string.library_save_failed),
+          stringResource(StringsR.string.discovery_retry),
           Modifier.padding(horizontal = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
-          color = MaterialTheme.colorScheme.error,
+          color = colors.error,
         )
       }
       Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
         val enabled = selectedCount > 0 && !session.busy
-        TextButton(onClick = { session.confirmIgnore = true }, enabled = enabled) { Text(stringResource(StringsR.string.discovery_ignore)) }
-        Button(onClick = { session.submit(candidates, ignore = false) }, enabled = enabled) {
-          Text(stringResource(StringsR.string.discovery_add, selectedCount))
+        Box(
+          Modifier.weight(1f).clip(CircleShape)
+            .clickable(enabled = enabled, role = Role.Button) { session.confirmIgnore = true }
+            .heightIn(min = 48.dp).padding(horizontal = 8.dp),
+          contentAlignment = Alignment.Center,
+        ) {
+          Text(
+            stringResource(StringsR.string.discovery_ignore),
+            color = colors.onSurfaceVariant.copy(alpha = if (enabled) 1f else .48f),
+            style = MaterialTheme.typography.labelLarge,
+            textAlign = TextAlign.Center,
+          )
         }
+        ImportButton(
+          label = pluralStringResource(StringsR.plurals.discovery_add, bookCount, bookCount),
+          modifier = Modifier.weight(2.5f).semantics { liveRegion = LiveRegionMode.Polite },
+          primary = true,
+          enabled = enabled && bookCount > 0 && (mergeTitle == null || canMerge),
+          onClick = { session.submit(candidates, ignore = false, expectedBooks = bookCount) },
+        )
       }
     }
   }
+  if (naming && canMerge) {
+    var title by rememberSaveable {
+      val prefix = loose.map { it.name }.reduce { a, b -> a.commonPrefixWith(b) }
+        .trimEnd { it.isDigit() || it.isWhitespace() || it in "-_.第（(" }
+      mutableStateOf(mergeTitle ?: prefix.takeIf { it.length >= 2 } ?: loose.first().folderName)
+    }
+    ImportDialog(
+      title = stringResource(StringsR.string.discovery_merge),
+      message = stringResource(StringsR.string.discovery_merge_info, loose.size),
+      onDismiss = { naming = false },
+      confirm = stringResource(StringsR.string.dialog_confirm),
+      enabled = title.isNotBlank(),
+      onConfirm = {
+        session.mergeTitle = title.trim()
+        naming = false
+      },
+    ) {
+      TextField(
+        value = title,
+        onValueChange = { title = it },
+        modifier = Modifier.fillMaxWidth().libraryGlass(MaterialTheme.shapes.medium),
+        label = { Text(stringResource(StringsR.string.discovery_merge_name)) },
+        singleLine = true,
+        colors = TextFieldDefaults.colors(
+          focusedContainerColor = Color.Transparent,
+          unfocusedContainerColor = Color.Transparent,
+          focusedIndicatorColor = Color.Transparent,
+          unfocusedIndicatorColor = Color.Transparent,
+          focusedLabelColor = accent,
+          cursorColor = accent,
+        ),
+      )
+    }
+  }
   if (session.confirmIgnore && selectedCount > 0) {
-    AlertDialog(
-      onDismissRequest = { session.confirmIgnore = false },
-      title = { Text(pluralStringResource(StringsR.plurals.discovery_ignore_title, selectedCount, selectedCount)) },
-      text = { Text(stringResource(StringsR.string.discovery_ignore_detail)) },
-      confirmButton = {
-        TextButton(onClick = { session.submit(candidates, ignore = true) }) { Text(stringResource(StringsR.string.discovery_ignore)) }
-      },
-      dismissButton = {
-        TextButton(onClick = { session.confirmIgnore = false }) { Text(stringResource(StringsR.string.dialog_cancel)) }
-      },
+    ImportDialog(
+      title = pluralStringResource(StringsR.plurals.discovery_ignore_title, selectedCount, selectedCount),
+      message = stringResource(StringsR.string.discovery_ignore_detail),
+      onDismiss = { session.confirmIgnore = false },
+      confirm = stringResource(StringsR.string.discovery_ignore),
+      onConfirm = { session.submit(candidates, ignore = true) },
     )
   }
 }
@@ -227,49 +423,179 @@ private fun ImportReviewSheet(
 @Composable
 private fun ImportReviewItem(
   item: PendingImport,
-  mode: FolderType?,
+  checked: Boolean,
+  mode: FolderType,
+  compact: Boolean,
   enabled: Boolean,
   onChange: (FolderType?) -> Unit,
 ) {
-  val checked = mode != null
-  Row(
-    Modifier.fillMaxWidth().toggleable(
-      value = checked,
-      enabled = enabled,
-      role = Role.Checkbox,
-      onValueChange = { onChange(if (it) item.defaultMode() else null) },
-    ).padding(horizontal = 16.dp, vertical = 12.dp),
-    horizontalArrangement = Arrangement.spacedBy(12.dp),
-    verticalAlignment = Alignment.CenterVertically,
+  val colors = MaterialTheme.colorScheme
+  val accent = libraryAccent()
+  val shape = RoundedCornerShape(22.dp)
+  val outline by animateColorAsState(
+    accent.copy(alpha = if (checked) .31f else 0f), tween(160), label = "Import selection",
+  )
+  Column(
+    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp).libraryGlass(shape)
+      .border(1.dp, outline, shape),
   ) {
-    Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
-    Column {
-      Text(item.name, style = MaterialTheme.typography.titleMedium)
-      val count = pluralStringResource(StringsR.plurals.folder_type_file_count, item.fileCount, item.fileCount)
-      Text(
-        stringResource(StringsR.string.discovery_source, item.folderName, count),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
+    Row(
+      Modifier.fillMaxWidth().toggleable(
+        value = checked,
+        enabled = enabled,
+        role = Role.Checkbox,
+        onValueChange = { onChange(if (it) mode else null) },
+      ).padding(horizontal = 14.dp, vertical = 11.dp),
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      ImportIcon(item.isDirectory)
+      Column(Modifier.weight(1f)) {
+        Text(item.name, style = MaterialTheme.typography.titleMedium)
+        val count = pluralStringResource(StringsR.plurals.folder_type_file_count, item.fileCount, item.fileCount)
+        Text(
+          stringResource(StringsR.string.discovery_source, item.folderName, count),
+          style = MaterialTheme.typography.bodySmall,
+          color = colors.onSurfaceVariant,
+        )
+      }
+      ImportMark(ToggleableState(checked))
+    }
+    if (item.isDirectory) {
+      HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = colors.onSurface.copy(alpha = 0.10f))
+      Column(Modifier.selectableGroup().padding(7.dp)) {
+        for (choice in listOf(FolderType.SingleFolder, FolderType.Root, FolderType.Author)) {
+          val count = item.countFor(choice) ?: continue
+          if (count == 0) continue
+          val selected = checked && mode == choice
+          val recommended = choice == item.recommended
+          val highlight by animateColorAsState(
+            accent.copy(alpha = if (selected) .10f else 0f), tween(170), label = "Import grouping",
+          )
+          val dot by animateFloatAsState(if (selected) 1f else 0f, tween(150), label = "Selected grouping")
+          Row(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
+              .background(highlight)
+              .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = { onChange(choice) })
+              .heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Box(
+              Modifier.size(17.dp).border(1.5.dp, if (selected) accent else colors.onSurface.copy(alpha = 0.30f), CircleShape),
+              contentAlignment = Alignment.Center,
+            ) {
+              Box(
+                Modifier.size(9.dp).graphicsLayer {
+                  scaleX = dot
+                  scaleY = dot
+                }.background(accent, CircleShape),
+              )
+            }
+            val estimate = pluralStringResource(StringsR.plurals.discovery_count, count, count)
+            Column(Modifier.weight(1f)) {
+              Text(
+                stringResource(choice.label()),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+              )
+              if (compact) Text(estimate, color = if (selected) accent else colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+            if (recommended) {
+              Text(
+                stringResource(StringsR.string.folder_mode_guess),
+                Modifier.widthIn(max = if (compact) 84.dp else 102.dp)
+                  .background(accent.copy(alpha = 0.12f), CircleShape).padding(horizontal = 8.dp, vertical = 3.dp),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = accent,
+                textAlign = TextAlign.Center,
+              )
+            }
+            if (!compact) {
+              Text(
+                estimate, color = if (selected) accent else colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium,
+              )
+            }
+          }
+        }
+      }
     }
   }
-  if (item.isDirectory && mode != null) {
-    var expanded by remember { mutableStateOf(false) }
-    Box(Modifier.padding(start = 40.dp, end = 16.dp)) {
-      TextButton(onClick = { expanded = true }, enabled = enabled) {
-        Text(stringResource(mode.label()), Modifier.weight(1f, fill = false))
-        Icon(Icons.Outlined.KeyboardArrowDown, stringResource(StringsR.string.discovery_change_grouping))
-      }
-      DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-        listOf(FolderType.SingleFolder, FolderType.Root, FolderType.Author).forEach { choice ->
-          DropdownMenuItem(
-            text = { Text(stringResource(choice.label())) },
-            onClick = {
-              onChange(choice)
-              expanded = false
-            },
-          )
-        }
+}
+
+@Composable
+private fun ImportIcon(directory: Boolean) {
+  val tones = if (directory) listOf(Color(0xFF66C6FF), Color(0xFF116FFA)) else listOf(Color(0xFF9E91FF), Color(0xFF5B48E5))
+  Box(
+    Modifier.size(36.dp).background(Brush.verticalGradient(tones), RoundedCornerShape(11.dp)),
+    contentAlignment = Alignment.Center,
+  ) {
+    Icon(if (directory) Icons.Rounded.Folder else Icons.Rounded.GraphicEq, null, Modifier.size(23.dp), tint = Color.White)
+  }
+}
+
+@Composable
+private fun ImportMark(state: ToggleableState) {
+  val ring = Modifier.size(23.dp)
+  if (state == ToggleableState.Off) {
+    Box(ring.border(1.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f), CircleShape))
+  } else {
+    Icon(
+      if (state == ToggleableState.On) Icons.Rounded.Check else Icons.Rounded.Remove,
+      contentDescription = null,
+      modifier = ring.libraryAction(CircleShape).padding(3.dp),
+      tint = Color.White,
+    )
+  }
+}
+
+@Composable
+private fun ImportButton(
+  label: String,
+  modifier: Modifier = Modifier,
+  primary: Boolean = false,
+  enabled: Boolean = true,
+  onClick: () -> Unit,
+) {
+  Box(
+    modifier.alpha(if (enabled) 1f else 0.48f)
+      .then(if (primary) Modifier.libraryAction(CircleShape) else Modifier.libraryGlass(CircleShape))
+      .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+      .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+    contentAlignment = Alignment.Center,
+  ) {
+    Text(
+      label, color = if (primary) Color.White else libraryAccent(), textAlign = TextAlign.Center,
+      style = MaterialTheme.typography.labelLarge,
+    )
+  }
+}
+
+@Composable
+private fun ImportDialog(
+  title: String,
+  message: String,
+  onDismiss: () -> Unit,
+  confirm: String,
+  onConfirm: () -> Unit,
+  enabled: Boolean = true,
+  content: @Composable () -> Unit = {},
+) {
+  Dialog(onDismissRequest = onDismiss) {
+    Column(
+      Modifier.widthIn(max = 420.dp).fillMaxWidth().clip(RoundedCornerShape(30.dp)).libraryMist()
+        .verticalScroll(rememberScrollState()).padding(20.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+      Text(title, Modifier.semantics { heading() }, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge)
+      Text(message, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+      content()
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        ImportButton(stringResource(StringsR.string.dialog_cancel), Modifier.weight(1f), onClick = onDismiss)
+        ImportButton(confirm, Modifier.weight(1f), primary = true, enabled = enabled, onClick = onConfirm)
       }
     }
   }

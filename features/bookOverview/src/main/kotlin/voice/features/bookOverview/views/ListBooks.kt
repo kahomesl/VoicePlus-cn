@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,26 +29,21 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.toUpperCase
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import voice.core.data.BookId
-import voice.core.ui.ImmutableFile
 import voice.core.ui.RatingLabel
 import voice.core.ui.formatShortTime
+import voice.core.ui.libraryGlass
 import voice.core.ui.sharedBookCover
 import voice.features.bookOverview.overview.BookOverviewItemViewState
 import voice.features.bookOverview.overview.BookOverviewLayoutMode
@@ -60,7 +54,6 @@ import voice.features.bookOverview.shelves.LibrarySection
 import voice.features.bookOverview.shelves.LibraryShelfDragState
 import voice.features.bookOverview.shelves.boundsInRootOrNull
 import voice.core.strings.R as StringsR
-import voice.core.ui.R as UiR
 
 @Composable
 internal fun ListBooks(
@@ -87,13 +80,15 @@ internal fun ListBooks(
   onOrganise: (Set<BookId>) -> Unit = {},
   onUpNextClick: () -> Unit = {},
   topInset: Dp = 0.dp,
+  bottomInset: Dp = 0.dp,
+  playingBook: BookId? = null,
 ) {
   Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
     LazyColumn(
       modifier = Modifier.widthIn(max = 840.dp),
       state = state,
       verticalArrangement = Arrangement.spacedBy(8.dp),
-      contentPadding = PaddingValues(top = topInset + 8.dp, start = 8.dp, end = 8.dp, bottom = 16.dp),
+      contentPadding = PaddingValues(top = topInset + 8.dp, start = 16.dp, end = 16.dp, bottom = bottomInset + 12.dp),
     ) {
       if (showPermissionBugCard) {
         item(key = "permission") {
@@ -116,7 +111,7 @@ internal fun ListBooks(
             modifier = Modifier
               .fillMaxWidth()
               .testTag("shelf-header:${section.id}")
-              .padding(top = if (index == 0) 0.dp else 8.dp, start = 8.dp)
+              .padding(top = if (index == 0) 0.dp else 10.dp, start = 2.dp)
               .onPlaced {
                 header[0] = it
                 dragState?.registerShelf(section.id, headerBounds)
@@ -146,6 +141,7 @@ internal fun ListBooks(
           val tile: @Composable (LibraryEntry, Modifier) -> Unit = { entry, modifier ->
             LibraryEntryTile(
               entry = entry,
+              playingBook = playingBook,
               layout = BookOverviewLayoutMode.List,
               onBookClick = onBookClick,
               onBookLongClick = onBookLongClick,
@@ -188,88 +184,89 @@ internal fun ListBookRow(
   modifier: Modifier = Modifier,
   queuePosition: Int? = null,
 ) {
-  ElevatedCard(
-    shape = MaterialTheme.shapes.extraLarge,
+  Column(
     modifier = modifier
       .fillMaxWidth()
+      .libraryGlass(RoundedCornerShape(23.dp))
       .combinedClickable(
         onClick = { onBookClick(book.id) },
         onLongClick = onBookLongClick?.let { { it(book.id) } },
       ),
   ) {
-    Column(Modifier.padding()) {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        CoverImage(
-          bookId = book.id,
-          cover = book.cover,
-          sharedTransitionScope = sharedTransitionScope,
-        )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      ListeningCover(
+        book,
+        Modifier.padding(start = 10.dp, top = 10.dp, bottom = 10.dp)
+          .size(60.dp, 75.dp).sharedBookCover(book.id, sharedTransitionScope),
+        RoundedCornerShape(14.dp),
+      )
 
-        Column(
-          Modifier
-            .padding(start = 12.dp)
-            .weight(1f),
+      Column(
+        Modifier
+          .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
+          .weight(1f),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+      ) {
+        Text(
+          text = book.name,
+          style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.SemiBold,
+          color = MaterialTheme.colorScheme.onSurface,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
+        )
+        if (book.author != null) {
+          Text(
+            text = book.author,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-          if (book.author != null) {
+          StatusWithRating(book, MaterialTheme.typography.labelMedium, Modifier.weight(1f, fill = false))
+
+          if (!book.finished && book.progress > 0f) {
             Text(
-              text = book.author.toUpperCase(LocaleList.current),
-              style = MaterialTheme.typography.labelSmall,
+              text = "${(book.progress * 100).toInt()}%",
+              style = MaterialTheme.typography.labelMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               maxLines = 1,
             )
           }
-
-          Text(
-            text = book.name,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-          )
-
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(end = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-          ) {
-            StatusWithRating(book, MaterialTheme.typography.labelMedium, Modifier.weight(1f, fill = false))
-
-            if (!book.finished && book.progress > 0f) {
-              Text(
-                text = "${(book.progress * 100).toInt()}%",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-              )
-            }
-          }
-        }
-
-        if (queuePosition != null) {
-          QueueBadge(queuePosition, Modifier.padding(horizontal = 12.dp))
-        }
-
-        if (book.finished) {
-          CompletedMedal(
-            size = 44.dp,
-            modifier = Modifier.padding(end = 12.dp),
-          )
         }
       }
 
-      if (!book.finished && book.progress > 0.05f) {
-        Spacer(Modifier.size(0.dp))
-        LinearProgressIndicator(
-          progress = { book.progress },
-          modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.small)
-            .height(4.dp),
-          color = MaterialTheme.colorScheme.primary,
-          trackColor = MaterialTheme.colorScheme.surfaceVariant,
+      if (queuePosition != null) {
+        QueueBadge(queuePosition, Modifier.padding(horizontal = 12.dp))
+      }
+
+      if (book.finished) {
+        CompletedMedal(
+          size = 44.dp,
+          modifier = Modifier.padding(end = 12.dp),
         )
       }
+    }
+
+    if (!book.finished && book.progress > 0.05f) {
+      LinearProgressIndicator(
+        progress = { book.progress },
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(start = 14.dp, end = 14.dp, bottom = 8.dp)
+          .height(GridBarHeight),
+        color = MaterialTheme.colorScheme.primary,
+        trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .10f),
+        gapSize = 0.dp,
+        drawStopIndicator = {},
+      )
     }
   }
 }
@@ -316,28 +313,6 @@ internal fun BookOverviewItemViewState.statusLabel(
     finishedOn != null -> stringResource(StringsR.string.book_finished_on, finishedOn)
     else -> stringResource(StringsR.string.book_header_completed)
   }
-}
-
-@Composable
-private fun CoverImage(
-  bookId: BookId,
-  cover: ImmutableFile?,
-  sharedTransitionScope: SharedTransitionScope?,
-) {
-  val startPadding = 16.dp
-  val endPadding = 16.dp
-  AsyncImage(
-    modifier = Modifier
-      .padding(top = 8.dp, start = 8.dp, bottom = 8.dp)
-      .size(76.dp)
-      .sharedBookCover(bookId, sharedTransitionScope)
-      .clip(RoundedCornerShape(topStart = startPadding, bottomStart = startPadding, topEnd = endPadding, bottomEnd = endPadding)),
-    model = cover?.file,
-    placeholder = painterResource(id = UiR.drawable.album_art),
-    error = painterResource(id = UiR.drawable.album_art),
-    contentScale = ContentScale.Crop,
-    contentDescription = null,
-  )
 }
 
 @Composable

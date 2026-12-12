@@ -6,17 +6,15 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
@@ -26,7 +24,10 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,15 +36,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -51,15 +49,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
+import androidx.compose.ui.unit.sp
 import java.text.NumberFormat
 import kotlin.math.floor
 import voice.core.data.BookId
-import voice.core.ui.RatingLabel
 import voice.core.ui.sharedBookCover
 import voice.features.bookOverview.overview.BookOverviewItemViewState
 import voice.features.bookOverview.overview.BookOverviewLayoutMode
@@ -70,7 +68,6 @@ import voice.features.bookOverview.shelves.LibrarySection
 import voice.features.bookOverview.shelves.LibraryShelfDragState
 import voice.features.bookOverview.shelves.boundsInRootOrNull
 import voice.core.strings.R as StringsR
-import voice.core.ui.R as UiR
 
 @Composable
 internal fun GridBooks(
@@ -99,6 +96,8 @@ internal fun GridBooks(
   onOrganise: (Set<BookId>) -> Unit = {},
   onUpNextClick: () -> Unit = {},
   topInset: Dp = 0.dp,
+  bottomInset: Dp = 0.dp,
+  playingBook: BookId? = null,
 ) {
   BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
     // Books and Grid both follow the chosen books per row; wide screens centre the shelf at a readable width.
@@ -109,13 +108,13 @@ internal fun GridBooks(
       modifier = Modifier.widthIn(max = contentWidth),
       state = state,
       columns = GridCells.Fixed(columns),
-      verticalArrangement = Arrangement.spacedBy(if (booksMode) 0.dp else 20.dp),
-      horizontalArrangement = Arrangement.spacedBy(if (booksMode) 8.dp else 12.dp),
+      verticalArrangement = Arrangement.spacedBy(if (booksMode) 0.dp else 12.dp),
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
       contentPadding = PaddingValues(
-        start = if (booksMode) 12.dp else 16.dp,
-        end = if (booksMode) 12.dp else 16.dp,
-        top = topInset + 8.dp,
-        bottom = if (booksMode) 12.dp else 4.dp,
+        start = 16.dp,
+        end = 16.dp,
+        top = topInset + 4.dp,
+        bottom = bottomInset + 8.dp,
       ),
     ) {
       if (showPermissionBugCard) {
@@ -141,7 +140,7 @@ internal fun GridBooks(
           }
           ShelfHeader(
             modifier = Modifier.testTag("shelf-header:${section.id}")
-              .padding(top = if (index == 0) 0.dp else 8.dp, start = if (booksMode) 4.dp else 12.dp)
+              .padding(top = if (index == 0) 0.dp else 5.dp)
               .onPlaced {
                 header[0] = it
                 dragState?.registerShelf(section.id, headerBounds)
@@ -171,6 +170,7 @@ internal fun GridBooks(
           val tile: @Composable (LibraryEntry, Modifier) -> Unit = { entry, modifier ->
             LibraryEntryTile(
               entry = entry,
+              playingBook = playingBook,
               layout = if (booksMode) BookOverviewLayoutMode.Books else BookOverviewLayoutMode.Grid,
               onBookClick = onBookClick,
               onBookLongClick = onBookLongClick,
@@ -238,7 +238,6 @@ internal fun GridBook(
 ) {
   GridBookBody(
     book,
-    // No clip on the tile: its rounded corners would cut into the author line. The cover rounds itself.
     Modifier.combinedClickable(
       onClick = { onBookClick(book.id) },
       onLongClick = onBookLongClick?.let { { it(book.id) } },
@@ -248,10 +247,6 @@ internal fun GridBook(
   )
 }
 
-/**
- * A Grid tile: the whole cover as a square with the book's time on it, then a thin progress bar, one
- * line of title and the author. Every tile has the same rows, series stacks included, so rows stay even.
- */
 @Composable
 internal fun GridBookBody(
   book: BookOverviewItemViewState,
@@ -264,158 +259,103 @@ internal fun GridBookBody(
   onCoverReady: () -> Unit = {},
   sharedTransitionScope: SharedTransitionScope? = null,
   compact: Boolean = false,
+  portrait: Boolean = false,
 ) {
-  Column(modifier.fillMaxWidth()) {
-    Box {
-      Box(
-        modifier = coverModifier
-          .fillMaxWidth()
-          .aspectRatio(1f)
-          .clip(MaterialTheme.shapes.medium)
-          .background(MaterialTheme.colorScheme.surfaceVariant),
-        contentAlignment = Alignment.Center,
-      ) {
-        AsyncImage(
-          modifier = Modifier
-            .fillMaxSize()
-            .sharedBookCover(book.id, sharedTransitionScope)
-            .clip(MaterialTheme.shapes.medium),
-          contentScale = ContentScale.Crop,
-          model = book.cover?.file,
-          placeholder = painterResource(id = UiR.drawable.album_art),
-          error = painterResource(id = UiR.drawable.album_art),
-          onSuccess = { onCoverReady() },
-          onError = { onCoverReady() },
-          contentDescription = null,
+  PosterTile(
+    lead = book,
+    portrait = portrait,
+    compact = compact,
+    modifier = modifier,
+    detailsModifier = detailsModifier,
+    artwork = { onTint ->
+      PosterImage(
+        book = book,
+        portrait = portrait,
+        modifier = coverModifier.fillMaxSize().sharedBookCover(book.id, sharedTransitionScope),
+        onTint = onTint,
+        onCoverReady = onCoverReady,
+      )
+      if (book.finished) {
+        Icon(
+          Icons.Rounded.Check,
+          contentDescription = stringResource(StringsR.string.book_header_completed),
+          modifier = chipModifier.align(Alignment.TopEnd).padding(8.dp)
+            .size(if (compact) 21.dp else 25.dp)
+            .background(Color(0xDDF4F7FF), CircleShape)
+            .padding(4.dp),
+          tint = Color(0xFF183444),
         )
-        if (book.finished) {
-          CompletedMedal(
-            size = if (compact) 28.dp else 36.dp,
-            modifier = Modifier
-              .align(Alignment.TopEnd)
-              .padding(6.dp),
-          )
-        }
-        TileTimeChip(book, compact, chipModifier.align(Alignment.BottomStart).padding(6.dp))
       }
-    }
-    TileDetails(book, title, overline, compact, detailsModifier)
+    },
+    progress = {
+      if (!book.finished && book.progress > 0f) {
+        Box(chipModifier.fillMaxWidth().height(GridBarHeight).background(Color.White.copy(alpha = .22f), CircleShape)) {
+          Box(Modifier.fillMaxWidth(book.progress).height(GridBarHeight).background(Color.White, CircleShape))
+        }
+      }
+    },
+  ) {
+    TileDetails(book, title, overline, compact)
   }
 }
 
-/**
- * What sits under a library tile's cover, in Grid and Books alike: a bar on every book, empty until
- * started and full once finished, one line of title, and the author with the listener's rating, or how
- * far in. Every tile has the same rows, series stacks included, so a row of tiles lines up.
- */
 @Composable
-internal fun TileDetails(
+private fun TileDetails(
   book: BookOverviewItemViewState,
   title: String,
   overline: String?,
   compact: Boolean,
-  modifier: Modifier = Modifier,
 ) {
-  Column(modifier) {
-    Spacer(Modifier.height(GridTileSpacing))
-    // Silent: the time and percentage say the same, and the bar would add a stop of its own to every tile.
-    Box(Modifier.clearAndSetSemantics {}) {
-      LinearProgressIndicator(
-        progress = { if (book.finished) 1f else book.progress },
-        modifier = Modifier.fillMaxWidth().height(GridBarHeight),
-        gapSize = 0.dp,
-        drawStopIndicator = {},
-      )
-    }
-    Spacer(Modifier.height(GridTileSpacing))
-    if (overline != null) {
-      Text(
-        overline,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.primary,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-    }
+  val secondary = Color.White.copy(alpha = .8f)
+  val time = book.statusLabel(tile = true, sayLeft = !compact)
+  val percent = if (!book.finished && book.progress > 0f) {
+    remember(book.progress) { NumberFormat.getPercentInstance().format(floor(book.progress * 100) / 100) }
+  } else {
+    null
+  }
+  val rated = book.rating?.let { pluralStringResource(StringsR.plurals.rating_label, it, it) }
+  val spoken = listOfNotNull(book.author, book.statusLabel(tile = true).ifEmpty { null }, rated, percent).joinToString(", ")
+  if (!overline.isNullOrBlank()) {
+    Text(overline, style = TileSubtitleStyle, color = secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+  }
+  val style = gridTitleStyle(compact)
+  Text(
+    text = title,
+    modifier = Modifier.fillMaxWidth().clearAndSetSemantics { text = AnnotatedString(book.name) },
+    style = style,
+    autoSize = TextAutoSize.StepBased(minFontSize = if (compact) 12.sp else 13.sp, maxFontSize = style.fontSize),
+    color = Color.White,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+  )
+  Spacer(Modifier.height(TileTextGap))
+  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
     Text(
-      text = title,
-      modifier = Modifier.clearAndSetSemantics { text = AnnotatedString(book.name) },
-      style = gridTitleStyle(compact),
-      color = MaterialTheme.colorScheme.onSurface,
+      text = when {
+        time.isEmpty() -> book.author.orEmpty()
+        compact || book.author.isNullOrBlank() -> time
+        else -> "$time · ${book.author}"
+      },
+      modifier = Modifier.weight(1f).clearAndSetSemantics { contentDescription = spoken },
+      style = TileSubtitleStyle,
+      color = secondary,
       maxLines = 1,
       overflow = TextOverflow.Ellipsis,
     )
-    Spacer(Modifier.height(TileTextGap))
-    val percent = if (!book.finished && book.progress > 0f) {
-      remember(book.progress) { NumberFormat.getPercentInstance().format(floor(book.progress * 100) / 100) }
-    } else {
-      null
-    }
-    val rated = book.rating?.let { pluralStringResource(StringsR.plurals.rating_label, it, it) }
-    // The time on the cover is read here, after the title and author, and in full.
-    val spoken = listOfNotNull(book.author, book.tileTime(compact = false).ifEmpty { null }, rated ?: percent).joinToString(", ")
-    Row(
-      modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    val badge = book.rating?.let { "★ $it" } ?: percent
+    if (badge != null) {
       Text(
-        text = book.author.orEmpty(),
-        modifier = Modifier.weight(1f),
+        badge,
+        modifier = Modifier.clearAndSetSemantics {},
+        color = if (book.rating != null) Color(0xFFFFDA88) else secondary,
         style = TileSubtitleStyle,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
       )
-      when {
-        book.rating != null -> RatingLabel(book.rating, style = TileSubtitleStyle)
-        percent != null -> Text(percent, style = TileSubtitleStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
-      }
     }
   }
 }
 
-/** The book's time as a chip on its cover, in Grid and Books. */
-@Composable
-internal fun TileTimeChip(
-  book: BookOverviewItemViewState,
-  compact: Boolean,
-  modifier: Modifier = Modifier,
-) {
-  val time = book.tileTime(compact)
-  if (time.isNotEmpty()) CoverChip(time, compact, modifier.clearAndSetSemantics {})
-}
-
-/** The time on a tile's cover. Three to a row leaves no room for "left"; the bar and percentage say it. */
-@Composable
-private fun BookOverviewItemViewState.tileTime(compact: Boolean): String = statusLabel(tile = true, sayLeft = !compact)
-
-/** A dark label on a cover, legible on any artwork: a book's time, a series' book count. */
-@Composable
-internal fun CoverChip(
-  text: String,
-  compact: Boolean,
-  modifier: Modifier = Modifier,
-) {
-  Box(
-    modifier
-      .defaultMinSize(minWidth = 24.dp, minHeight = 24.dp)
-      .background(Color.Black.copy(alpha = 0.65f), CircleShape)
-      .padding(horizontal = 8.dp),
-    contentAlignment = Alignment.Center,
-  ) {
-    Text(
-      text,
-      style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
-      color = Color.White,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
-    )
-  }
-}
-
-internal val GridTileSpacing = 6.dp
-internal val GridBarHeight = 3.dp
+internal val GridBarHeight = 2.dp
 
 /** A little air between a tile's title and its author line. */
 internal val TileTextGap = 2.dp
@@ -454,5 +394,4 @@ private fun GridBookPreviewWithoutProgress() {
 
 @Composable
 internal fun gridTitleStyle(compact: Boolean): TextStyle =
-  // Regular weight, as in the original Voice app: easier on the eyes in a dense grid than medium.
-  if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge
+  (if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge).copy(fontWeight = FontWeight.SemiBold)
