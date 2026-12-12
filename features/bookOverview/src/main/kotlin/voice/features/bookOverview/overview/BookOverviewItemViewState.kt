@@ -57,7 +57,14 @@ internal fun Book.toItemViewState(
     remainingMs = realTimeRemainingMs(),
     finished = finished,
     finishedOn = if (finished) finishedOnLabel(finishedAt) else null,
-    chapterName = resolveChapterName(currentMark.name.orEmpty(), content.chapterNameOffset, names[currentChapter.id.value to currentMark.startMs]),
+    chapterName = resolveChapterName(
+      currentMark.name.orEmpty(),
+      content.chapterNameOffset,
+      names[
+        currentChapter.id.value to
+          currentMark.startMs,
+      ],
+    ),
     seriesGroup = content.seriesGroup,
     seriesOrder = content.seriesOrder,
     seriesPart = content.part,

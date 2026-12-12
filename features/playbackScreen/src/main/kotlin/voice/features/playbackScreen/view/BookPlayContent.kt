@@ -25,13 +25,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlin.time.Duration
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import voice.core.data.BookId
 import voice.features.playbackScreen.BookPlayViewState
+import kotlin.time.Duration
 
 @Composable
 internal fun BookPlayContent(
   accent: Color,
+  backdrop: LayerBackdrop?,
   bookId: BookId,
   sharedTransitionScope: SharedTransitionScope?,
   contentPadding: PaddingValues,
@@ -72,6 +74,7 @@ internal fun BookPlayContent(
       )
       PlaybackRow(
         playing = viewState.playing,
+        backdrop = backdrop,
         onPlayClick = onPlayClick,
         onRewindClick = onRewindClick,
         onFastForwardClick = onFastForwardClick,
@@ -92,8 +95,12 @@ internal fun BookPlayContent(
           cover(Modifier.height((availableHeight - 96.dp).coerceAtLeast(185.dp)).padding(bottom = 6.dp))
           PlayerBookTitle(viewState)
         }
-        Column(Modifier.weight(1.3f).fillMaxHeight().verticalScroll(rememberScrollState()).heightIn(min = availableHeight)
-          .padding(vertical = 4.dp), verticalArrangement = gap, horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+          Modifier.weight(1.3f).fillMaxHeight().verticalScroll(rememberScrollState()).heightIn(min = availableHeight)
+            .padding(vertical = 4.dp),
+          verticalArrangement = gap,
+          horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
           controls()
         }
       }

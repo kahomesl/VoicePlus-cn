@@ -132,7 +132,10 @@ private class ImportReviewSession(private val review: ImportReview) : RetainedVi
   val modes = mutableStateMapOf<String, FolderType>()
   var mergeTitle by mutableStateOf<String?>(null)
 
-  fun choose(item: PendingImport, mode: FolderType?) {
+  fun choose(
+    item: PendingImport,
+    mode: FolderType?,
+  ) {
     if (!item.isDirectory) mergeTitle = null
     if (mode == null) {
       selected.remove(item.id)
@@ -233,7 +236,8 @@ private fun ImportReviewSheet(
         ) {
           Icon(Icons.Rounded.GraphicEq, null, Modifier.size(20.dp), tint = accent)
           Text(
-            message, Modifier.weight(1f),
+            message,
+            Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
             color = if (canMerge) colors.onSurface else colors.onSurfaceVariant,
             fontWeight = if (canMerge) FontWeight.Medium else FontWeight.Normal,
@@ -318,7 +322,13 @@ private fun ImportReviewSheet(
               style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-              stringResource(if (selectAllState == ToggleableState.On) StringsR.string.discovery_clear else StringsR.string.discovery_select_all),
+              stringResource(
+                if (selectAllState == ToggleableState.On) {
+                  StringsR.string.discovery_clear
+                } else {
+                  StringsR.string.discovery_select_all
+                },
+              ),
               color = accent,
               style = MaterialTheme.typography.labelLarge,
             )
@@ -433,7 +443,9 @@ private fun ImportReviewItem(
   val accent = libraryAccent()
   val shape = RoundedCornerShape(22.dp)
   val outline by animateColorAsState(
-    accent.copy(alpha = if (checked) .31f else 0f), tween(160), label = "Import selection",
+    accent.copy(alpha = if (checked) .31f else 0f),
+    tween(160),
+    label = "Import selection",
   )
   Column(
     Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp).libraryGlass(shape)
@@ -470,7 +482,9 @@ private fun ImportReviewItem(
           val selected = checked && mode == choice
           val recommended = choice == item.recommended
           val highlight by animateColorAsState(
-            accent.copy(alpha = if (selected) .10f else 0f), tween(170), label = "Import grouping",
+            accent.copy(alpha = if (selected) .10f else 0f),
+            tween(170),
+            label = "Import grouping",
           )
           val dot by animateFloatAsState(if (selected) 1f else 0f, tween(150), label = "Selected grouping")
           Row(
@@ -499,7 +513,13 @@ private fun ImportReviewItem(
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
               )
-              if (compact) Text(estimate, color = if (selected) accent else colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+              if (compact) {
+                Text(
+                  estimate,
+                  color = if (selected) accent else colors.onSurfaceVariant,
+                  style = MaterialTheme.typography.bodySmall,
+                )
+              }
             }
             if (recommended) {
               Text(
@@ -514,7 +534,8 @@ private fun ImportReviewItem(
             }
             if (!compact) {
               Text(
-                estimate, color = if (selected) accent else colors.onSurfaceVariant,
+                estimate,
+                color = if (selected) accent else colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelMedium,
               )
             }
@@ -554,10 +575,10 @@ private fun ImportMark(state: ToggleableState) {
 @Composable
 private fun ImportButton(
   label: String,
+  onClick: () -> Unit,
   modifier: Modifier = Modifier,
   primary: Boolean = false,
   enabled: Boolean = true,
-  onClick: () -> Unit,
 ) {
   Box(
     modifier.alpha(if (enabled) 1f else 0.48f)
@@ -567,7 +588,9 @@ private fun ImportButton(
     contentAlignment = Alignment.Center,
   ) {
     Text(
-      label, color = if (primary) Color.White else libraryAccent(), textAlign = TextAlign.Center,
+      label,
+      color = if (primary) Color.White else libraryAccent(),
+      textAlign = TextAlign.Center,
       style = MaterialTheme.typography.labelLarge,
     )
   }
@@ -591,11 +614,16 @@ private fun ImportDialog(
       verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
       Text(title, Modifier.semantics { heading() }, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge)
-      Text(message, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+      Text(
+        message,
+        textAlign = TextAlign.Center,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+      )
       content()
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        ImportButton(stringResource(StringsR.string.dialog_cancel), Modifier.weight(1f), onClick = onDismiss)
-        ImportButton(confirm, Modifier.weight(1f), primary = true, enabled = enabled, onClick = onConfirm)
+        ImportButton(stringResource(StringsR.string.dialog_cancel), onDismiss, Modifier.weight(1f))
+        ImportButton(confirm, onConfirm, Modifier.weight(1f), primary = true, enabled = enabled)
       }
     }
   }

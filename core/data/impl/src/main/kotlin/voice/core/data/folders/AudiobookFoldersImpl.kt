@@ -192,7 +192,11 @@ internal constructor(
     }
   }
 
-  private suspend fun deactivateBooks(uri: Uri, type: FolderType, keep: Set<String> = emptySet()) {
+  private suspend fun deactivateBooks(
+    uri: Uri,
+    type: FolderType,
+    keep: Set<String> = emptySet(),
+  ) {
     for (book in bookContentRepo.all()) {
       if (!book.isActive || book.id.value in keep) continue
       if (belongsToGrant(book.id.toUri(), uri, type)) bookContentRepo.update(book.id) { it.copy(isActive = false) }
@@ -200,7 +204,11 @@ internal constructor(
   }
 
   // Providers may use opaque document IDs. Every child URI carries the grant used to open its tree.
-  private fun belongsToGrant(book: Uri, folder: Uri, type: FolderType): Boolean {
+  private fun belongsToGrant(
+    book: Uri,
+    folder: Uri,
+    type: FolderType,
+  ): Boolean {
     if (folder.scheme != "content" || book.scheme != "content") return book == folder
     if (type == FolderType.SingleFile) return book == folder
     return DocumentsContract.isTreeUri(book) && book.authority == folder.authority &&
@@ -222,7 +230,11 @@ internal constructor(
     }
   }
 
-  override suspend fun whileConfigured(source: Uri, type: FolderType, action: suspend () -> Unit) {
+  override suspend fun whileConfigured(
+    source: Uri,
+    type: FolderType,
+    action: suspend () -> Unit,
+  ) {
     storeEdits.withLock {
       val configured = dataStore(type).data.first()
       if (configured.any { it.toDocumentFile(type).uri == source }) action()

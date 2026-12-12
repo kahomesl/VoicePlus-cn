@@ -21,7 +21,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.dp
 import voice.core.data.BookId
 import voice.core.strings.R
-import voice.core.ui.PosterAspectRatio
+import voice.core.ui.POSTER_ASPECT_RATIO
 import voice.core.ui.formatTime
 import voice.features.playbackScreen.BookPlayViewState
 
@@ -39,7 +39,7 @@ internal fun CoverRow(
     val captionHeight = (maxHeight * .34f).coerceIn(92.dp, 144.dp).coerceAtMost(maxHeight * .6f)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
       val frame = Modifier.weight(1f).fillMaxWidth()
-      Box(frame.wrapContentSize().aspectRatio(if (state.bookJacket) PosterAspectRatio else 1f, matchHeightConstraintsFirst = true)) {
+      Box(frame.wrapContentSize().aspectRatio(if (state.bookJacket) POSTER_ASPECT_RATIO else 1f, matchHeightConstraintsFirst = true)) {
         Cover(
           bookId = bookId,
           sharedTransitionScope = sharedTransitionScope,

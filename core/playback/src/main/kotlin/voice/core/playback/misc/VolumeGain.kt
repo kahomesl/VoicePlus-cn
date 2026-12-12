@@ -17,7 +17,10 @@ class VolumeGain(private val effects: SoundEffectStore) {
       effects.select(book, value.value)
     }
 
-  fun selectBook(id: BookId, savedGain: Decibel) {
+  fun selectBook(
+    id: BookId,
+    savedGain: Decibel,
+  ) {
     book = id
     gain = savedGain
   }

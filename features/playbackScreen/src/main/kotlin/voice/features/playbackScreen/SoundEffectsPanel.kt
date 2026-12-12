@@ -43,7 +43,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import voice.core.data.BookId
 import voice.core.playback.audio.SoundEffectStore
 import voice.core.playback.audio.SoundPreset
@@ -54,10 +53,16 @@ import voice.core.ui.GlassSwitch
 import voice.core.ui.libraryAccent
 import voice.core.ui.libraryGlass
 import voice.features.playbackScreen.view.PlayerSlider
+import kotlin.math.roundToInt
 import voice.core.strings.R as StringsR
 
 @Composable
-internal fun SoundEffectsPanel(book: BookId, fallback: Float, store: SoundEffectStore, dismiss: () -> Unit) {
+internal fun SoundEffectsPanel(
+  book: BookId,
+  fallback: Float,
+  store: SoundEffectStore,
+  dismiss: () -> Unit,
+) {
   val revision by store.revision.collectAsState()
   val profile = remember(book, fallback, revision) { store.profile(book, fallback) }
   fun edit(change: (SoundProfile) -> SoundProfile) {
@@ -110,7 +115,10 @@ internal fun SoundEffectsPanel(book: BookId, fallback: Float, store: SoundEffect
           Text("+${profile.boost} dB", style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), color = accent)
         }
         PlayerSlider(
-          value = profile.boost, valueRange = 0f..18f, steps = 35, accent = accent,
+          value = profile.boost,
+          valueRange = 0f..18f,
+          steps = 35,
+          accent = accent,
           onValueChange = { value -> edit { it.copy(boost = (value * 2).roundToInt() / 2f) } },
           modifier = Modifier.semantics { contentDescription = boost },
         )
@@ -121,7 +129,11 @@ internal fun SoundEffectsPanel(book: BookId, fallback: Float, store: SoundEffect
           Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(label, Modifier.width(52.dp), style = numberStyle)
             PlayerSlider(
-              value = gain.toFloat(), valueRange = -12f..12f, steps = 23, enabled = profile.canEditBands, accent = accent,
+              value = gain.toFloat(),
+              valueRange = -12f..12f,
+              steps = 23,
+              enabled = profile.canEditBands,
+              accent = accent,
               onValueChange = { value -> edit { it.withBand(index, value.roundToInt()) } },
               modifier = Modifier.weight(1f).semantics { contentDescription = label },
             )
@@ -140,7 +152,11 @@ internal fun SoundEffectsPanel(book: BookId, fallback: Float, store: SoundEffect
 }
 
 @Composable
-private fun SwitchRow(label: String, checked: Boolean, change: (Boolean) -> Unit) {
+private fun SwitchRow(
+  label: String,
+  checked: Boolean,
+  change: (Boolean) -> Unit,
+) {
   Row(
     Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Switch, onValueChange = change),
     verticalAlignment = Alignment.CenterVertically,
@@ -151,7 +167,11 @@ private fun SwitchRow(label: String, checked: Boolean, change: (Boolean) -> Unit
 }
 
 @Composable
-private fun PresetPicker(current: SoundPreset, enabled: Boolean, onSelect: (SoundPreset) -> Unit) {
+private fun PresetPicker(
+  current: SoundPreset,
+  enabled: Boolean,
+  onSelect: (SoundPreset) -> Unit,
+) {
   val colors = MaterialTheme.colorScheme
   val accent = libraryAccent()
   val shape = RoundedCornerShape(22.dp)
@@ -163,7 +183,10 @@ private fun PresetPicker(current: SoundPreset, enabled: Boolean, onSelect: (Soun
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         presets.forEach { preset ->
           val selected = current == preset
-          val tint by animateColorAsState(if (selected) accent.copy(alpha = if (enabled) .14f else .06f) else Color.Transparent, label = "preset")
+          val tint by animateColorAsState(
+            if (selected) accent.copy(alpha = if (enabled) .14f else .06f) else Color.Transparent,
+            label = "preset",
+          )
           Box(
             Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(17.dp))
               .background(tint)

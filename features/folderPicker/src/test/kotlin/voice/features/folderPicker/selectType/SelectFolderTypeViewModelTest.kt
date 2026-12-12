@@ -67,7 +67,8 @@ class SelectFolderTypeViewModelTest {
       with(awaitItem()) {
         selectedMode shouldBe FolderMode.SingleBook
         guessedMode shouldBe FolderMode.Audiobooks
-        books shouldBe listOf(SelectFolderTypeViewState.Book("audiobooks", author = null, fileCount = 3, id = audiobookFolder.toUri().toString()))
+        books shouldBe
+          listOf(SelectFolderTypeViewState.Book("audiobooks", author = null, fileCount = 3, id = audiobookFolder.toUri().toString()))
       }
     }
 

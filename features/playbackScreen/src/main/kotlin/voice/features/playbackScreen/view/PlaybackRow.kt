@@ -18,11 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import voice.core.strings.R
 
 @Composable
 internal fun PlaybackRow(
   playing: Boolean,
+  backdrop: LayerBackdrop?,
   onPlayClick: () -> Unit,
   onRewindClick: () -> Unit,
   onFastForwardClick: () -> Unit,
@@ -46,7 +48,7 @@ internal fun PlaybackRow(
         }
       }
       SkipButton(forward = false, onClick = onRewindClick, modifier = Modifier.size(sideSize).testTag("rewind"))
-      FullscreenPlayButton(playing = playing, onClick = onPlayClick, size = playSize)
+      FullscreenPlayButton(playing = playing, backdrop = backdrop, onClick = onPlayClick, size = playSize)
       SkipButton(forward = true, onClick = onFastForwardClick, modifier = Modifier.size(sideSize).testTag("fast_forward"))
       if (showChapters) {
         IconButton(onClick = onNext, modifier = Modifier.size(sideSize)) {

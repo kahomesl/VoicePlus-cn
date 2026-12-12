@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import voice.core.data.BookId
 
-const val PosterAspectRatio = 4f / 5f
+const val POSTER_ASPECT_RATIO = 4f / 5f
 
 @Composable
 fun BookshelfCover(
@@ -39,13 +40,16 @@ fun BookshelfCover(
   val placeholder = painterResource(R.drawable.album_art)
   var failed by remember(cover) { mutableStateOf(false) }
   Box(
-    modifier.fillMaxWidth().aspectRatio(PosterAspectRatio).sharedBookCover(bookId, sharedTransitionScope)
+    modifier.fillMaxWidth().aspectRatio(POSTER_ASPECT_RATIO).sharedBookCover(bookId, sharedTransitionScope)
       .clip(RoundedCornerShape(if (compact) 9.dp else 15.dp))
       .background(MaterialTheme.colorScheme.surfaceContainerHigh),
   ) {
     if (name != null && (cover == null || failed)) {
       GeneratedCover(name, Modifier.fillMaxSize(), author)
-      if (cover == null) LaunchedEffect(bookId) { onCoverReady() }
+      if (cover == null) {
+        val currentOnCoverReady by rememberUpdatedState(onCoverReady)
+        LaunchedEffect(bookId) { currentOnCoverReady() }
+      }
     } else {
       AsyncImage(
         model = cover?.file,

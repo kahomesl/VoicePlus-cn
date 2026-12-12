@@ -92,16 +92,24 @@ fun AboutBookSheet(
   onRate: (Int?) -> Unit,
   /** Opens Edit book; null where the editor is not available, which hides the edit actions. */
   onEdit: (() -> Unit)?,
+  modifier: Modifier = Modifier,
 ) {
-  GlassSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+  GlassSheet(
+    onDismissRequest = onDismiss,
+    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    modifier = modifier,
+  ) {
     Column(
       Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding(),
       verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
       Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         BookshelfCover(
-          state.id, state.cover, Modifier.width(100.dp).shadow(6.dp, RoundedCornerShape(15.dp)),
-          name = state.title, author = state.author,
+          state.id,
+          state.cover,
+          Modifier.width(100.dp).shadow(6.dp, RoundedCornerShape(15.dp)),
+          name = state.title,
+          author = state.author,
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
           Text(state.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)

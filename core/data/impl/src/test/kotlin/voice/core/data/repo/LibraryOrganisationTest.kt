@@ -20,7 +20,6 @@ import voice.core.data.ShelfSort
 import voice.core.data.repo.internals.AppDb
 import java.io.File
 import java.time.Instant
-import java.util.UUID
 
 @RunWith(RobolectricTestRunner::class)
 class LibraryOrganisationTest {
@@ -53,7 +52,8 @@ class LibraryOrganisationTest {
 
   @Test fun `shelf and series organisation survives closing and reopening the database`() = runTest {
     val context = ApplicationProvider.getApplicationContext<Context>()
-    val name = "shelf-roundtrip-${UUID.randomUUID()}"
+    // Robolectric isolates each test. Keep the path short enough for SQLite journal files on Windows.
+    val name = "shelf.db"
     fun open() = Room.databaseBuilder(context, AppDb::class.java, name).allowMainThreadQueries().build()
     val persistent = open()
     try {

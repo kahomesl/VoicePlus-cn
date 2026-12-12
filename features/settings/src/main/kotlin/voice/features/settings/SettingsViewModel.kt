@@ -161,8 +161,11 @@ class SettingsViewModel(
       try {
         val completed = mediaScanTrigger.scanChangesAndAwait()
         _viewEffects.emit(
-          if (completed) SettingsViewEffect.ScanFinished(importReview.pending.first().size)
-          else SettingsViewEffect.ScanFailed,
+          if (completed) {
+            SettingsViewEffect.ScanFinished(importReview.pending.first().size)
+          } else {
+            SettingsViewEffect.ScanFailed
+          },
         )
       } catch (e: CancellationException) {
         throw e

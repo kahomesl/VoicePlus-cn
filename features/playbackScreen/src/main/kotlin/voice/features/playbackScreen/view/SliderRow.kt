@@ -38,12 +38,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
-import kotlin.time.Duration
 import kotlinx.coroutines.delay
 import voice.core.strings.R
 import voice.core.ui.formatTime
 import voice.features.playbackScreen.atSpeed
+import kotlin.math.abs
+import kotlin.time.Duration
 
 @Composable
 internal fun SliderRow(
@@ -105,12 +105,18 @@ internal fun SliderRow(
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       fontFeatureSettings = "tnum",
     )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-      verticalAlignment = Alignment.CenterVertically) {
+    Row(
+      Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
       Text(formatTime(timeMs = elapsedMs, durationMs = listeningMs), style = timeStyle)
       Text(
-        text = if (showRemaining) "−" + formatTime(timeMs = listeningMs - elapsedMs + 999, durationMs = listeningMs)
-          else formatTime(timeMs = listeningMs, durationMs = listeningMs),
+        text = if (showRemaining) {
+          "−" + formatTime(timeMs = listeningMs - elapsedMs + 999, durationMs = listeningMs)
+        } else {
+          formatTime(timeMs = listeningMs, durationMs = listeningMs)
+        },
         modifier = Modifier.clip(MaterialTheme.shapes.small)
           .clickable(onClickLabel = stringResource(R.string.chapter_time_toggle), role = Role.Button, onClick = onTimeClick)
           .padding(horizontal = 4.dp, vertical = 4.dp),

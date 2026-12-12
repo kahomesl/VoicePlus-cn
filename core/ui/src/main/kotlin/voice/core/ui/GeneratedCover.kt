@@ -20,8 +20,12 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 
 private val coverInks = listOf(
-  Color(0xFF164963), Color(0xFF6E3846), Color(0xFF363964),
-  Color(0xFF23514C), Color(0xFF4C3A60), Color(0xFF6D4439),
+  Color(0xFF164963),
+  Color(0xFF6E3846),
+  Color(0xFF363964),
+  Color(0xFF23514C),
+  Color(0xFF4C3A60),
+  Color(0xFF6D4439),
 )
 
 fun generatedCoverColor(name: String): Color = coverInks[name.hashCode().ushr(1) % coverInks.size]
@@ -68,25 +72,33 @@ fun GeneratedCover(
       }
       val inset = .095f * unit
       val available = Constraints(maxWidth = (w - inset * 2).toInt().coerceAtLeast(1))
-      val title = if (small) null else measurer.measure(
-        text = name,
-        style = TextStyle(
-          fontFamily = FontFamily.Serif,
-          fontWeight = FontWeight.Medium,
-          fontSize = (unit * if (name.length > 10) .116f else .147f).toSp(),
-          color = paper,
-        ),
-        constraints = available,
-        overflow = TextOverflow.Ellipsis,
-        maxLines = 2,
-      )
-      val byline = if (small || author.isNullOrBlank()) null else measurer.measure(
-        text = author,
-        style = TextStyle(fontSize = (unit * .066f).toSp(), color = paper.copy(alpha = .84f)),
-        constraints = available,
-        overflow = TextOverflow.Ellipsis,
-        maxLines = 1,
-      )
+      val title = if (small) {
+        null
+      } else {
+        measurer.measure(
+          text = name,
+          style = TextStyle(
+            fontFamily = FontFamily.Serif,
+            fontWeight = FontWeight.Medium,
+            fontSize = (unit * if (name.length > 10) .116f else .147f).toSp(),
+            color = paper,
+          ),
+          constraints = available,
+          overflow = TextOverflow.Ellipsis,
+          maxLines = 2,
+        )
+      }
+      val byline = if (small || author.isNullOrBlank()) {
+        null
+      } else {
+        measurer.measure(
+          text = author,
+          style = TextStyle(fontSize = (unit * .066f).toSp(), color = paper.copy(alpha = .84f)),
+          constraints = available,
+          overflow = TextOverflow.Ellipsis,
+          maxLines = 1,
+        )
+      }
       onDrawBehind {
         drawRect(sky)
         drawCircle(sun, radius, disc)

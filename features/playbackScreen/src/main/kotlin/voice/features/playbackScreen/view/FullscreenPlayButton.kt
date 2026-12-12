@@ -38,12 +38,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import voice.core.ui.glassSurface
 import voice.core.strings.R as StringsR
 
 @Composable
 internal fun FullscreenPlayButton(
   playing: Boolean,
+  backdrop: LayerBackdrop?,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   size: Dp = 104.dp,
@@ -81,7 +83,7 @@ internal fun FullscreenPlayButton(
           scaleX = scale
           scaleY = scale
         }
-        .glassSurface(CircleShape, LocalPlayerBackdrop.current, glass)
+        .glassSurface(CircleShape, backdrop, glass)
         .drawWithCache {
           val sheen = Brush.radialGradient(
             colors = listOf(Color.White.copy(alpha = if (dark) .26f else .63f), Color.Transparent),

@@ -106,11 +106,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import voice.core.data.BookId
-import voice.core.ui.PosterAspectRatio
+import voice.core.ui.POSTER_ASPECT_RATIO
 import voice.core.ui.libraryAccent
 import voice.core.ui.libraryGlass
 import voice.core.ui.libraryMist
@@ -125,6 +124,7 @@ import voice.features.bookOverview.views.TileSubtitleStyle
 import voice.features.bookOverview.views.TileTextGap
 import voice.features.bookOverview.views.booksColumnCount
 import voice.features.bookOverview.views.gridTitleStyle
+import kotlin.math.roundToInt
 import voice.core.strings.R as StringsR
 
 @Composable
@@ -289,9 +289,18 @@ private fun SeriesProgress(
 private const val SERIES_PREVIEW_COUNT = 3
 
 /** Offsets are fractions of the stack frame, measured from its centre. */
-private data class StackLayer(val scale: Float, val x: Float, val y: Float, val angle: Float)
+private data class StackLayer(
+  val scale: Float,
+  val x: Float,
+  val y: Float,
+  val angle: Float,
+)
 
-private fun stackLayer(index: Int, count: Int, rtl: Boolean): StackLayer {
+private fun stackLayer(
+  index: Int,
+  count: Int,
+  rtl: Boolean,
+): StackLayer {
   val direction = if (rtl) -1f else 1f
   return when {
     count == 1 -> StackLayer(.85f, 0f, -.045f, 0f)
@@ -306,7 +315,7 @@ private fun stackLayer(index: Int, count: Int, rtl: Boolean): StackLayer {
 @Composable
 private fun SeriesCovers(
   entry: LibraryEntry,
-  onFramePlaced: (LayoutCoordinates) -> Unit,
+  onFramePlacement: (LayoutCoordinates) -> Unit,
   portrait: Boolean,
   modifier: Modifier = Modifier,
   compact: Boolean = false,
@@ -314,7 +323,7 @@ private fun SeriesCovers(
   val covers = entry.books.take(SERIES_PREVIEW_COUNT)
   val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
   val shape = RoundedCornerShape(if (compact) 13.dp else 17.dp)
-  Box(modifier.onPlaced(onFramePlaced)) {
+  Box(modifier.onPlaced(onFramePlacement)) {
     // Paint back to front so the lead artwork stays fully visible.
     for (index in covers.indices.reversed()) {
       val layer = stackLayer(index, covers.size, rtl)
@@ -483,7 +492,11 @@ internal fun SeriesDetails(
                     verticalAlignment = Alignment.CenterVertically,
                   ) {
                     IconButton(onClick = dismiss, enabled = !closing, modifier = Modifier.focusRequester(closeFocus)) {
-                      Icon(Icons.Outlined.Close, stringResource(StringsR.string.close), Modifier.libraryGlass(CircleShape).padding(8.dp).size(20.dp))
+                      Icon(
+                        Icons.Outlined.Close,
+                        stringResource(StringsR.string.close),
+                        Modifier.libraryGlass(CircleShape).padding(8.dp).size(20.dp),
+                      )
                     }
                     Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
                       Text(
@@ -500,7 +513,11 @@ internal fun SeriesDetails(
                       )
                     }
                     IconButton(onClick = onEdit, enabled = prepared && !closing) {
-                      Icon(Icons.Outlined.Edit, stringResource(StringsR.string.series_manage_all), Modifier.libraryGlass(CircleShape).padding(8.dp).size(20.dp))
+                      Icon(
+                        Icons.Outlined.Edit,
+                        stringResource(StringsR.string.series_manage_all),
+                        Modifier.libraryGlass(CircleShape).padding(8.dp).size(20.dp),
+                      )
                     }
                   }
                   if (onShowAll != null) {
@@ -551,7 +568,7 @@ internal fun SeriesDetails(
                           // Both items inset their cover 4dp at the sides; posters sit a tile's padding from the top, Grid covers 4dp.
                           val top = (if (grid) 4.dp else BooksTileVerticalPadding).toPx()
                           val coverWidth = size.width - 8.dp.toPx()
-                          val coverHeight = coverWidth / (if (grid) 1f else PosterAspectRatio)
+                          val coverHeight = coverWidth / (if (grid) 1f else POSTER_ASPECT_RATIO)
                           val coverCenterY = top + coverHeight / 2f
                           if (!bounds.isEmpty && !origin.isEmpty && coverWidth > 0f) {
                             transformOrigin = TransformOrigin(0.5f, coverCenterY / size.height)

@@ -85,7 +85,8 @@ internal fun FolderModeSheet(
         )
         IconButton(onClick = close) {
           Icon(
-            Icons.Outlined.Close, stringResource(StringsR.string.close),
+            Icons.Outlined.Close,
+            stringResource(StringsR.string.close),
             Modifier.libraryGlass(CircleShape).padding(8.dp).size(20.dp),
           )
         }
@@ -121,7 +122,9 @@ private fun FolderModeOption(
   val books = viewState.booksByMode?.get(mode).orEmpty()
   val accent = libraryAccent()
   val highlight by animateColorAsState(
-    accent.copy(alpha = if (selected) .10f else 0f), tween(170), label = "Folder grouping",
+    accent.copy(alpha = if (selected) .10f else 0f),
+    tween(170),
+    label = "Folder grouping",
   )
   Row(
     modifier = Modifier

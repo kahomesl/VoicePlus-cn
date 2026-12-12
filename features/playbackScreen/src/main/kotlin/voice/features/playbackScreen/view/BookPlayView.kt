@@ -7,9 +7,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -17,9 +15,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.kyant.backdrop.backdrops.LayerBackdrop
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
 import voice.core.data.BookId
 import voice.core.data.PlaybackToolbarAction
 import voice.core.ui.VoiceTheme
@@ -28,8 +23,8 @@ import voice.core.ui.glassSource
 import voice.core.ui.rememberCoverColor
 import voice.core.ui.rememberGlassBackdrop
 import voice.features.playbackScreen.BookPlayViewState
-
-internal val LocalPlayerBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
 @Composable
 internal fun BookPlayView(
@@ -82,7 +77,9 @@ internal fun BookPlayView(
     else -> rememberCoverColor(viewState.cover)?.takeIf { it.alpha > 0f }
   }
   val scheme = remember(colors, seed) {
-    if (seed == null) colors else {
+    if (seed == null) {
+      colors
+    } else {
       val dark = colors.surface.luminance() < 0.5f
       val primary = lerp(seed, if (dark) Color.White else Color.Black, if (dark) 0.55f else 0.36f)
       colors.copy(
@@ -99,49 +96,56 @@ internal fun BookPlayView(
   val clock = rememberAnimationClock(viewState.playing)
   val backdrop = rememberGlassBackdrop()
   MaterialTheme(colorScheme = scheme) {
-    CompositionLocalProvider(LocalPlayerBackdrop provides backdrop) {
-      Box {
-        AuroraBackground(
-          clock = { clock.value },
-          showStars = viewState.sleepTimerState is BookPlayViewState.SleepTimerViewState.Enabled,
-          modifier = Modifier.matchParentSize().glassSource(backdrop),
-        )
-        Scaffold(
-          containerColor = Color.Transparent,
-          contentColor = MaterialTheme.colorScheme.onSurface,
-          snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-          topBar = {
-            BookPlayAppBar(onCloseClick, viewState.showPreviousNextButtons, onCurrentChapterClick) {
-              OverflowMenu(
-                skipSilence = viewState.skipSilence,
-                onSkipSilenceClick = onSkipSilenceClick,
-                onVolumeBoostClick = onVolumeBoostClick,
-                overflowActions = overflowActions,
-                onActionClick = onActionClick,
-                onQuickBookmarkClick = onBookmarkLongClick.takeIf { PlaybackToolbarAction.BOOKMARKS in overflowActions },
-                onCustomizeToolbarClick = onCustomizeToolbarClick,
-              )
-            }
-          },
-        ) { padding ->
-          BookPlayContent(
-            accent = seed ?: colors.primary,
-            bookId = bookId,
-            sharedTransitionScope = sharedTransitionScope,
-            contentPadding = padding,
-            viewState = viewState,
-            onPlayClick = onPlayClick,
-            onRewindClick = onRewindClick,
-            onFastForwardClick = onFastForwardClick,
-            onSeek = onSeek,
-            onSkipToNext = onSkipToNext,
-            onSkipToPrevious = onSkipToPrevious,
-            onCurrentChapterClick = onCurrentChapterClick,
-            onChapterTimeClick = onChapterTimeClick,
-            useLandscapeLayout = useLandscapeLayout,
-          ) {
-            PlaybackShortcuts(viewState, pinnedActions, onActionClick, onSleepTimerClick, onBookmarkLongClick, onVolumeBoostClick)
+    Box {
+      AuroraBackground(
+        clock = { clock.value },
+        showStars = viewState.sleepTimerState is BookPlayViewState.SleepTimerViewState.Enabled,
+        modifier = Modifier.matchParentSize().glassSource(backdrop),
+      )
+      Scaffold(
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        topBar = {
+          BookPlayAppBar(onCloseClick, viewState.showPreviousNextButtons, onCurrentChapterClick) {
+            OverflowMenu(
+              skipSilence = viewState.skipSilence,
+              onSkipSilenceClick = onSkipSilenceClick,
+              onVolumeBoostClick = onVolumeBoostClick,
+              overflowActions = overflowActions,
+              onActionClick = onActionClick,
+              onQuickBookmarkClick = onBookmarkLongClick.takeIf { PlaybackToolbarAction.BOOKMARKS in overflowActions },
+              onCustomizeToolbarClick = onCustomizeToolbarClick,
+            )
           }
+        },
+      ) { padding ->
+        BookPlayContent(
+          accent = seed ?: colors.primary,
+          backdrop = backdrop,
+          bookId = bookId,
+          sharedTransitionScope = sharedTransitionScope,
+          contentPadding = padding,
+          viewState = viewState,
+          onPlayClick = onPlayClick,
+          onRewindClick = onRewindClick,
+          onFastForwardClick = onFastForwardClick,
+          onSeek = onSeek,
+          onSkipToNext = onSkipToNext,
+          onSkipToPrevious = onSkipToPrevious,
+          onCurrentChapterClick = onCurrentChapterClick,
+          onChapterTimeClick = onChapterTimeClick,
+          useLandscapeLayout = useLandscapeLayout,
+        ) {
+          PlaybackShortcuts(
+            viewState = viewState,
+            pinnedActions = pinnedActions,
+            backdrop = backdrop,
+            onActionClick = onActionClick,
+            onSleepTimerClick = onSleepTimerClick,
+            onBookmarkLongClick = onBookmarkLongClick,
+            onVolumeBoostClick = onVolumeBoostClick,
+          )
         }
       }
     }

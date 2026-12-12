@@ -36,11 +36,9 @@ import com.kyant.backdrop.effects.lens
 
 /** Older devices draw the tinted material without recording a second graphics layer. */
 @Composable
-fun rememberGlassBackdrop(): LayerBackdrop? =
-  if (Build.VERSION.SDK_INT >= 31) rememberLayerBackdrop() else null
+fun rememberGlassBackdrop(): LayerBackdrop? = if (Build.VERSION.SDK_INT >= 31) rememberLayerBackdrop() else null
 
-fun Modifier.glassSource(backdrop: LayerBackdrop?): Modifier =
-  if (backdrop == null) this else layerBackdrop(backdrop)
+fun Modifier.glassSource(backdrop: LayerBackdrop?): Modifier = if (backdrop == null) this else layerBackdrop(backdrop)
 
 @Composable
 fun Modifier.glassCanvas(accent: Color = MaterialTheme.colorScheme.primary): Modifier {

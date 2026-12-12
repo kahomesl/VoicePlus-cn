@@ -66,7 +66,9 @@ public class ImportReview internal constructor(
       val first = loose.first()
       require(loose.all { it.source == first.source && it.sourceType == first.sourceType })
       MergedFiles(first.source, first.sourceType, mergeTitle.trim(), loose.map { it.id }.sorted())
-    } else null
+    } else {
+      null
+    }
     for (item in items) {
       val mode = selections.getValue(item.id)
       require(if (item.isDirectory) mode != FolderType.SingleFile else mode == FolderType.SingleFile)
@@ -84,7 +86,9 @@ public class ImportReview internal constructor(
       approved += books.map { it.id }
       if (mode != FolderType.SingleFolder) groups[item.id] = mode
     }
-    val merged = if (merge == null) emptyMap() else {
+    val merged = if (merge == null) {
+      emptyMap()
+    } else {
       // Keep the tree grant, but never give the new book the ID of an individual file.
       val key = UUID.nameUUIDFromBytes(merge.members.joinToString("\u0000").encodeToByteArray())
       val id = merge.members.first().toUri().buildUpon().fragment("voice-merge-$key").build().toString()

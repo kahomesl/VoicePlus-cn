@@ -63,7 +63,11 @@ internal class FakeManagedFolders : AudiobookFolders {
 
   override suspend fun hasAnyFolders(): Boolean = state.value.values.any { it.isNotEmpty() }
 
-  override suspend fun whileConfigured(source: Uri, type: FolderType, action: suspend () -> Unit) {
+  override suspend fun whileConfigured(
+    source: Uri,
+    type: FolderType,
+    action: suspend () -> Unit,
+  ) {
     if (source in state.value[type].orEmpty()) action()
   }
 

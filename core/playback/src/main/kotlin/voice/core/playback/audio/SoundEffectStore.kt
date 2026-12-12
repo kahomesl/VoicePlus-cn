@@ -29,12 +29,19 @@ class SoundEffectStore(context: Context) {
     return runCatching { Json.decodeFromString<SoundProfile>(encoded) }.getOrNull()
   }
 
-  fun profile(book: BookId, fallback: Float): SoundProfile {
+  fun profile(
+    book: BookId,
+    fallback: Float,
+  ): SoundProfile {
     if (independent(book)) read("book/${book.value}")?.let { return it }
     return read("global") ?: SoundProfile(enabled = fallback > 0f, boost = fallback.coerceIn(0f, 18f))
   }
 
-  @Synchronized fun setIndependent(book: BookId, enabled: Boolean, fallback: Float) {
+  @Synchronized fun setIndependent(
+    book: BookId,
+    enabled: Boolean,
+    fallback: Float,
+  ) {
     val edit = prefs.edit()
     if (enabled && !prefs.contains("book/${book.value}")) {
       edit.putString("book/${book.value}", Json.encodeToString(profile(book, fallback)))
@@ -43,13 +50,19 @@ class SoundEffectStore(context: Context) {
     changed()
   }
 
-  @Synchronized fun save(book: BookId, profile: SoundProfile) {
+  @Synchronized fun save(
+    book: BookId,
+    profile: SoundProfile,
+  ) {
     val key = if (independent(book)) "book/${book.value}" else "global"
     prefs.edit().putString(key, Json.encodeToString(profile)).apply()
     changed()
   }
 
-  @Synchronized fun select(book: BookId?, fallback: Float) {
+  @Synchronized fun select(
+    book: BookId?,
+    fallback: Float,
+  ) {
     if (book == playingBook && fallback == legacyBoost) return
     playingBook = book
     legacyBoost = fallback

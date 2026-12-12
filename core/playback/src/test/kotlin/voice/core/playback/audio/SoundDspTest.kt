@@ -14,7 +14,11 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 class SoundDspTest {
-  private fun render(engine: SoundDsp, settings: SoundProfile, samples: ShortArray): ShortArray {
+  private fun render(
+    engine: SoundDsp,
+    settings: SoundProfile,
+    samples: ShortArray,
+  ): ShortArray {
     val input = ByteBuffer.allocate(samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
     val output = ByteBuffer.allocate(input.capacity()).order(ByteOrder.LITTLE_ENDIAN)
     samples.forEach { input.putShort(it) }

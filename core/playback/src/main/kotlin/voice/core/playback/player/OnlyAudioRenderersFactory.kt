@@ -5,18 +5,18 @@ import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
-import voice.core.playback.audio.SoundEffectStore
-import voice.core.playback.audio.SoundProcessor
-import androidx.media3.exoplayer.DefaultRenderersFactory
-import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.metadata.MetadataOutput
 import androidx.media3.exoplayer.text.TextOutput
 import androidx.media3.exoplayer.video.VideoRendererEventListener
 import dev.zacsweers.metro.Inject
+import voice.core.playback.audio.SoundEffectStore
+import voice.core.playback.audio.SoundProcessor
 
 @Inject
 class OnlyAudioRenderersFactory(

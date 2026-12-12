@@ -14,13 +14,18 @@ import voice.features.bookOverview.chapter
 
 @RunWith(RobolectricTestRunner::class)
 class ExclusiveAudioFilesTest {
-  private fun document(tree: String, file: String): Uri = DocumentsContract.buildDocumentUriUsingTree(
+  private fun document(
+    tree: String,
+    file: String,
+  ): Uri = DocumentsContract.buildDocumentUriUsingTree(
     DocumentsContract.buildTreeDocumentUri("com.android.externalstorage.documents", tree),
     file,
   )
 
-  private fun content(id: String, vararg files: Uri): BookContent =
-    book(chapters = files.map { chapter(id = ChapterId(it)) }).content.copy(id = BookId(id))
+  private fun content(
+    id: String,
+    vararg files: Uri,
+  ): BookContent = book(chapters = files.map { chapter(id = ChapterId(it)) }).content.copy(id = BookId(id))
 
   @Test fun `nested books keep shared audio across different grants even when hidden`() {
     val parentFile = document("primary:Books", "primary:Books/part1.mp3")

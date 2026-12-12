@@ -7,9 +7,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import java.time.LocalTime
 import voice.core.ui.VoiceTheme
 import voice.features.settings.views.SettingsToggle
+import java.time.LocalTime
 import voice.core.strings.R as StringsR
 
 @Composable

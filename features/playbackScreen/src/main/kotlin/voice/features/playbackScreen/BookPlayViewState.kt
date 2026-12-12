@@ -1,12 +1,12 @@
 package voice.features.playbackScreen
 
 import androidx.compose.runtime.Immutable
-import kotlin.time.Duration
 import voice.core.data.ChapterId
 import voice.core.data.PlaybackToolbarAction
 import voice.core.playback.misc.Decibel
 import voice.core.ui.ImmutableFile
 import voice.features.sleepTimer.SleepTimerViewState
+import kotlin.time.Duration
 
 @Immutable
 data class BookPlayViewState(

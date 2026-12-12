@@ -46,8 +46,6 @@ import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
 import dev.zacsweers.metro.Inject
-import java.util.Locale
-import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import voice.core.common.rootGraph
 import voice.core.ui.GlassSwitch
@@ -56,6 +54,8 @@ import voice.core.ui.VoiceTheme
 import voice.features.widget.R
 import voice.features.widget.WidgetGraph
 import voice.features.widget.WidgetUpdater
+import java.util.Locale
+import kotlin.math.roundToInt
 import voice.core.strings.R as StringsR
 
 class WidgetConfigActivity : ComponentActivity() {

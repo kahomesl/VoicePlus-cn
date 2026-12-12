@@ -40,7 +40,13 @@ fun Modifier.libraryMist(canvasHeight: Int = 0): Modifier {
   return background(base).drawWithCache {
     val height = maxOf(size.height, canvasHeight.toFloat())
     val span = maxOf(height, size.width, 1f)
-    fun glow(color: Color, strength: Float, x: Float, y: Float, radius: Float) = Brush.radialGradient(
+    fun glow(
+      color: Color,
+      strength: Float,
+      x: Float,
+      y: Float,
+      radius: Float,
+    ) = Brush.radialGradient(
       colors = listOf(color.copy(alpha = strength), color.copy(alpha = 0f)),
       center = Offset(size.width * x, height * y),
       radius = span * radius,
@@ -64,14 +70,26 @@ fun Modifier.libraryGlass(shape: Shape): Modifier {
   val fill = if (dark) Color(0xBD24262E) else Color(0xC9FFFFFF)
   val edge = if (dark) .18f else .87f
   return shadow(
-    elevation = 4.dp, shape = shape, clip = false,
-    ambientColor = Color(0x1F253B52), spotColor = Color(0x1E24384C),
+    elevation = 4.dp,
+    shape = shape,
+    clip = false,
+    ambientColor = Color(0x1F253B52),
+    spotColor = Color(0x1E24384C),
   ).clip(shape)
     .background(fill)
     .background(Brush.linearGradient(listOf(Color.White.copy(alpha = if (dark) .04f else .26f), Color.Transparent)))
     .border(
       width = .65.dp,
-      brush = Brush.linearGradient(listOf(Color.White.copy(alpha = edge), Color.White.copy(alpha = edge * .28f), Color.White.copy(alpha = edge * .67f))),
+      brush = Brush.linearGradient(
+        listOf(
+          Color.White.copy(alpha = edge),
+          Color.White.copy(alpha = edge * .28f),
+          Color.White.copy(
+            alpha =
+            edge * .67f,
+          ),
+        ),
+      ),
       shape = shape,
     )
 }
@@ -87,8 +105,11 @@ fun Modifier.libraryAction(shape: Shape): Modifier {
   }
   val high = if (blue) Color(0xFF1A78E6) else lerp(tone, Color.White, .10f)
   return shadow(
-    elevation = 5.dp, shape = shape, clip = false,
-    ambientColor = tone.copy(alpha = .24f), spotColor = tone.copy(alpha = .28f),
+    elevation = 5.dp,
+    shape = shape,
+    clip = false,
+    ambientColor = tone.copy(alpha = .24f),
+    spotColor = tone.copy(alpha = .28f),
   ).clip(shape)
     .background(Brush.linearGradient(listOf(high, tone, lerp(tone, Color.Black, .035f))))
     .border(.8.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .55f), Color.Transparent)), shape)

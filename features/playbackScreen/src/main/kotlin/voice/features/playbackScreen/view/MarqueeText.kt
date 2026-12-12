@@ -43,8 +43,11 @@ internal fun MarqueeText(
   // would show its end
   val textDirection =
     remember(text) {
-      if (Bidi(text, Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT).baseIsLeftToRight()) LayoutDirection.Ltr
-      else LayoutDirection.Rtl
+      if (Bidi(text, Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT).baseIsLeftToRight()) {
+        LayoutDirection.Ltr
+      } else {
+        LayoutDirection.Rtl
+      }
     }
   CompositionLocalProvider(LocalLayoutDirection provides textDirection) {
     Text(
@@ -54,35 +57,38 @@ internal fun MarqueeText(
       maxLines = 1,
       onTextLayout = { textWidth = it.size.width },
       modifier =
-        modifier
-          .layout { measurable, constraints ->
-            val bleedPx = bleed.roundToPx()
-            val placeable = measurable.measure(constraints.offset(horizontal = 2 * bleedPx))
-            layout(placeable.width - 2 * bleedPx, placeable.height) {
-              placeable.place(-bleedPx, 0)
-            }
+      modifier
+        .layout { measurable, constraints ->
+          val bleedPx = bleed.roundToPx()
+          val placeable = measurable.measure(constraints.offset(horizontal = 2 * bleedPx))
+          layout(placeable.width - 2 * bleedPx, placeable.height) {
+            placeable.place(-bleedPx, 0)
           }
-          .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-          .drawWithContent {
-            drawContent()
-            if (textWidth > size.width - 2 * bleed.roundToPx()) {
-              val fade = 24.dp.toPx()
-              val ltr = layoutDirection == LayoutDirection.Ltr
-              drawRect(
-                brush =
-                  Brush.horizontalGradient(
-                    colors =
-                      if (ltr) listOf(Color.Black, Color.Transparent)
-                      else listOf(Color.Transparent, Color.Black),
-                    startX = if (ltr) size.width - fade else 0F,
-                    endX = if (ltr) size.width else fade,
-                  ),
-                blendMode = BlendMode.DstIn,
-              )
-            }
+        }
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+          drawContent()
+          if (textWidth > size.width - 2 * bleed.roundToPx()) {
+            val fade = 24.dp.toPx()
+            val ltr = layoutDirection == LayoutDirection.Ltr
+            drawRect(
+              brush =
+              Brush.horizontalGradient(
+                colors =
+                if (ltr) {
+                  listOf(Color.Black, Color.Transparent)
+                } else {
+                  listOf(Color.Transparent, Color.Black)
+                },
+                startX = if (ltr) size.width - fade else 0F,
+                endX = if (ltr) size.width else fade,
+              ),
+              blendMode = BlendMode.DstIn,
+            )
           }
-          .basicMarquee(iterations = 1)
-          .padding(horizontal = bleed),
+        }
+        .basicMarquee(iterations = 1)
+        .padding(horizontal = bleed),
     )
   }
 }

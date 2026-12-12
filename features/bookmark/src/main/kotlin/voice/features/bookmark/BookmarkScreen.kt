@@ -66,7 +66,6 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
-import java.util.UUID
 import voice.core.common.rootGraphAs
 import voice.core.data.BookId
 import voice.core.data.Bookmark
@@ -79,6 +78,7 @@ import voice.features.bookmark.dialogs.AddBookmarkDialog
 import voice.features.bookmark.dialogs.EditBookmarkDialog
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
+import java.util.UUID
 import voice.core.strings.R as StringsR
 
 @ContributesTo(AppScope::class)
@@ -215,23 +215,25 @@ internal fun BookmarkScreen(
           Text(stringResource(StringsR.string.bookmark_add_named), style = MaterialTheme.typography.titleMedium)
         }
       }
-    } else LazyColumn(
-      state = lazyListState,
-      modifier = Modifier.padding(paddingValues),
-    ) {
-      items(
-        items = viewState.bookmarks,
-        key = { it.id.value.toString() },
-      ) { bookmark ->
-        BookmarkItem(
-          modifier = Modifier.animateItem().padding(horizontal = 16.dp, vertical = 5.dp).libraryGlass(RoundedCornerShape(22.dp)),
-          bookmark = bookmark,
-          onDelete = onDelete,
-          onEdit = onEdit,
-          onClick = onClick,
-        )
+    } else {
+      LazyColumn(
+        state = lazyListState,
+        modifier = Modifier.padding(paddingValues),
+      ) {
+        items(
+          items = viewState.bookmarks,
+          key = { it.id.value.toString() },
+        ) { bookmark ->
+          BookmarkItem(
+            modifier = Modifier.animateItem().padding(horizontal = 16.dp, vertical = 5.dp).libraryGlass(RoundedCornerShape(22.dp)),
+            bookmark = bookmark,
+            onDelete = onDelete,
+            onEdit = onEdit,
+            onClick = onClick,
+          )
+        }
+        item { Spacer(Modifier.size(92.dp)) }
       }
-      item { Spacer(Modifier.size(92.dp)) }
     }
   }
 

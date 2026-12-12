@@ -45,10 +45,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import dev.zacsweers.metro.Inject
 import io.kotest.matchers.shouldBe
-import java.io.File
-import java.time.Instant
-import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -65,6 +61,10 @@ import voice.core.data.store.BooksPerRowStore
 import voice.core.data.store.GridModeStore
 import voice.core.data.store.OnboardingCompletedStore
 import voice.core.scanner.MediaScanTrigger
+import java.io.File
+import java.time.Instant
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 class SeriesGroupingTest {
   @get:Rule

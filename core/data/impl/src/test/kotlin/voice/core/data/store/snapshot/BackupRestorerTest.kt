@@ -427,9 +427,9 @@ class BackupRestorerTest {
 
   @Test
   fun `applyDirect preserves the live cover instead of restoring a non-portable path`() = runTest {
-    val liveCover = File("/data/user/0/debug/files/covers/live.png")
+    val liveCover = File("/data/user/0/debug/files/covers/live.png").absoluteFile
     contentRepo.put(book("a", active = true).copy(cover = liveCover))
-    val releaseCover = File("/data/user/0/release/files/covers/release.png")
+    val releaseCover = File("/data/user/0/release/files/covers/release.png").absoluteFile
     val snapshot = snapshotOf("a").copy(
       books = listOf(book("a", active = true).copy(cover = releaseCover).toDto()),
     )

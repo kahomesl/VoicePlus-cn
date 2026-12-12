@@ -168,7 +168,11 @@ class FolderStructureTest {
   ): SelectFolderTypeViewState.Book {
     val root = File(temporaryFolder.root, "folder")
     val parent = author?.let { File(root, it) } ?: root
-    val file = if (name == "folder") root else parent.listFiles()!!.single { it.name == name || it.isFile && it.nameWithoutExtension == name }
+    val file = if (name == "folder") {
+      root
+    } else {
+      parent.listFiles()!!.single { it.name == name || (it.isFile && it.nameWithoutExtension == name) }
+    }
     return SelectFolderTypeViewState.Book(name = name, author = author, fileCount = fileCount, id = file.toUri().toString())
   }
 

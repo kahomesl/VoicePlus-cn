@@ -1,9 +1,9 @@
 package voice.features.playbackScreen
 
-import java.nio.charset.Charset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.nio.charset.Charset
 
 class LrcCaptionsTest {
   @Test fun repeatedTagsOffsetsAndSeekingUseFileTime() {

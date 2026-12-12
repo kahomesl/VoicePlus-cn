@@ -40,14 +40,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.abs
 import voice.core.data.ChapterId
 import voice.features.playbackScreen.CaptionCue
 import voice.features.playbackScreen.captionIndexAt
 import voice.features.playbackScreen.loadLocalCaptions
+import kotlin.math.abs
 
 @Composable
-internal fun CaptionStrip(audioFile: ChapterId?, positionMs: Long, modifier: Modifier) {
+internal fun CaptionStrip(
+  audioFile: ChapterId?,
+  positionMs: Long,
+  modifier: Modifier = Modifier,
+) {
   if (audioFile == null) return
   val context = LocalContext.current.applicationContext
   key(audioFile) {
@@ -83,11 +87,17 @@ internal fun CaptionStrip(audioFile: ChapterId?, positionMs: Long, modifier: Mod
 }
 
 @Composable
-private fun CaptionWindow(cues: List<CaptionCue>, index: Int) {
+private fun CaptionWindow(
+  cues: List<CaptionCue>,
+  index: Int,
+) {
   val colors = MaterialTheme.colorScheme
   val text = cues[index].text
   val style = MaterialTheme.typography.titleMedium.copy(
-    fontSize = 18.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+    fontSize = 18.sp,
+    lineHeight = 25.sp,
+    fontWeight = FontWeight.SemiBold,
+    textAlign = TextAlign.Center,
   )
   val measurer = rememberTextMeasurer()
   BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -109,7 +119,10 @@ private fun CaptionWindow(cues: List<CaptionCue>, index: Int) {
 }
 
 @Composable
-private fun ContextLine(text: String?, modifier: Modifier) {
+private fun ContextLine(
+  text: String?,
+  modifier: Modifier = Modifier,
+) {
   Box(modifier.fillMaxWidth().clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
     if (!text.isNullOrBlank()) {
       Text(

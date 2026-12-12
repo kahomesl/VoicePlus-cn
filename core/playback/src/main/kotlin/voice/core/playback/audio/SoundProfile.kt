@@ -30,7 +30,10 @@ data class SoundProfile(
 
   val canEditBands: Boolean get() = enabled && preset == SoundPreset.Custom
 
-  fun withBand(index: Int, gain: Int): SoundProfile {
+  fun withBand(
+    index: Int,
+    gain: Int,
+  ): SoundProfile {
     if (!canEditBands) return this
     return copy(custom = custom.toMutableList().apply { set(index, gain.coerceIn(-12, 12)) })
   }

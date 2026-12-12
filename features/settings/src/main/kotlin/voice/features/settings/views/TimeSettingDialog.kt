@@ -26,9 +26,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import voice.core.ui.GlassAlertDialog
 import voice.core.ui.libraryAccent
+import kotlin.math.roundToInt
 import voice.core.strings.R as StringsR
 
 @Composable
@@ -40,10 +40,12 @@ fun TimeSettingDialog(
   maxSeconds: Int,
   onSecondsConfirm: (Int) -> Unit,
   onDismiss: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
   var sliderValue by remember { mutableFloatStateOf(currentSeconds.toFloat()) }
   GlassAlertDialog(
     onDismissRequest = onDismiss,
+    modifier = modifier,
     title = {
       Text(text = title)
     },

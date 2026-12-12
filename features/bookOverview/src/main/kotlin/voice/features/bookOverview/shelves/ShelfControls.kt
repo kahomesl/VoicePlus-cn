@@ -116,7 +116,8 @@ private fun BarButton(
   val pressed by source.collectIsPressedAsState()
   val scale by animateFloatAsState(
     if (pressed) .90f else 1f,
-    spring(dampingRatio = .72f, stiffness = 550f), label = "Toolbar press",
+    spring(dampingRatio = .72f, stiffness = 550f),
+    label = "Toolbar press",
   )
   IconButton(onClick = onClick, interactionSource = source) {
     Box(
@@ -223,94 +224,96 @@ internal fun ShelfLibraryBar(
           }
         }
       }
-    } else GlassTopAppBar(
-      backdrop = backdrop,
-      title = {
-        Text(
-          if (model.selecting) {
-            pluralStringResource(
-              StringsR.plurals.library_selected,
-              model.selected.size,
-              model.selected.size,
-            )
-          } else {
-            stringResource(StringsR.string.library_organise)
-          },
-          maxLines = 1,
-          autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize),
-          overflow = TextOverflow.Ellipsis,
-        )
-      },
-      navigationIcon = if (model.selecting) {
-        {
-          IconButton(onClick = model::cancelSelection) {
-            Icon(Icons.Outlined.Close, stringResource(StringsR.string.library_cancel_selection))
+    } else {
+      GlassTopAppBar(
+        backdrop = backdrop,
+        title = {
+          Text(
+            if (model.selecting) {
+              pluralStringResource(
+                StringsR.plurals.library_selected,
+                model.selected.size,
+                model.selected.size,
+              )
+            } else {
+              stringResource(StringsR.string.library_organise)
+            },
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize),
+            overflow = TextOverflow.Ellipsis,
+          )
+        },
+        navigationIcon = if (model.selecting) {
+          {
+            IconButton(onClick = model::cancelSelection) {
+              Icon(Icons.Outlined.Close, stringResource(StringsR.string.library_cancel_selection))
+            }
           }
-        }
-      } else null,
-      actions = {
-        if (model.selecting && model.selectionDestination == null) {
-          IconButton(onClick = onRemoveSelection, enabled = model.selected.isNotEmpty() && !model.busy) {
-            Icon(Icons.Outlined.Delete, stringResource(StringsR.string.library_remove_selected))
+        } else {
+          null
+        },
+        actions = {
+          if (model.selecting && model.selectionDestination == null) {
+            IconButton(onClick = onRemoveSelection, enabled = model.selected.isNotEmpty() && !model.busy) {
+              Icon(Icons.Outlined.Delete, stringResource(StringsR.string.library_remove_selected))
+            }
           }
-        }
-        if (model.selecting && !model.individualSelection) {
-          TextButton(onClick = model::moveSelection, enabled = model.selected.isNotEmpty() && !model.busy) {
-            Text(
-              if (model.selectionDestination ==
-                null
-              ) {
-                stringResource(StringsR.string.library_move)
-              } else {
-                stringResource(StringsR.string.series_done_adding)
-              },
-            )
+          if (model.selecting && !model.individualSelection) {
+            TextButton(onClick = model::moveSelection, enabled = model.selected.isNotEmpty() && !model.busy) {
+              Text(
+                if (model.selectionDestination == null) {
+                  stringResource(StringsR.string.library_move)
+                } else {
+                  stringResource(StringsR.string.series_done_adding)
+                },
+              )
+            }
+          } else if (model.organising) {
+            TextButton(onClick = model::finishOrganising) { Text(stringResource(StringsR.string.series_done_adding)) }
           }
-        } else if (model.organising) {
-          TextButton(onClick = model::finishOrganising) { Text(stringResource(StringsR.string.series_done_adding)) }
-        }
-        // Only selecting and organising have extra actions; the plain library has none left to hide.
-        if ((model.selecting && !model.individualSelection) || model.organising) {
-          Box {
-            IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreHoriz, stringResource(StringsR.string.library_options)) }
-            DropdownMenu(menu, onDismissRequest = { menu = false }) {
-              fun action(block: () -> Unit): () -> Unit = {
-                menu = false
-                block()
-              }
-              if (model.selecting) {
-                DropdownMenuItem(text = {
-                  Text(stringResource(StringsR.string.library_add_to_series))
-                }, enabled = model.selected.isNotEmpty(), onClick = action(onAddToSeries))
-              } else if (model.organising) {
-                DropdownMenuItem(
-                  text = { Text(stringResource(StringsR.string.library_new_shelf)) },
-                  onClick = action {
-                    model.dialog =
-                      ShelfDialog.Name(null)
-                  },
-                )
-                DropdownMenuItem(
-                  text = { Text(stringResource(StringsR.string.library_reorder_shelves)) },
-                  enabled = organisation.shelves.size > 2,
-                  onClick = action {
-                    model.beginOrder(
-                      null,
-                      organisation.shelves.filterNot {
-                        it.id == LibraryShelf.OTHER
-                      }.sortedBy { it.position }.map { it.id },
-                    )
-                  },
-                )
-                DropdownMenuItem(text = {
-                  Text(stringResource(StringsR.string.library_select_books))
-                }, onClick = action { model.beginSelection() })
+          // Only selecting and organising have extra actions; the plain library has none left to hide.
+          if ((model.selecting && !model.individualSelection) || model.organising) {
+            Box {
+              IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreHoriz, stringResource(StringsR.string.library_options)) }
+              DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                fun action(block: () -> Unit): () -> Unit = {
+                  menu = false
+                  block()
+                }
+                if (model.selecting) {
+                  DropdownMenuItem(text = {
+                    Text(stringResource(StringsR.string.library_add_to_series))
+                  }, enabled = model.selected.isNotEmpty(), onClick = action(onAddToSeries))
+                } else if (model.organising) {
+                  DropdownMenuItem(
+                    text = { Text(stringResource(StringsR.string.library_new_shelf)) },
+                    onClick = action {
+                      model.dialog =
+                        ShelfDialog.Name(null)
+                    },
+                  )
+                  DropdownMenuItem(
+                    text = { Text(stringResource(StringsR.string.library_reorder_shelves)) },
+                    enabled = organisation.shelves.size > 2,
+                    onClick = action {
+                      model.beginOrder(
+                        null,
+                        organisation.shelves.filterNot {
+                          it.id == LibraryShelf.OTHER
+                        }.sortedBy { it.position }.map { it.id },
+                      )
+                    },
+                  )
+                  DropdownMenuItem(text = {
+                    Text(stringResource(StringsR.string.library_select_books))
+                  }, onClick = action { model.beginSelection() })
+                }
               }
             }
           }
-        }
-      },
-    )
+        },
+      )
+    }
     if (model.organising) {
       Text(
         stringResource(StringsR.string.library_organise_hint),
@@ -433,9 +436,12 @@ internal fun ShelfControls(
           ShelfDialog.Filter -> stringResource(StringsR.string.library_filter)
         }
         Text(
-          title, Modifier.padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 12.dp).semantics { heading() },
-          style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-          maxLines = 2, overflow = TextOverflow.Ellipsis,
+          title,
+          Modifier.padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 12.dp).semantics { heading() },
+          style = MaterialTheme.typography.headlineSmall,
+          fontWeight = FontWeight.Bold,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
         )
         Column(
           Modifier.padding(horizontal = 16.dp).padding(bottom = 18.dp).libraryGlass(RoundedCornerShape(24.dp))
@@ -443,7 +449,10 @@ internal fun ShelfControls(
         ) {
           when (dialog) {
             is ShelfDialog.Menu -> {
-              LibraryActionRow(stringResource(StringsR.string.library_sort), Icons.AutoMirrored.Outlined.Sort) { model.dialog = ShelfDialog.Sort(dialog.id) }
+              LibraryActionRow(stringResource(StringsR.string.library_sort), Icons.AutoMirrored.Outlined.Sort) {
+                model.dialog =
+                  ShelfDialog.Sort(dialog.id)
+              }
               LibraryActionRow(
                 if (model.filter == ShelfFilter.ALL) {
                   stringResource(StringsR.string.library_rearrange)
@@ -462,8 +471,14 @@ internal fun ShelfControls(
                 model.beginOrganising()
               }
               if (dialog.id != LibraryShelf.OTHER) {
-                LibraryActionRow(stringResource(StringsR.string.library_rename), Icons.Outlined.Edit) { model.dialog = ShelfDialog.Name(dialog.id, name(dialog.id)) }
-                LibraryActionRow(stringResource(StringsR.string.library_remove_shelf), Icons.Outlined.Delete, destructive = true) { model.dialog = ShelfDialog.Remove(dialog.id) }
+                LibraryActionRow(stringResource(StringsR.string.library_rename), Icons.Outlined.Edit) {
+                  model.dialog =
+                    ShelfDialog.Name(dialog.id, name(dialog.id))
+                }
+                LibraryActionRow(stringResource(StringsR.string.library_remove_shelf), Icons.Outlined.Delete, destructive = true) {
+                  model.dialog =
+                    ShelfDialog.Remove(dialog.id)
+                }
               }
             }
             is ShelfDialog.Sort -> {
@@ -479,7 +494,9 @@ internal fun ShelfControls(
               )
               organisation.shelves.sortedBy {
                 it.position
-              }.forEach { shelf -> LibraryActionRow(name(shelf.id), Icons.Outlined.Folder, enabled = !model.busy) { model.moveTo(shelf.id) } }
+              }.forEach { shelf ->
+                LibraryActionRow(name(shelf.id), Icons.Outlined.Folder, enabled = !model.busy) { model.moveTo(shelf.id) }
+              }
             }
             ShelfDialog.Filter -> {
               listOf(

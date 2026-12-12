@@ -98,10 +98,12 @@ class ShelfViewModelTest {
   @Test fun `selecting from a book menu keeps the chosen series members independent`() {
     val first = BookId("one")
     val second = BookId("two")
-    val state = LibraryOrganisation(placements = listOf(
-      LibraryPlacement(first.value, position = 0, seriesId = "s", seriesPosition = 0),
-      LibraryPlacement(second.value, position = 0, seriesId = "s", seriesPosition = 1),
-    ))
+    val state = LibraryOrganisation(
+      placements = listOf(
+        LibraryPlacement(first.value, position = 0, seriesId = "s", seriesPosition = 0),
+        LibraryPlacement(second.value, position = 0, seriesId = "s", seriesPosition = 1),
+      ),
+    )
     model.beginSelection(first)
     model.selected shouldBe setOf(first)
     model.toggle(setOf(second), state)

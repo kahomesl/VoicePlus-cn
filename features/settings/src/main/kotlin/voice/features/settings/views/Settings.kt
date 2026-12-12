@@ -153,7 +153,9 @@ private fun Settings(
               icon = Icons.Outlined.Refresh,
               tint = Color(0xFF12A886),
               title = stringResource(StringsR.string.rescan),
-              summary = stringResource(if (viewState.scanningLibrary) StringsR.string.library_scan_running else StringsR.string.library_scan_summary),
+              summary = stringResource(
+                if (viewState.scanningLibrary) StringsR.string.library_scan_running else StringsR.string.library_scan_summary,
+              ),
               modifier = Modifier.clickable(enabled = !viewState.scanningLibrary, onClick = listener::rescanLibrary),
             )
             SettingsDivider()

@@ -12,9 +12,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import java.text.DecimalFormat
 import voice.core.ui.GlassAlertDialog
 import voice.features.playbackScreen.view.PlayerSlider
+import java.text.DecimalFormat
 import voice.core.strings.R as StringsR
 
 @Composable

@@ -121,7 +121,11 @@ internal fun NowPlayingBar(
         }
         val playInteraction = remember { MutableInteractionSource() }
         val pressed by playInteraction.collectIsPressedAsState()
-        val scale by animateFloatAsState(if (pressed) .86f else 1f, spring(dampingRatio = .70f, stiffness = 480f), label = "Mini player press")
+        val scale by animateFloatAsState(
+          if (pressed) .86f else 1f,
+          spring(dampingRatio = .70f, stiffness = 480f),
+          label = "Mini player press",
+        )
         IconButton(onClick = onPlayPause, interactionSource = playInteraction) {
           Icon(
             if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,

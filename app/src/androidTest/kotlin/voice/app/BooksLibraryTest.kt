@@ -24,9 +24,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import dev.zacsweers.metro.Inject
 import io.kotest.matchers.shouldBe
-import java.io.File
-import java.time.Instant
-import kotlin.math.abs
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -46,6 +43,9 @@ import voice.core.data.store.OnboardingCompletedStore
 import voice.core.scanner.MediaScanTrigger
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import java.io.File
+import java.time.Instant
+import kotlin.math.abs
 
 /** Real navigation/settings with long titles. Optional local artwork is never bundled in the app. */
 @OptIn(ExperimentalTestApi::class)

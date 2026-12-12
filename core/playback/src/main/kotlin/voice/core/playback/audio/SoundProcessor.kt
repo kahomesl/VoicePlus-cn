@@ -41,14 +41,22 @@ internal class SoundProcessor(private val profile: () -> SoundProfile) : BaseAud
   }
 }
 
-internal class SoundDsp(private val rate: Int, private val channels: Int, initial: SoundProfile) {
+internal class SoundDsp(
+  private val rate: Int,
+  private val channels: Int,
+  initial: SoundProfile,
+) {
   private var target = initial
   private var current = Bank(initial, rate, channels)
   private var previous: Bank? = null
   private val fadeFrames = (rate * 0.015).roundToInt().coerceAtLeast(1)
   private var remaining = 0
 
-  fun process(profile: SoundProfile, input: ByteBuffer, out: ByteBuffer) {
+  fun process(
+    profile: SoundProfile,
+    input: ByteBuffer,
+    out: ByteBuffer,
+  ) {
     while (input.hasRemaining()) {
       // Finish an in-flight transition before coalescing subsequent slider events.
       if (remaining == 0 && profile !== target && profile != target) {
@@ -78,7 +86,11 @@ internal class SoundDsp(private val rate: Int, private val channels: Int, initia
     }
   }
 
-  private class Bank(profile: SoundProfile, rate: Int, channels: Int) {
+  private class Bank(
+    profile: SoundProfile,
+    rate: Int,
+    channels: Int,
+  ) {
     private val bands = profile.bands
     private val active = bandFrequencies.indices.filter { profile.enabled && bands[it] != 0 && bandFrequencies[it] * 2 < rate }
     private val filters = active.map { Peak(bandFrequencies[it], bands[it], rate, channels) }.toTypedArray()
@@ -87,7 +99,10 @@ internal class SoundDsp(private val rate: Int, private val channels: Int, initia
     private val gain = 10.0.pow(profile.boost / 20.0)
     val dry = !profile.enabled || (filters.isEmpty() && profile.boost == 0f)
 
-    fun sample(raw: Double, channel: Int): Double {
+    fun sample(
+      raw: Double,
+      channel: Int,
+    ): Double {
       if (dry) return raw
       var value = raw * preamp
       for (filter in filters) value = filter.apply(value, channel)
@@ -101,7 +116,12 @@ internal class SoundDsp(private val rate: Int, private val channels: Int, initia
   }
 
   // RBJ peaking biquad, transposed direct form II. Each channel has its own delay line.
-  private class Peak(hz: Int, db: Int, rate: Int, channels: Int) {
+  private class Peak(
+    hz: Int,
+    db: Int,
+    rate: Int,
+    channels: Int,
+  ) {
     private val w = 2 * PI * hz / rate
     private val amplitude = 10.0.pow(db / 40.0)
     private val alpha = sin(w) / (2 * 1.2)
@@ -113,7 +133,10 @@ internal class SoundDsp(private val rate: Int, private val channels: Int, initia
     private val z1 = DoubleArray(channels)
     private val z2 = DoubleArray(channels)
 
-    fun apply(x: Double, ch: Int): Double {
+    fun apply(
+      x: Double,
+      ch: Int,
+    ): Double {
       val y = b0 * x + z1[ch]
       z1[ch] = b1 * (x - y) + z2[ch]
       z2[ch] = b2 * x - a2 * y

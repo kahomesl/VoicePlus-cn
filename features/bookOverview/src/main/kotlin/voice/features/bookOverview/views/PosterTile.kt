@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import voice.core.ui.GeneratedCover
-import voice.core.ui.PosterAspectRatio
+import voice.core.ui.POSTER_ASPECT_RATIO
 import voice.core.ui.generatedCoverColor
 import voice.features.bookOverview.overview.BookOverviewItemViewState
 
@@ -44,12 +46,12 @@ internal fun PosterTile(
   lead: BookOverviewItemViewState,
   portrait: Boolean,
   compact: Boolean,
+  artwork: @Composable BoxScope.((Color) -> Unit) -> Unit,
+  progress: @Composable () -> Unit,
   modifier: Modifier = Modifier,
   detailsModifier: Modifier = Modifier,
   stacked: Boolean = false,
-  artwork: @Composable BoxScope.((Color) -> Unit) -> Unit,
-  progress: @Composable () -> Unit,
-  details: @Composable () -> Unit,
+  details: @Composable ColumnScope.() -> Unit,
 ) {
   var tint by remember(lead.cover, lead.name) { mutableStateOf(generatedCoverColor(lead.name)) }
   // Keep the single and series captions on one baseline. A stack floats directly on the library.
@@ -70,7 +72,7 @@ internal fun PosterTile(
   Box(modifier.fillMaxWidth().then(finish)) {
     if (!stacked) Box(detailsModifier.matchParentSize().background(edge))
     Column(verticalArrangement = Arrangement.spacedBy(-overlap)) {
-      Box(Modifier.fillMaxWidth().aspectRatio(if (portrait) PosterAspectRatio else 1f)) {
+      Box(Modifier.fillMaxWidth().aspectRatio(if (portrait) POSTER_ASPECT_RATIO else 1f)) {
         artwork { tint = it }
         if (!stacked) {
           Box(
@@ -94,9 +96,8 @@ internal fun PosterTile(
           horizontal = inset,
           vertical = 8.dp,
         ),
-      ) {
-        details()
-      }
+        content = details,
+      )
     }
     Box(
       Modifier.align(Alignment.BottomStart).fillMaxWidth()
@@ -118,7 +119,8 @@ internal fun PosterImage(
   val cover = book.cover
   if (cover == null) {
     PosterPlaceholder(book.name, modifier, book.author)
-    LaunchedEffect(book.id) { onCoverReady() }
+    val currentOnCoverReady by rememberUpdatedState(onCoverReady)
+    LaunchedEffect(book.id) { currentOnCoverReady() }
     return
   }
   val context = LocalContext.current
@@ -165,6 +167,10 @@ private fun Bitmap.footerColor(): Color {
 }
 
 @Composable
-internal fun PosterPlaceholder(name: String, modifier: Modifier = Modifier, author: String? = null) {
+internal fun PosterPlaceholder(
+  name: String,
+  modifier: Modifier = Modifier,
+  author: String? = null,
+) {
   GeneratedCover(name, modifier, author)
 }

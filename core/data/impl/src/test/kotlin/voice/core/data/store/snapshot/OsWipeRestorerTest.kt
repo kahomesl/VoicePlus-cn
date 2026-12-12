@@ -540,7 +540,7 @@ class OsWipeRestorerTest {
   @Test
   fun `the restore keeps the cover the scan just extracted instead of clobbering it`() = runTest {
     val (dune, duneChapters) = snapshotBookOf("primary:Books/Dune", listOf("01.mp3"), "01.mp3", position = 400, lastPlayed = 5_000)
-    val scannedCover = java.io.File("/data/fresh-install/bookCovers/dune.png")
+    val scannedCover = java.io.File("/data/fresh-install/bookCovers/dune.png").absoluteFile
     onScan = {
       scanInBook("primary:Books/Dune", listOf("01.mp3"))
       val scanned = db.bookContentDao().all().single()

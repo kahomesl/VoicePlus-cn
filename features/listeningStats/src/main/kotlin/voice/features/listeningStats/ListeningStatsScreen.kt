@@ -81,11 +81,6 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
-import java.text.DecimalFormat
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.launch
 import voice.core.common.rootGraphAs
 import voice.core.ui.BookshelfCover
@@ -94,6 +89,11 @@ import voice.core.ui.GlassTopAppBar
 import voice.core.ui.RatingStars
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
+import java.text.DecimalFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
 

@@ -33,7 +33,11 @@ public interface AudiobookFolders {
   public suspend fun isManaged(bookId: BookId): Boolean
 
   /** Serialize a book write with removal of its folder. */
-  public suspend fun whileConfigured(source: Uri, type: FolderType, action: suspend () -> Unit)
+  public suspend fun whileConfigured(
+    source: Uri,
+    type: FolderType,
+    action: suspend () -> Unit,
+  )
 }
 
 public data class DocumentFileWithUri(

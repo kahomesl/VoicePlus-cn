@@ -6,6 +6,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import voice.core.ui.GlassAlertDialog
 import voice.core.strings.R as StringsR
@@ -16,6 +17,7 @@ fun TimePickerDialog(
   initialMinute: Int,
   onConfirm: (TimePickerState) -> Unit,
   onDismiss: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
   val timePickerState = rememberTimePickerState(
     initialHour = initialHour,
@@ -24,6 +26,7 @@ fun TimePickerDialog(
 
   GlassAlertDialog(
     onDismissRequest = onDismiss,
+    modifier = modifier,
     dismissButton = {
       TextButton(onClick = { onDismiss() }) {
         Text(stringResource(id = StringsR.string.dialog_cancel))

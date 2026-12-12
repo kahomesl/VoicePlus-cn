@@ -117,7 +117,11 @@ internal fun BookSearchContent(
   }
 }
 
-private fun LazyListScope.suggestions(values: List<String>, authors: Boolean, onQueryChange: (String) -> Unit) {
+private fun LazyListScope.suggestions(
+  values: List<String>,
+  authors: Boolean,
+  onQueryChange: (String) -> Unit,
+) {
   itemsIndexed(values) { index, value ->
     val top = if (index == 0) 20.dp else 0.dp
     val bottom = if (index == values.lastIndex) 20.dp else 0.dp
@@ -128,7 +132,9 @@ private fun LazyListScope.suggestions(values: List<String>, authors: Boolean, on
       leadingContent = {
         Icon(
           imageVector = if (authors) Icons.Outlined.Person else Icons.Outlined.History,
-          contentDescription = stringResource(if (authors) StringsR.string.cover_search_author else StringsR.string.cover_search_icon_recent),
+          contentDescription = stringResource(
+            if (authors) StringsR.string.cover_search_author else StringsR.string.cover_search_icon_recent,
+          ),
           tint = if (authors) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
       },

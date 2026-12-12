@@ -43,7 +43,8 @@ class SoundEffectStoreTest {
   }
 
   @Suppress("DEPRECATION")
-  @Test fun media3KeepsProcessorAvailableAndFlushResetsChapterHistory() {
+  @Test
+  fun media3KeepsProcessorAvailableAndFlushResetsChapterHistory() {
     var target = SoundProfile()
     val processor = SoundProcessor { target }
     processor.configure(AudioFormat(44100, 2, C.ENCODING_PCM_16BIT))

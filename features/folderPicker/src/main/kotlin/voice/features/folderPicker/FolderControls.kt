@@ -57,7 +57,13 @@ internal fun FolderAction(
         alpha = if (enabled) 1f else .5f
       }
       .then(surface)
-      .clickable(interactionSource = interaction, indication = LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick)
+      .clickable(
+        interactionSource = interaction,
+        indication = LocalIndication.current,
+        enabled = enabled,
+        role = Role.Button,
+        onClick = onClick,
+      )
       .heightIn(min = if (primary) 56.dp else 50.dp)
       .padding(horizontal = 20.dp, vertical = 10.dp),
     horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
@@ -74,7 +80,10 @@ internal fun FolderAction(
 }
 
 @Composable
-internal fun FolderGlyph(icon: ImageVector, description: String? = null) {
+internal fun FolderGlyph(
+  icon: ImageVector,
+  description: String? = null,
+) {
   val accent = libraryAccent()
   Box(
     modifier = Modifier.size(40.dp).background(accent.copy(alpha = 0.12f), RoundedCornerShape(13.dp)),

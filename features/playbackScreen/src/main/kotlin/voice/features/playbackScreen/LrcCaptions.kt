@@ -4,7 +4,10 @@ import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
 
-internal data class CaptionCue(val startMs: Long, val text: String)
+internal data class CaptionCue(
+  val startMs: Long,
+  val text: String,
+)
 
 private val timeTag = Regex("""\[(\d{1,7}):([0-5]\d)(?:[.:](\d{1,3}))?]""")
 private val offsetTag = Regex("""\[offset:\s*([+-]?\d{1,9})\s*]""", RegexOption.IGNORE_CASE)
@@ -51,7 +54,9 @@ internal fun decodeLrc(bytes: ByteArray): String {
   if (bytes.size >= 2) {
     if ((bytes[0] == 0xff.toByte() && bytes[1] == 0xfe.toByte()) ||
       (bytes[0] == 0xfe.toByte() && bytes[1] == 0xff.toByte())
-    ) return bytes.toString(Charsets.UTF_16)
+    ) {
+      return bytes.toString(Charsets.UTF_16)
+    }
   }
   return try {
     Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()

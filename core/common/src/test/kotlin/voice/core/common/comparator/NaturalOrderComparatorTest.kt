@@ -165,7 +165,8 @@ class NaturalOrderComparatorTest {
   @Test
   fun uriComparatorFiles() {
     val expected = testFiles()
-    val uris = expected.map { Uri.fromFile(it) }
+    // Uri.fromFile treats Windows backslashes as part of a single Android path segment.
+    val uris = expected.map { Uri.parse(it.toURI().toASCIIString()) }
 
     uris.sortedWith(NaturalOrderComparator.uriComparator)
       .shouldContainExactly(uris)

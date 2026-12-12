@@ -63,15 +63,22 @@ internal class MediaScanner(
     val hidden = excluded + decisions.ignored
     val members = mutableMapOf<String, LocatedBook>()
     val newMerges = decisions.merged.keys.intersect(decisions.approved)
-    val owned = if (newMerges.isEmpty()) emptySet() else library.asSequence()
-      .filter { it.id.value !in newMerges && (it.isActive || it.id.value in excluded) }
-      .flatMap { it.chapters }.map { it.value.toUri().documentKey() }.toSet()
+    val owned = if (newMerges.isEmpty()) {
+      emptySet()
+    } else {
+      library.asSequence()
+        .filter { it.id.value !in newMerges && (it.isActive || it.id.value in excluded) }
+        .flatMap { it.chapters }.map { it.value.toUri().documentKey() }.toSet()
+    }
 
     for ((sourceType, sources) in folders) {
       for (source in sources) {
         val merged = decisions.merged.filterValues { it.sourceType == sourceType && it.source == source.uri.toString() }
         val memberIds = merged.values.flatMapTo(mutableSetOf()) { it.members }
-        suspend fun discover(file: CachedDocumentFile, folderName: String) {
+        suspend fun discover(
+          file: CachedDocumentFile,
+          folderName: String,
+        ) {
           currentCoroutineContext().ensureActive()
           val id = file.uri.toString()
           if (id in hidden) return
@@ -106,7 +113,9 @@ internal class MediaScanner(
     }
 
     val approvals = files.keys.filterTo(mutableSetOf()) { it in decisions.approved || imported[it]?.isActive != true }
-    val previousBooks = if (approvals.isEmpty()) null else {
+    val previousBooks = if (approvals.isEmpty()) {
+      null
+    } else {
       val fullyListed = roots.all { root -> root.walk().all { !it.isDirectory || it.childrenListed } } &&
         audiobookFolders.withoutAccess().first().values.all { it.isEmpty() }
       PreviousBooks(
@@ -153,7 +162,10 @@ internal class MediaScanner(
     val source: CachedDocumentFile,
     val sourceType: FolderType,
   ) {
-    suspend fun candidate(hidden: Set<String>, count: Int = file.audioFileCount()): ImportCandidate {
+    suspend fun candidate(
+      hidden: Set<String>,
+      count: Int = file.audioFileCount(),
+    ): ImportCandidate {
       val separate = if (file.isDirectory) file.previewBooks(FolderType.Root, hidden).size else null
       val authors = if (file.isDirectory) file.previewBooks(FolderType.Author, hidden).size else null
       val recommendation = when (val guess = file.guessBookMode()) {
@@ -188,7 +200,9 @@ internal class MediaScanner(
     val existing = contentRepo.get(id)
     if (existing != null && !chapterIds.toHashSet().containsAll(existing.chapters) &&
       file.walk().any { it.isDirectory && (!it.childrenListed || it.children.isEmpty()) }
-    ) return false
+    ) {
+      return false
+    }
 
     var completed = false
     audiobookFolders.whileConfigured(book.source.uri, book.sourceType) {

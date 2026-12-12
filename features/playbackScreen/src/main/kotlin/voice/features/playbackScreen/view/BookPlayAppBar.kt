@@ -43,11 +43,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.text.DecimalFormat
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import voice.core.data.PlaybackToolbarAction
 import voice.core.strings.R
 import voice.core.ui.glassSurface
 import voice.features.playbackScreen.BookPlayViewState
+import java.text.DecimalFormat
 
 @Composable
 internal fun BookPlayAppBar(
@@ -79,6 +80,7 @@ internal fun BookPlayAppBar(
 internal fun PlaybackShortcuts(
   viewState: BookPlayViewState,
   pinnedActions: List<PlaybackToolbarAction>,
+  backdrop: LayerBackdrop?,
   onActionClick: (PlaybackToolbarAction) -> Unit,
   onSleepTimerClick: () -> Unit,
   onBookmarkLongClick: () -> Unit,
@@ -88,7 +90,7 @@ internal fun PlaybackShortcuts(
   val tint = lerp(colors.surface, colors.primaryContainer, .30f)
   CompositionLocalProvider(LocalContentColor provides colors.onSurface.copy(alpha = .80f)) {
     Row(
-      Modifier.glassSurface(CircleShape, LocalPlayerBackdrop.current, tint)
+      Modifier.glassSurface(CircleShape, backdrop, tint)
         .horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 1.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -100,7 +102,11 @@ internal fun PlaybackShortcuts(
             Icons.Outlined.BedtimeOff
           },
           contentDescription = stringResource(id = R.string.action_sleep),
-          tint = if (viewState.sleepTimerState is BookPlayViewState.SleepTimerViewState.Enabled) colors.primary else LocalContentColor.current,
+          tint = if (viewState.sleepTimerState is BookPlayViewState.SleepTimerViewState.Enabled) {
+            colors.primary
+          } else {
+            LocalContentColor.current
+          },
         )
       }
       pinnedActions.forEach { action ->

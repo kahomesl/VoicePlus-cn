@@ -6,6 +6,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -55,8 +56,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.text.NumberFormat
-import kotlin.math.floor
 import voice.core.data.BookId
 import voice.core.ui.sharedBookCover
 import voice.features.bookOverview.overview.BookOverviewItemViewState
@@ -67,6 +66,8 @@ import voice.features.bookOverview.shelves.LibraryEntryTile
 import voice.features.bookOverview.shelves.LibrarySection
 import voice.features.bookOverview.shelves.LibraryShelfDragState
 import voice.features.bookOverview.shelves.boundsInRootOrNull
+import java.text.NumberFormat
+import kotlin.math.floor
 import voice.core.strings.R as StringsR
 
 @Composable
@@ -300,7 +301,7 @@ internal fun GridBookBody(
 }
 
 @Composable
-private fun TileDetails(
+private fun ColumnScope.TileDetails(
   book: BookOverviewItemViewState,
   title: String,
   overline: String?,

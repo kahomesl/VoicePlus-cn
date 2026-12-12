@@ -18,7 +18,10 @@ import java.io.InputStream
 
 private const val MAX_LRC_BYTES = 4 * 1024 * 1024
 
-internal suspend fun loadLocalCaptions(context: Context, chapter: ChapterId): List<CaptionCue> = withContext(Dispatchers.IO) {
+internal suspend fun loadLocalCaptions(
+  context: Context,
+  chapter: ChapterId,
+): List<CaptionCue> = withContext(Dispatchers.IO) {
   try {
     val audio = chapter.value.toUri()
     val uri = when (audio.scheme) {
@@ -41,10 +44,15 @@ internal suspend fun loadLocalCaptions(context: Context, chapter: ChapterId): Li
   }
 }
 
-private fun matchesSidecar(audio: String, other: String): Boolean =
-  other.equals(audio.substringBeforeLast('.') + ".lrc", ignoreCase = true)
+private fun matchesSidecar(
+  audio: String,
+  other: String,
+): Boolean = other.equals(audio.substringBeforeLast('.') + ".lrc", ignoreCase = true)
 
-private suspend fun findSidecar(context: Context, audio: Uri): Uri? {
+private suspend fun findSidecar(
+  context: Context,
+  audio: Uri,
+): Uri? {
   if (!DocumentsContract.isTreeUri(audio)) return null
   val factory = RealCachedDocumentFileFactory(context)
   val target = DocumentsContract.getDocumentId(audio)
@@ -54,7 +62,10 @@ private suspend fun findSidecar(context: Context, audio: Uri): Uri? {
     null
   }
   fun directory(id: String) = factory.create(DocumentsContract.buildDocumentUriUsingTree(audio, id))
-  fun sibling(children: List<CachedDocumentFile>, track: CachedDocumentFile): Uri? {
+  fun sibling(
+    children: List<CachedDocumentFile>,
+    track: CachedDocumentFile,
+  ): Uri? {
     val name = track.name ?: return null
     return children.firstOrNull { it.isFile && it.name?.let { other -> matchesSidecar(name, other) } == true }?.uri
   }

@@ -60,16 +60,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import java.text.NumberFormat
-import kotlin.math.PI
-import kotlin.math.floor
-import kotlin.math.sin
 import voice.core.data.BookId
 import voice.core.ui.generatedCoverColor
 import voice.core.ui.rememberCoverColor
 import voice.core.ui.sharedBookCover
 import voice.features.bookOverview.overview.BookOverviewItemViewState
 import voice.features.bookOverview.series.LibraryEntry
+import java.text.NumberFormat
+import kotlin.math.PI
+import kotlin.math.floor
+import kotlin.math.sin
 
 @Composable
 internal fun CurrentListeningStrip(
@@ -99,7 +99,10 @@ internal fun CurrentListeningStrip(
           val right = if (layoutDirection == LayoutDirection.Ltr) end else start
           if (left > 0) drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), 0f, left), blendMode = BlendMode.DstIn)
           if (right > 0) {
-            drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - right, size.width), blendMode = BlendMode.DstIn)
+            drawRect(
+              Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - right, size.width),
+              blendMode = BlendMode.DstIn,
+            )
           }
         },
     ) {
@@ -171,28 +174,43 @@ internal fun CurrentListeningCard(
       )
       Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(
-          book.name, style = MaterialTheme.typography.titleLarge, fontSize = 19.sp, lineHeight = 24.sp,
-          fontWeight = FontWeight.Bold, color = Color.White,
-          maxLines = if (chapter == null) 2 else 1, overflow = TextOverflow.Ellipsis,
+          book.name,
+          style = MaterialTheme.typography.titleLarge,
+          fontSize = 19.sp,
+          lineHeight = 24.sp,
+          fontWeight = FontWeight.Bold,
+          color = Color.White,
+          maxLines = if (chapter == null) 2 else 1,
+          overflow = TextOverflow.Ellipsis,
         )
         if (chapter != null) {
           Text(
-            chapter, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = .92f),
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            chapter,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color.White.copy(alpha = .92f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
           )
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
           if (playing) PlayingIndicator()
           Text(
-            book.statusLabel(), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = .85f),
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            book.statusLabel(),
+            style = MaterialTheme.typography.bodySmall,
+            color = Color.White.copy(alpha = .85f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
           )
         }
       }
       Box(contentAlignment = Alignment.Center) {
         CircularProgressIndicator(
-          progress = { progress }, modifier = Modifier.size(49.dp), color = Color.White,
-          trackColor = Color.White.copy(alpha = .25f), strokeWidth = 2.25.dp, gapSize = 0.dp,
+          progress = { progress },
+          modifier = Modifier.size(49.dp),
+          color = Color.White,
+          trackColor = Color.White.copy(alpha = .25f),
+          strokeWidth = 2.25.dp,
+          gapSize = 0.dp,
         )
         Text(percent, color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
       }
@@ -208,7 +226,8 @@ private fun Modifier.listeningBackdrop(tint: Color): Modifier = drawWithCache {
   )
   val light = Brush.radialGradient(
     listOf(tint.copy(alpha = .26f), tint.copy(alpha = 0f)),
-    center = Offset(size.width, 0f), radius = size.width.coerceAtLeast(1f) * .5f,
+    center = Offset(size.width, 0f),
+    radius = size.width.coerceAtLeast(1f) * .5f,
   )
   onDrawBehind {
     drawRect(veil)
@@ -220,8 +239,10 @@ private fun Modifier.listeningBackdrop(tint: Color): Modifier = drawWithCache {
 @Composable
 private fun PlayingIndicator() {
   val phase by rememberInfiniteTransition(label = "Listening").animateFloat(
-    0f, (2 * PI).toFloat(),
-    infiniteRepeatable(tween(1250, easing = LinearEasing)), label = "Playing bars",
+    0f,
+    (2 * PI).toFloat(),
+    infiniteRepeatable(tween(1250, easing = LinearEasing)),
+    label = "Playing bars",
   )
   Canvas(Modifier.size(15.dp, 13.dp)) {
     repeat(4) { i ->
@@ -235,7 +256,7 @@ private fun PlayingIndicator() {
 @Composable
 internal fun ListeningCover(
   book: BookOverviewItemViewState,
-  modifier: Modifier,
+  modifier: Modifier = Modifier,
   shape: Shape = MaterialTheme.shapes.small,
 ) {
   val cover = book.cover?.file

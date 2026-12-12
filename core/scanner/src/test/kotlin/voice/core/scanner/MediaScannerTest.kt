@@ -963,12 +963,19 @@ class MediaScannerTest {
         true
       }
       return ImportReview(
-        decisions, configuredFolders, FileBasedDocumentFactory, DispatcherProvider(), trigger,
+        decisions,
+        configuredFolders,
+        FileBasedDocumentFactory,
+        DispatcherProvider(),
+        trigger,
         excluded = mockk { every { data } returns excludedBooks },
       )
     }
 
-    suspend fun importFolder(type: FolderType, vararg roots: File) {
+    suspend fun importFolder(
+      type: FolderType,
+      vararg roots: File,
+    ) {
       val books = roots.flatMap { root -> FileBasedDocumentFile(root).bookFiles(type).map { it.first.uri.toString() } }
       decisions.updateData { it.approveBooks(books.toSet()) }
       scan(type, *roots)

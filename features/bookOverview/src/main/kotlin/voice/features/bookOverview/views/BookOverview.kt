@@ -62,8 +62,6 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
-import java.util.UUID
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.merge
@@ -108,6 +106,8 @@ import voice.features.upNext.UpNextSheet
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
 import voice.navigation.SharedTransitionNavEntryProvider
+import java.util.UUID
+import kotlin.time.Duration.Companion.seconds
 import voice.core.strings.R as StringsR
 
 @ContributesTo(AppScope::class)
@@ -241,8 +241,6 @@ fun BookOverviewScreen(
     bookOverviewViewModel.attach()
   }
   val viewState = bookOverviewViewModel.state()
-  // the app opens onto the library with its books, not onto an empty one that fills in
-  HoldSplashScreenWhile(viewState === BookOverviewViewState.Loading)
   val loaded = viewState !== BookOverviewViewState.Loading
   val libraryDrag = rememberLibraryShelfDragState(
     onDrop = shelfViewModel::dropOnShelf,
@@ -312,11 +310,17 @@ fun BookOverviewScreen(
   }
   val current = viewState.books[BookOverviewCategory.CURRENT].orEmpty().keys.toList()
   val individualBooks = shelfViewModel.selecting && shelfViewModel.individualSelection
-  val sections = remember(flatBooks, current, viewState.organisation, shelfViewModel.filter, sortInputs, viewState.upNext, individualBooks) {
-    librarySections(
-      flatBooks, current, viewState.organisation ?: LibraryOrganisation(), shelfViewModel.filter, viewState.upNext, individualBooks,
-    )
-  }
+  val sections =
+    remember(flatBooks, current, viewState.organisation, shelfViewModel.filter, sortInputs, viewState.upNext, individualBooks) {
+      librarySections(
+        flatBooks,
+        current,
+        viewState.organisation ?: LibraryOrganisation(),
+        shelfViewModel.filter,
+        viewState.upNext,
+        individualBooks,
+      )
+    }
   val seriesEntries = sections.flatMap { it.entries }
   // Once the library has its books, not once a scan ends: a scan can run for long, and restoring then would
   // jump a list the user already scrolled.
@@ -349,7 +353,9 @@ fun BookOverviewScreen(
   LaunchedEffect(loaded, openSeries, seriesEntries.map { it.key }) {
     if (loaded && openSeries != null && seriesEntries.none { it.key == openSeries }) openSeries = null
   }
-  Box {
+  Box(modifier = modifier) {
+    // Keep the splash visible until the first library contents are ready.
+    HoldSplashScreenWhile(!loaded)
     val overlayOpen =
       openSeries != null || shelfViewModel.dialog != null || shelfViewModel.draft != null || seriesViewModel.state != null ||
         showBottomSheet || showUpNext
@@ -468,72 +474,71 @@ fun BookOverviewScreen(
         )
       }
     }
-  }
-  ShelfControls(
-    shelfViewModel,
-    viewState.organisation ?: LibraryOrganisation(),
-    sections,
-    flatBooks,
-    viewState.layoutMode,
-    viewState.booksPerRow,
-  )
-  seriesViewModel.state?.let { editor ->
-    SeriesEditorSheet(
-      state = editor,
-      onDismiss = seriesViewModel::dismiss,
-      onNameChange = seriesViewModel::nameChanged,
-      onSuggestion = seriesViewModel::selectName,
-      onToggle = seriesViewModel::toggle,
-      onMove = seriesViewModel::move,
-      onSave = { seriesViewModel.save() },
-      onUngroup = { seriesViewModel.save(ungroup = true) },
-      onShelfChange = seriesViewModel::selectShelf,
-      jackets = viewState.layoutMode == BookOverviewLayoutMode.Books,
+    ShelfControls(
+      shelfViewModel,
+      viewState.organisation ?: LibraryOrganisation(),
+      sections,
+      flatBooks,
+      viewState.layoutMode,
+      viewState.booksPerRow,
     )
-  }
-  val deleteBookViewState = deleteBookViewModel.state.value
-  if (deleteBookViewState != null) {
-    DeleteBookDialog(
-      viewState = deleteBookViewState,
-      onDismiss = deleteBookViewModel::onDismiss,
-      onConfirmRemove = {
-        deleteBookViewModel.onConfirmRemove()
-        shelfViewModel.cancelSelection()
-      },
-      onToggleDeleteFiles = deleteBookViewModel::onToggleDeleteFiles,
-    )
-  }
-  if (showUpNext) UpNextSheet(onDismiss = { showUpNext = false })
-  val editBookDraft by editBookViewModel.state.collectAsState()
-  editBookDraft?.let { EditBookDialog(it, editBookViewModel) }
-  val aboutBook by remember(aboutBookViewModel) { aboutBookViewModel.state }.collectAsState(initial = null)
-  aboutBook?.let {
-    AboutBookSheet(it, onDismiss = aboutBookViewModel::dismiss, onRate = aboutBookViewModel::rate, onEdit = aboutBookViewModel::edit)
-  }
+    seriesViewModel.state?.let { editor ->
+      SeriesEditorSheet(
+        state = editor,
+        onDismiss = seriesViewModel::dismiss,
+        onNameChange = seriesViewModel::nameChanged,
+        onSuggestion = seriesViewModel::selectName,
+        onToggle = seriesViewModel::toggle,
+        onMove = seriesViewModel::move,
+        onSave = { seriesViewModel.save() },
+        onUngroup = { seriesViewModel.save(ungroup = true) },
+        onShelfChange = seriesViewModel::selectShelf,
+        jackets = viewState.layoutMode == BookOverviewLayoutMode.Books,
+      )
+    }
+    val deleteBookViewState = deleteBookViewModel.state.value
+    if (deleteBookViewState != null) {
+      DeleteBookDialog(
+        viewState = deleteBookViewState,
+        onDismiss = deleteBookViewModel::onDismiss,
+        onConfirmRemove = {
+          deleteBookViewModel.onConfirmRemove()
+          shelfViewModel.cancelSelection()
+        },
+        onToggleDeleteFiles = deleteBookViewModel::onToggleDeleteFiles,
+      )
+    }
+    if (showUpNext) UpNextSheet(onDismiss = { showUpNext = false })
+    val editBookDraft by editBookViewModel.state.collectAsState()
+    editBookDraft?.let { EditBookDialog(it, editBookViewModel) }
+    val aboutBook by remember(aboutBookViewModel) { aboutBookViewModel.state }.collectAsState(initial = null)
+    aboutBook?.let {
+      AboutBookSheet(it, onDismiss = aboutBookViewModel::dismiss, onRate = aboutBookViewModel::rate, onEdit = aboutBookViewModel::edit)
+    }
 
-  if (showBottomSheet) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    GlassSheet(
-      modifier = modifier,
-      sheetState = sheetState,
-      dragHandle = null,
-      content = {
-        BottomSheetContent(
-          state = bottomSheetViewModel.state.value,
-          onItemClick = { item ->
-            scope.launch {
-              sheetState.hide()
-              showBottomSheet = false
-              if (item == BottomSheetItem.SelectBooks) bookOverviewViewModel.onSearchActiveChange(false)
-              bottomSheetViewModel.onItemClick(item)
-            }
-          },
-        )
-      },
-      onDismissRequest = {
-        showBottomSheet = false
-      },
-    )
+    if (showBottomSheet) {
+      val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+      GlassSheet(
+        sheetState = sheetState,
+        dragHandle = null,
+        content = {
+          BottomSheetContent(
+            state = bottomSheetViewModel.state.value,
+            onItemClick = { item ->
+              scope.launch {
+                sheetState.hide()
+                showBottomSheet = false
+                if (item == BottomSheetItem.SelectBooks) bookOverviewViewModel.onSearchActiveChange(false)
+                bottomSheetViewModel.onItemClick(item)
+              }
+            },
+          )
+        },
+        onDismissRequest = {
+          showBottomSheet = false
+        },
+      )
+    }
   }
 }
 
