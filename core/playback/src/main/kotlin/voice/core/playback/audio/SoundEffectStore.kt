@@ -1,6 +1,7 @@
 package voice.core.playback.audio
 
 import android.content.Context
+import androidx.core.content.edit
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -42,11 +43,12 @@ class SoundEffectStore(context: Context) {
     enabled: Boolean,
     fallback: Float,
   ) {
-    val edit = prefs.edit()
-    if (enabled && !prefs.contains("book/${book.value}")) {
-      edit.putString("book/${book.value}", Json.encodeToString(profile(book, fallback)))
+    prefs.edit {
+      if (enabled && !prefs.contains("book/${book.value}")) {
+        putString("book/${book.value}", Json.encodeToString(profile(book, fallback)))
+      }
+      putBoolean("override/${book.value}", enabled)
     }
-    edit.putBoolean("override/${book.value}", enabled).apply()
     changed()
   }
 
@@ -55,7 +57,7 @@ class SoundEffectStore(context: Context) {
     profile: SoundProfile,
   ) {
     val key = if (independent(book)) "book/${book.value}" else "global"
-    prefs.edit().putString(key, Json.encodeToString(profile)).apply()
+    prefs.edit { putString(key, Json.encodeToString(profile)) }
     changed()
   }
 

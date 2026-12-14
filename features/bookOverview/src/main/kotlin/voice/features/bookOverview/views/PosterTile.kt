@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.get
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import voice.core.ui.GeneratedCover
@@ -157,7 +158,7 @@ private fun Bitmap.footerColor(): Color {
   var blue = 0f
   for (y in 6..8) {
     for (x in 1..4) {
-      val color = Color(getPixel(width * x / 5, height * y / 10))
+      val color = Color(this[width * x / 5, height * y / 10])
       red += color.red
       green += color.green
       blue += color.blue

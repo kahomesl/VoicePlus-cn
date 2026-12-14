@@ -23,11 +23,17 @@
     <string name="discovery_split">分开导入</string>
     <string name="discovery_merge_edit">修改书名</string>
     <string name="discovery_merge_name">合并后的书名</string>
-    <string name="discovery_merge_files">已选 %d 个单独音频</string>
+    <plurals name="discovery_merge_files">
+        <item quantity="other">已选 %d 个单独音频</item>
+    </plurals>
     <string name="discovery_merge_hint">勾选多个单独音频后，可以合为一本书。</string>
     <string name="discovery_merge_source">来自不同监控目录的音频只能分开导入。</string>
-    <string name="discovery_merge_info">仅合并选中的 %d 个音频，按文件名顺序播放。原文件不会移动。</string>
-    <string name="discovery_merged">%1$d 个音频合为《%2$s》</string>
+    <plurals name="discovery_merge_info">
+        <item quantity="other">仅合并选中的 %d 个音频，按文件名顺序播放。原文件不会移动。</item>
+    </plurals>
+    <plurals name="discovery_merged">
+        <item quantity="other">%1$d 个音频合为《%2$s》</item>
+    </plurals>
     <string name="discovery_retry">部分项目未能导入，请重新扫描并检查文件。</string>
     <string name="discovery_ignore">忽略</string>
     <plurals name="discovery_ignore_title">

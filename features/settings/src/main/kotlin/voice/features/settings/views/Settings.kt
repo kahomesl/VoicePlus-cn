@@ -42,7 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -311,27 +311,27 @@ fun Settings() {
   val viewModel = retain<SettingsViewModel> { rootGraphAs<SettingsGraph>().settingsViewModel }
   val snackbarHostState = remember { SnackbarHostState() }
   val viewState = viewModel.viewState()
-  val context = LocalContext.current
-  val currentDeveloperMenuUnlockedMessage = rememberUpdatedState(stringResource(StringsR.string.developer_menu_unlocked))
-  LaunchedEffect(viewModel, context) {
+  val currentResources = rememberUpdatedState(LocalResources.current)
+  LaunchedEffect(viewModel) {
     viewModel.viewEffects.collect { viewEffect ->
+      val resources = currentResources.value
       when (viewEffect) {
         is SettingsViewEffect.ScanFinished -> {
           val count = viewEffect.pendingBooks
           if (count == 0) {
-            snackbarHostState.showSnackbar(context.getString(StringsR.string.library_scan_no_candidates))
+            snackbarHostState.showSnackbar(resources.getString(StringsR.string.library_scan_no_candidates))
           } else {
             val result = snackbarHostState.showSnackbar(
-              message = context.getString(StringsR.string.library_scan_candidates, count),
-              actionLabel = context.getString(StringsR.string.library_scan_open_library),
+              message = resources.getQuantityString(StringsR.plurals.library_scan_candidates, count, count),
+              actionLabel = resources.getString(StringsR.string.library_scan_open_library),
               duration = SnackbarDuration.Long,
             )
             if (result == SnackbarResult.ActionPerformed) viewModel.reviewDiscoveries()
           }
         }
-        SettingsViewEffect.ScanFailed -> snackbarHostState.showSnackbar(context.getString(StringsR.string.library_scan_failed))
+        SettingsViewEffect.ScanFailed -> snackbarHostState.showSnackbar(resources.getString(StringsR.string.library_scan_failed))
         SettingsViewEffect.DeveloperMenuUnlocked -> {
-          snackbarHostState.showSnackbar(currentDeveloperMenuUnlockedMessage.value)
+          snackbarHostState.showSnackbar(resources.getString(StringsR.string.developer_menu_unlocked))
         }
       }
     }

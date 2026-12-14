@@ -8,7 +8,7 @@
     <string name="discovery_title">Review new audiobooks</string>
     <string name="discovery_later">Later</string>
     <string name="discovery_select_all">Select all</string>
-    <string name="discovery_summary">%1$d of %2$d selected</string>
+    <string name="discovery_summary">Selected %1$d / %2$d</string>
     <string name="discovery_source">%1$s · %2$s</string>
     <string name="discovery_group_single">One book with chapters</string>
     <string name="discovery_group_children">One book per file or subfolder</string>
@@ -26,11 +26,20 @@
     <string name="discovery_split">Keep separate</string>
     <string name="discovery_merge_edit">Edit title</string>
     <string name="discovery_merge_name">Book title</string>
-    <string name="discovery_merge_files">%d individual files selected</string>
+    <plurals name="discovery_merge_files">
+        <item quantity="one">%d individual file selected</item>
+        <item quantity="other">%d individual files selected</item>
+    </plurals>
     <string name="discovery_merge_hint">Select multiple audio files to combine them into one book.</string>
     <string name="discovery_merge_source">Files from different library folders must be imported separately.</string>
-    <string name="discovery_merge_info">Only the %d selected files will be included, in filename order. The originals stay in place.</string>
-    <string name="discovery_merged">%1$d files as “%2$s”</string>
+    <plurals name="discovery_merge_info">
+        <item quantity="one">Only the %d selected file will be included. The original stays in place.</item>
+        <item quantity="other">Only the %d selected files will be included, in filename order. The originals stay in place.</item>
+    </plurals>
+    <plurals name="discovery_merged">
+        <item quantity="one">%1$d file as “%2$s”</item>
+        <item quantity="other">%1$d files as “%2$s”</item>
+    </plurals>
     <string name="discovery_retry">Some items could not be imported. Rescan and check your files.</string>
     <string name="discovery_ignore">Ignore</string>
     <plurals name="discovery_ignore_title">

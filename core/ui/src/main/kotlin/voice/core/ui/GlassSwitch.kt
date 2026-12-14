@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -59,7 +60,7 @@ fun GlassSwitch(
   ) {
     Box(
       Modifier
-        .offset(x = travel.coerceIn(0.dp, 46.dp - width))
+        .offset { IntOffset(travel.coerceIn(0.dp, 46.dp - width).roundToPx(), 0) }
         .size(width, 26.dp)
         .shadow(3.dp, CircleShape)
         .background(Color.White),

@@ -111,7 +111,7 @@ internal fun AppearanceSettingsSheet(
         fontWeight = FontWeight.Bold,
       )
       SectionTitle(StringsR.string.appearance_theme)
-      OptionRow(state.themeMode.ordinal, ThemeMode.entries.size) {
+      OptionRow(state.themeMode.ordinal, ThemeMode.entries.size, Modifier.fillMaxWidth()) {
         ThemeMode.entries.forEach { mode ->
           OptionTile(
             selected = state.themeMode == mode,
@@ -140,6 +140,7 @@ internal fun AppearanceSettingsSheet(
       }
       SectionTitle(StringsR.string.pref_library_view)
       LibraryViewSettings(state, listener)
+      BooksPerRowSettings(state, listener)
       SettingsGroup {
         SettingsToggle(
           icon = Icons.Outlined.WbSunny,
@@ -160,7 +161,7 @@ private fun LibraryViewSettings(
   listener: SettingsListener,
 ) {
   val layouts = listOf(GridMode.LIST, GridMode.GRID, GridMode.BOOKS)
-  OptionRow(layouts.indexOf(state.gridMode), layouts.size) {
+  OptionRow(layouts.indexOf(state.gridMode), layouts.size, Modifier.fillMaxWidth()) {
     layouts.forEach { mode ->
       OptionTile(
         selected = state.gridMode == mode,
@@ -178,6 +179,13 @@ private fun LibraryViewSettings(
       }
     }
   }
+}
+
+@Composable
+private fun BooksPerRowSettings(
+  state: SettingsViewState,
+  listener: SettingsListener,
+) {
   // Books and Grid both fit two or three to a row.
   if (state.gridMode == GridMode.BOOKS || state.gridMode == GridMode.GRID) {
     Row(
@@ -190,7 +198,7 @@ private fun LibraryViewSettings(
         modifier = Modifier.weight(1f),
         style = MaterialTheme.typography.bodyMedium,
       )
-      OptionRow(selectedIndex = state.booksPerRow - 2, count = 2, modifier = Modifier) {
+      OptionRow(selectedIndex = state.booksPerRow - 2, count = 2) {
         listOf(2, 3).forEach { count ->
           val label = stringResource(StringsR.string.books_per_row_count, count)
           OptionTile(
@@ -294,7 +302,7 @@ private fun SectionTitle(text: Int) {
 private fun OptionRow(
   selectedIndex: Int,
   count: Int,
-  modifier: Modifier = Modifier.fillMaxWidth(),
+  modifier: Modifier = Modifier,
   content: @Composable RowScope.() -> Unit,
 ) {
   val position by animateFloatAsState(

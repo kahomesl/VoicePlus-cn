@@ -1,5 +1,7 @@
 package voice.features.bookOverview.views
 
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.media.MediaRoute2Info
 import android.media.MediaRouter2
 import android.media.RouteDiscoveryPreference
@@ -175,8 +177,25 @@ private fun selectedAudioRoute(): String? {
       router.unregisterControllerCallback(callback)
     }
   }
-  return when (route?.type) {
-    MediaRoute2Info.TYPE_BUILTIN_SPEAKER -> stringResource(StringsR.string.audio_output_speaker)
-    else -> route?.name?.toString()?.takeIf { it.isNotBlank() }
+  val output = route ?: return null
+  val builtInSpeaker = remember(context, output) {
+    if (Build.VERSION.SDK_INT >= 34) {
+      output.type == MediaRoute2Info.TYPE_BUILTIN_SPEAKER
+    } else {
+      // Older releases expose only a route name. Keep it if an external output could be active.
+      val audio = context.getSystemService(AudioManager::class.java)
+      val devices = audio?.getDevices(AudioManager.GET_DEVICES_OUTPUTS).orEmpty()
+      output.isSystemRoute && devices.any { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER } &&
+        devices.all {
+          it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER ||
+            it.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE ||
+            it.type == AudioDeviceInfo.TYPE_TELEPHONY
+        }
+    }
+  }
+  return if (builtInSpeaker) {
+    stringResource(StringsR.string.audio_output_speaker)
+  } else {
+    output.name.toString().takeIf { it.isNotBlank() }
   }
 }

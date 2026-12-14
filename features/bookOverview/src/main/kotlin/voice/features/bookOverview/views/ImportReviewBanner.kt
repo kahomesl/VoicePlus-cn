@@ -223,8 +223,8 @@ private fun ImportReviewSheet(
       val message = when {
         loose.size < 2 -> stringResource(StringsR.string.discovery_merge_hint)
         !canMerge -> stringResource(StringsR.string.discovery_merge_source)
-        mergeTitle == null -> stringResource(StringsR.string.discovery_merge_files, loose.size)
-        else -> stringResource(StringsR.string.discovery_merged, loose.size, mergeTitle)
+        mergeTitle == null -> pluralStringResource(StringsR.plurals.discovery_merge_files, loose.size, loose.size)
+        else -> pluralStringResource(StringsR.plurals.discovery_merged, loose.size, loose.size, mergeTitle)
       }
       val wrap = canMerge && (compact || mergeTitle != null)
       // The same audio glyph links this summary to loose tracks, independent of the folder choices.
@@ -393,7 +393,7 @@ private fun ImportReviewSheet(
     }
     ImportDialog(
       title = stringResource(StringsR.string.discovery_merge),
-      message = stringResource(StringsR.string.discovery_merge_info, loose.size),
+      message = pluralStringResource(StringsR.plurals.discovery_merge_info, loose.size, loose.size),
       onDismiss = { naming = false },
       confirm = stringResource(StringsR.string.dialog_confirm),
       enabled = title.isNotBlank(),
