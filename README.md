@@ -1,8 +1,10 @@
 # VoicePlus 简体中文版
 
-**[直接下载 VoicePlus 1.33.6 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.33.6/VoicePlus-cn-1.33.6-release.apk)** · Android 9 及以上 · [本次更新](https://github.com/kahomesl/VoicePlus-cn/releases/tag/cn-1.33.6) · [历史版本](https://github.com/kahomesl/VoicePlus-cn/releases)
+**[直接下载 VoicePlus 1.33.7 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.33.7/VoicePlus-cn-1.33.7-release.apk)** · Android 9 及以上 · [本次更新](https://github.com/kahomesl/VoicePlus-cn/releases/tag/cn-1.33.7) · [历史版本](https://github.com/kahomesl/VoicePlus-cn/releases)
 
-已安装本仓库的 **1.33.5 正式版** 或 **1.33.6 Pearl 预览版**，可直接打开 APK 覆盖安装。无需卸载或重新导入书籍，收听进度、书签和音效设置会保留。
+<img src="fastlane/metadata/android/en-US/images/icon.png" alt="戴着耳机的眠猫，VoicePlus 1.33.7 桌面图标" width="88" align="right">
+
+1.33.7 换上了「眠猫」桌面图标。已安装本仓库 **1.33.6 正式版** 的用户可以直接覆盖安装，无需卸载或重新导入书籍。收听进度、书签和音效设置会保留。
 
 如果手机上已安装上游正式版，请先在「备份与恢复」中将收听数据备份到自选文件夹。汉化版与上游使用相同包名，但签名不同，需要卸载上游版后再安装汉化版，随后即可恢复备份。
 
@@ -12,7 +14,7 @@ VoicePlus 是一款开源的 Android 本地有声书播放器。你可以按书�
 
 ## 应用截图
 
-以下截图均来自 1.33.6 正式版，使用演示书籍和收听记录。点击图片可查看原图。
+应用内界面与 1.33.6 一致。以下截图来自 1.33.6 正式版，使用演示书籍和收听记录。点击图片可查看原图。
 
 <p align="center">
   <a href="docs/screenshots/zh-CN/library.png"><img src="docs/screenshots/zh-CN/library.png" width="32%" alt="书库中的续听卡、系列海报和底部播放栏"></a>
