@@ -1,0 +1,32 @@
+<resources>
+  <string name="lv_library">我的书库</string>
+  <string name="lv_query">书名、作者或朗读者</string>
+  <string name="lv_downloads">下载管理</string>
+  <string name="lv_clear">清空搜索</string>
+  <string name="lv_empty">还没有下载任务</string>
+  <string name="lv_hint">在书库搜索框切换到 LibriVox，点作品旁的云朵开始下载。</string>
+  <string name="lv_confirm">加入书库</string>
+  <string name="lv_folder">选择保存目录</string>
+  <string name="lv_change">更换目录</string>
+  <string name="lv_explain">将《%1$s》的 %2$d 个音频作为一本书加入。请选择一个空文件夹或已按多本书管理的书库目录，并留出复制所需的空间。</string>
+  <string name="lv_dest">保存到 %1$s</string>
+  <string name="lv_cancel">取消</string>
+  <string name="lv_hide">移除记录</string>
+  <string name="lv_remove">取消下载</string>
+  <string name="lv_remove_text">仅清除此任务和暂存音频。已加入书库的文件、进度与书签都会保留。</string>
+  <string name="lv_add_error">入库未完成，暂存音频已保留。请检查目录权限、空间及文件完整性后重试。</string>
+  <string name="lv_folder_invalid">请选择单独的空目录或已有的多本书目录，避免影响原来的书库分组。</string>
+  <string name="lv_added">已加入书库</string>
+  <string name="lv_adding">正在加入书库…</string>
+  <string name="lv_missing">原书已移除或不可用。可在下载管理中移除记录后重新下载。</string>
+  <string name="lv_back">返回</string>
+  <string name="lv_pending">请等待当前入库完成</string>
+  <string name="lv_catalog">离线书目</string>
+  <string name="lv_update">更新书目</string>
+  <string name="lv_updated">新增 %1$d 个录音版本</string>
+  <string name="lv_network">未能更新，已保留原书目。请检查网络。</string>
+  <string name="lv_scope">在 LibriVox 搜索</string>
+  <string name="lv_fail">书目加载失败，请重试</string>
+  <string name="lv_skip">暂不导入，先去书库搜索 LibriVox</string>
+  <string name="lv_essays">散文随笔</string>
+</resources>

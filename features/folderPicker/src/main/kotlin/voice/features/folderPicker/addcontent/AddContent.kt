@@ -1,6 +1,7 @@
 package voice.features.folderPicker.addcontent
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.retain.retain
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation3.runtime.NavEntry
@@ -8,6 +9,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
+import kotlinx.coroutines.launch
 import voice.core.common.rootGraphAs
 import voice.core.ui.VoiceTheme
 import voice.navigation.Destination
@@ -36,7 +38,9 @@ fun AddContent(origin: Origin) {
   val viewModel = retain(origin.name) {
     rootGraphAs<AddContentGraph>().viewModelFactory.create(origin)
   }
+  val scope = rememberCoroutineScope()
   SelectFolder(
+    onSkip = { scope.launch { viewModel.skip() } },
     onBack = {
       viewModel.back()
     },

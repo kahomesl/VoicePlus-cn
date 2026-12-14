@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_language">App language</string>
+    <string name="app_language_system">System default</string>
+    <string name="app_language_chinese" translatable="false">简体中文</string>
+    <string name="app_language_english" translatable="false">English</string>
+    <string name="app_language_done">Done</string>
+    <string name="app_language_hint">Only the interface changes. Book titles, narration and LRC subtitles stay the same.</string>
+    <string name="settings_librivox_downloads">LibriVox downloads</string>
+    <string name="settings_librivox_downloads_summary">Track downloads and add finished books to your library.</string>
+</resources>

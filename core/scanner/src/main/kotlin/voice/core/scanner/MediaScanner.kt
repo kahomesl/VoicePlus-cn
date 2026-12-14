@@ -82,6 +82,7 @@ internal class MediaScanner(
           currentCoroutineContext().ensureActive()
           val id = file.uri.toString()
           if (id in hidden) return
+          if (file.isDirectory && file.name?.startsWith(".voice-lv-") == true) return
           if (id in memberIds && file.isAudioFile()) {
             members[id] = LocatedBook(file, folderName, source, sourceType)
             return

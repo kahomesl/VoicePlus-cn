@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="lv_transfer_channel">LibriVox downloads</string>
+  <string name="lv_transfer_progress">Downloading · %1$d%%</string>
+  <string name="lv_transfer_network">Could not download audio from Internet Archive. Check your connection and retry.</string>
+  <string name="lv_transfer_invalid">The chapter list or audio is incomplete. Retry to refresh it.</string>
+  <string name="lv_transfer_storage">Not enough storage. Free up space and retry.</string>
+  <string name="lv_transfer_blocked">Android could not start the download. Reopen the app and retry.</string>
+  <string name="lv_transfer_catalog">Unable to load the LibriVox chapter list. Check your connection and retry.</string>
+</resources>

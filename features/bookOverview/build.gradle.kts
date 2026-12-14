@@ -20,6 +20,7 @@ dependencies {
   implementation(libs.lifecycle.compose)
   implementation(libs.graphicsShapes)
   implementation(libs.documentFile)
+  implementation(libs.okhttp)
 
   testImplementation(libs.bundles.testing.jvm)
   testImplementation(libs.molecule)

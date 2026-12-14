@@ -193,6 +193,13 @@ class SettingsViewModelTest {
   }
 
   @Test
+  fun `library settings open LibriVox downloads`() {
+    viewModel.openLibriVoxDownloads()
+
+    verify { navigator.goTo(Destination.LibriVoxDownloads) }
+  }
+
+  @Test
   fun `about opens the open source licenses`() {
     viewModel.openLicenses()
 

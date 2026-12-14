@@ -1,6 +1,11 @@
 package voice.app.di
 
 import android.app.Application
+import android.app.LocaleManager
+import android.content.ComponentName
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.appcompat.app.AppLocalesMetadataHolderService
 import dev.zacsweers.metro.HasMemberInjections
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.createGraphFactory
@@ -24,6 +29,7 @@ open class App : Application() {
 
   override fun onCreate() {
     super.onCreate()
+    preserveSystemLanguage()
 
     rootGraph = createGraph()
       .also { graph ->
@@ -40,6 +46,17 @@ open class App : Application() {
 
     appInitializers.forEach {
       it.onAppStart(this)
+    }
+  }
+
+  // AppCompat 1.8 can see an empty locale list before the first Activity attaches.
+  // Mark its one-time migration complete only if Android already has a language override.
+  private fun preserveSystemLanguage() {
+    if (Build.VERSION.SDK_INT < 33 || getSystemService(LocaleManager::class.java)?.applicationLocales?.isEmpty != false) return
+
+    val marker = ComponentName(this, AppLocalesMetadataHolderService::class.java)
+    if (packageManager.getComponentEnabledSetting(marker) != PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+      packageManager.setComponentEnabledSetting(marker, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
     }
   }
 

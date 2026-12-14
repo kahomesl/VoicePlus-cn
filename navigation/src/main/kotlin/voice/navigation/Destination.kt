@@ -30,6 +30,11 @@ sealed interface Destination {
   }
 
   @Serializable
+  data object LibriVoxDownloads : Compose {
+    override val trackingName: String get() = "LibriVoxDownloads"
+  }
+
+  @Serializable
   data object BackupRestore : Compose {
     override val trackingName: String get() = "BackupRestore"
   }

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation" tools:locale="en">
+    <string name="lv_browse_all">All</string>
+    <string name="lv_browse_fiction">Fiction</string>
+    <string name="lv_browse_mystery">Mystery</string>
+    <string name="lv_browse_adventure">Adventure</string>
+    <string name="lv_browse_poetry">Poetry</string>
+    <string name="lv_browse_children">Children</string>
+    <string name="lv_browse_history">History</string>
+    <string name="lv_browse_philosophy">Philosophy</string>
+    <string name="lv_browse_science">Science</string>
+    <string name="lv_browse_biography">Biography</string>
+    <string name="lv_browse_drama">Drama</string>
+    <string name="lv_browse_religion">Religion</string>
+    <string name="lv_browse_other">Other</string>
+    <string name="lv_browse_language">Narration language</string>
+    <string name="lv_browse_all_languages">All languages</string>
+    <string name="lv_browse_cantonese">Cantonese</string>
+    <string name="lv_browse_multilingual">Multilingual</string>
+    <string name="lv_browse_no_results">No recordings found</string>
+    <string name="lv_browse_search_hint">Try a different title or author.</string>
+    <string name="lv_browse_reset">Clear filters</string>
+    <string name="lv_browse_details">Book details</string>
+    <string name="lv_browse_open">View on LibriVox</string>
+    <string name="lv_browse_cannot_open">Unable to open the website.</string>
+    <string name="lv_browse_read_by">Read by %s</string>
+    <string name="lv_browse_various">Various readers</string>
+    <string name="lv_browse_version">V%d</string>
+    <string name="lv_browse_match">Chapter · %s</string>
+    <string name="lv_browse_index">Chapters</string>
+    <string name="lv_browse_download">Download book</string>
+    <string name="lv_browse_downloading">Pause · %d%%</string>
+    <string name="lv_browse_paused">Resume · %d%%</string>
+    <string name="lv_browse_failed">Retry download</string>
+    <string name="lv_browse_ready">Add to library</string>
+    <string name="lv_browse_imported">View in library</string>
+    <string name="lv_browse_offline">Unable to load the chapter list. Check your connection.</string>
+    <string name="lv_browse_cached">Unable to refresh. Showing saved chapters.</string>
+    <string name="lv_browse_retry">Retry</string>
+    <plurals name="lv_browse_recordings">
+        <item quantity="one">%d recording</item>
+        <item quantity="other">%d recordings</item>
+    </plurals>
+    <plurals name="lv_browse_chapters">
+        <item quantity="one">%d chapter</item>
+        <item quantity="other">%d chapters</item>
+    </plurals>
+</resources>

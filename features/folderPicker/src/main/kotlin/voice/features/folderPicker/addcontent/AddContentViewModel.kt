@@ -1,11 +1,13 @@
 package voice.features.folderPicker.addcontent
 
 import android.net.Uri
+import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.FolderType
+import voice.core.data.store.OnboardingCompletedStore
 import voice.features.folderPicker.folderPicker.FileTypeSelection
 import voice.navigation.Destination
 import voice.navigation.Destination.OnboardingCompletion
@@ -17,6 +19,7 @@ import voice.navigation.Origin
 class AddContentViewModel(
   private val audiobookFolders: AudiobookFolders,
   private val navigator: Navigator,
+  @OnboardingCompletedStore private val completed: DataStore<Boolean>,
   @Assisted
   private val origin: Origin,
 ) {
@@ -46,6 +49,11 @@ class AddContentViewModel(
         )
       }
     }
+  }
+
+  internal suspend fun skip() {
+    completed.updateData { true }
+    navigator.setRoot(Destination.BookOverview)
   }
 
   internal fun back() {

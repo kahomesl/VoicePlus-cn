@@ -1,0 +1,32 @@
+<resources>
+  <string name="lv_library">My library</string>
+  <string name="lv_query">Title, author or reader</string>
+  <string name="lv_downloads">Downloads</string>
+  <string name="lv_clear">Clear search</string>
+  <string name="lv_empty">No downloads yet</string>
+  <string name="lv_hint">Choose LibriVox in Search and tap the cloud next to a book.</string>
+  <string name="lv_confirm">Add to library</string>
+  <string name="lv_folder">Choose folder</string>
+  <string name="lv_change">Change folder</string>
+  <string name="lv_explain">Add “%1$s” as one book. Audio files: %2$d. Choose an empty folder or an existing multi-book library folder with enough space for a copy.</string>
+  <string name="lv_dest">Save in %1$s</string>
+  <string name="lv_cancel">Cancel</string>
+  <string name="lv_hide">Forget download</string>
+  <string name="lv_remove">Discard download</string>
+  <string name="lv_remove_text">Remove this task and its temporary files. Your library files, progress and bookmarks will stay intact.</string>
+  <string name="lv_add_error">Import incomplete. The staged audio is still available. Check access, storage and audio files, then retry.</string>
+  <string name="lv_folder_invalid">Choose a separate empty folder or an existing multi-book folder to preserve your library grouping.</string>
+  <string name="lv_added">Added to library</string>
+  <string name="lv_adding">Adding to library…</string>
+  <string name="lv_missing">Book unavailable. Forget this task in Downloads to download again.</string>
+  <string name="lv_back">Back</string>
+  <string name="lv_pending">Wait for the current import to finish</string>
+  <string name="lv_catalog">Offline catalog</string>
+  <string name="lv_update">Update catalog</string>
+  <string name="lv_updated">New recordings added: %1$d</string>
+  <string name="lv_network">Update unavailable. The existing catalog is still available.</string>
+  <string name="lv_scope">Search LibriVox</string>
+  <string name="lv_fail">Could not load the catalog. Try again.</string>
+  <string name="lv_skip">Skip for now and search LibriVox in the library</string>
+  <string name="lv_essays">Essays</string>
+</resources>

@@ -1,49 +1,57 @@
 # VoicePlus 简体中文版
 
-**[直接下载 VoicePlus 1.33.7 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.33.7/VoicePlus-cn-1.33.7-release.apk)** · Android 9 及以上 · [本次更新](https://github.com/kahomesl/VoicePlus-cn/releases/tag/cn-1.33.7) · [历史版本](https://github.com/kahomesl/VoicePlus-cn/releases)
+**[直接下载 VoicePlus 1.34.0 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.34.0/VoicePlus-cn-1.34.0-release.apk)** · Android 9 及以上 · [本次更新](https://github.com/kahomesl/VoicePlus-cn/releases/tag/cn-1.34.0) · [历史版本](https://github.com/kahomesl/VoicePlus-cn/releases)
 
-<img src="fastlane/metadata/android/en-US/images/icon.png" alt="戴着耳机的眠猫，VoicePlus 1.33.7 桌面图标" width="88" align="right">
+<img src="fastlane/metadata/android/en-US/images/icon.png" alt="戴着耳机的眠猫，VoicePlus 桌面图标" width="88" align="right">
 
-1.33.7 换上了「眠猫」桌面图标。已安装本仓库 **1.33.6 正式版** 的用户可以直接覆盖安装，无需卸载或重新导入书籍。收听进度、书签和音效设置会保留。
+**从本仓库 1.33.7 正式版升级**　直接打开下载的 APK，选择「更新」即可。无需卸载或重新导入，原有书库、进度、书签和音效设置会保留。
 
-如果手机上已安装上游正式版，请先在「备份与恢复」中将收听数据备份到自选文件夹。汉化版与上游使用相同包名，但签名不同，需要卸载上游版后再安装汉化版，随后即可恢复备份。
+VoicePlus 是一款免费开源的 Android 本地有声书播放器，无需账号，没有广告或内购。你可以完全离线收听自己的有声书，也可以从 LibriVox 下载志愿者朗读的作品。
 
-VoicePlus 是一款开源的 Android 本地有声书播放器。你可以按书架和系列整理藏书，用书签记下喜欢的段落，随时接着上次的位置听。应用无需账号，没有广告，也不收集使用统计。
+### 1.34.0 新增功能
+
+- **找书**　在书库顶部点搜索，切换到「LibriVox」。可以搜书名、作者，按类型和朗读语言筛选。内置 21,972 条录音书目，离线也能浏览。朗读者和章节名搜索限于预载或近期缓存的资料。
+- **下载和入库**　打开作品点「下载全书」，可在「设置 → LibriVox · 下载管理」暂停、继续或重试。下载完成后点「加入书库」，选择一个空文件夹或已有的多本书目录。全书各章会合为一本，之后可离线播放。
+- **切换语言**　在「设置 → 应用语言」选择跟随系统、简体中文或 English。切换界面语言不会修改书名、标签或字幕。
+
+获取最新章节信息、手动更新书目和下载音频需要能访问 LibriVox 和 Internet Archive。网络不通时仍可使用本地书库。[了解网络请求和数据存储](PRIVACY.md)
+
+<details>
+<summary>从上游正式版迁移</summary>
+
+上游正式版与本仓库的 APK 包名相同、签名不同。请先在「备份与恢复」中将收听数据备份到自选文件夹，确认备份可用后再卸载上游版。安装本版后重新授权书籍文件夹并恢复备份。
+
+</details>
 
 本仓库提供 VoicePlus 的简体中文界面。VoicePlus 由 Mistermo 基于 Paul Woitaschek 和贡献者开发的 Voice 改进而来。[VoicePlus 上游仓库](https://github.com/M1sterMo/VoicePlus) · [Voice 原项目](https://github.com/PaulWoitaschek/Voice)
 
 ## 应用截图
 
-应用内界面与 1.33.6 一致。以下截图来自 1.33.6 正式版，使用演示书籍和收听记录。点击图片可查看原图。
+以下画面均截自 1.34.0 正式版。示例展示了从搜索《呐喊》到下载、确认入库和离线播放的过程。点击图片可查看原图。
 
 <p align="center">
-  <a href="docs/screenshots/zh-CN/library.png"><img src="docs/screenshots/zh-CN/library.png" width="32%" alt="书库中的续听卡、系列海报和底部播放栏"></a>
-  <a href="docs/screenshots/zh-CN/playback.png"><img src="docs/screenshots/zh-CN/playback.png" width="32%" alt="全屏播放页的竖版封面和三行 LRC 同步字幕"></a>
-  <a href="docs/screenshots/zh-CN/import-review.png"><img src="docs/screenshots/zh-CN/import-review.png" width="32%" alt="新书导入预览和分书方式"></a>
+  <a href="docs/screenshots/zh-CN/library.png"><img src="docs/screenshots/zh-CN/library.png" width="32%" alt="本地书库、横向续听卡与底部播放栏"></a>
+  <a href="docs/screenshots/zh-CN/librivox-search.png"><img src="docs/screenshots/zh-CN/librivox-search.png" width="32%" alt="在 LibriVox 按类型浏览和搜索作品"></a>
+  <a href="docs/screenshots/zh-CN/librivox-details.png"><img src="docs/screenshots/zh-CN/librivox-details.png" width="32%" alt="《呐喊》的朗读者和章节目录"></a>
 </p>
 <p align="center">
-  <a href="docs/screenshots/zh-CN/series.png"><img src="docs/screenshots/zh-CN/series.png" width="32%" alt="展开城市漫游系列查看三本作品"></a>
-  <a href="docs/screenshots/zh-CN/playback-dark.png"><img src="docs/screenshots/zh-CN/playback-dark.png" width="32%" alt="深色播放页突出当前字幕"></a>
-  <a href="docs/screenshots/zh-CN/generated-covers.png"><img src="docs/screenshots/zh-CN/generated-covers.png" width="32%" alt="没有封面时在本机生成的海报"></a>
+  <a href="docs/screenshots/zh-CN/librivox-download.png"><img src="docs/screenshots/zh-CN/librivox-download.png" width="32%" alt="下载管理中的整书下载进度"></a>
+  <a href="docs/screenshots/zh-CN/librivox-confirm.png"><img src="docs/screenshots/zh-CN/librivox-confirm.png" width="32%" alt="确认将 16 个音频作为一本书加入书库"></a>
+  <a href="docs/screenshots/zh-CN/librivox-playback.png"><img src="docs/screenshots/zh-CN/librivox-playback.png" width="32%" alt="断网后播放《呐喊》"></a>
 </p>
 
 <details>
-<summary>展开查看音效、书签、收听记录和设置</summary>
+<summary>展开查看语言筛选、应用设置、同步字幕、音效和书签</summary>
 
 <p align="center">
-  <a href="docs/screenshots/zh-CN/effects-presets.png"><img src="docs/screenshots/zh-CN/effects-presets.png" width="32%" alt="人声清晰预设和独立音量增强"></a>
-  <a href="docs/screenshots/zh-CN/effects-custom.png"><img src="docs/screenshots/zh-CN/effects-custom.png" width="32%" alt="为当前作品调节十段均衡器"></a>
-  <a href="docs/screenshots/zh-CN/bookmarks.png"><img src="docs/screenshots/zh-CN/bookmarks.png" width="32%" alt="查看书签名称及章节位置"></a>
+  <a href="docs/screenshots/zh-CN/librivox-languages.png"><img src="docs/screenshots/zh-CN/librivox-languages.png" width="32%" alt="按朗读语言筛选书目"></a>
+  <a href="docs/screenshots/zh-CN/app-language.png"><img src="docs/screenshots/zh-CN/app-language.png" width="32%" alt="跟随系统、简体中文或 English"></a>
+  <a href="docs/screenshots/zh-CN/library-settings.png"><img src="docs/screenshots/zh-CN/library-settings.png" width="32%" alt="设置中的重新扫描、下载管理和标题选项"></a>
 </p>
 <p align="center">
-  <a href="docs/screenshots/zh-CN/listening-log.png"><img src="docs/screenshots/zh-CN/listening-log.png" width="32%" alt="按日期查看播放、暂停和跳转记录"></a>
-  <a href="docs/screenshots/zh-CN/listening-statistics.png"><img src="docs/screenshots/zh-CN/listening-statistics.png" width="32%" alt="收听时长、活动图表与纪录"></a>
-  <a href="docs/screenshots/zh-CN/edit-book.png"><img src="docs/screenshots/zh-CN/edit-book.png" width="32%" alt="编辑书名、封面和内容简介"></a>
-</p>
-<p align="center">
-  <a href="docs/screenshots/zh-CN/appearance.png"><img src="docs/screenshots/zh-CN/appearance.png" width="32%" alt="选择主题、配色和书库视图"></a>
-  <a href="docs/screenshots/zh-CN/library-settings.png"><img src="docs/screenshots/zh-CN/library-settings.png" width="32%" alt="手动重新扫描与文件标题选项"></a>
-  <a href="docs/screenshots/zh-CN/playback-settings.png"><img src="docs/screenshots/zh-CN/playback-settings.png" width="32%" alt="睡眠定时器、锁屏显示与当前版本号"></a>
+  <a href="docs/screenshots/zh-CN/playback.png"><img src="docs/screenshots/zh-CN/playback.png" width="32%" alt="本地书籍的竖版封面与 LRC 同步字幕"></a>
+  <a href="docs/screenshots/zh-CN/effects-presets.png"><img src="docs/screenshots/zh-CN/effects-presets.png" width="32%" alt="为单本书选择人声清晰预设并增强音量"></a>
+  <a href="docs/screenshots/zh-CN/bookmarks.png"><img src="docs/screenshots/zh-CN/bookmarks.png" width="32%" alt="升级后保留的章节书签"></a>
 </p>
 
 </details>

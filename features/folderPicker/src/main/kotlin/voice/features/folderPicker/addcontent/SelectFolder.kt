@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +48,7 @@ internal fun SelectFolder(
   onAdd: (FileTypeSelection, Uri) -> Unit,
   origin: Origin,
   modifier: Modifier = Modifier,
+  onSkip: () -> Unit = {},
 ) {
   Scaffold(
     modifier = modifier.libraryMist(),
@@ -109,6 +111,11 @@ internal fun SelectFolder(
             onNoPicker = { help = FolderHelp.NoPicker },
             modifier = Modifier.padding(horizontal = 24.dp),
           )
+          if (origin == Origin.Onboarding) {
+            TextButton(onClick = onSkip) {
+              Text(stringResource(StringsR.string.lv_skip), color = libraryAccent(), textAlign = TextAlign.Center)
+            }
+          }
           help?.let { shownHelp ->
             FolderHelpCard(
               help = shownHelp,

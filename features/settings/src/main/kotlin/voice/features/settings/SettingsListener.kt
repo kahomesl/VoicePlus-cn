@@ -31,6 +31,7 @@ interface SettingsListener {
 
   fun openListeningStats()
   fun openHiddenBooks()
+  fun openLibriVoxDownloads()
   fun openBackup()
   fun openLicenses()
 
@@ -77,6 +78,7 @@ interface SettingsListener {
       override fun onAppVersionClick() {}
       override fun openListeningStats() {}
       override fun openHiddenBooks() {}
+      override fun openLibriVoxDownloads() {}
       override fun openBackup() {}
       override fun openLicenses() {}
 

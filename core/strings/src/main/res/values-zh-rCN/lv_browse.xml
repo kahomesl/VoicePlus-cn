@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lv_browse_all">全部</string>
+    <string name="lv_browse_fiction">小说</string>
+    <string name="lv_browse_mystery">悬疑推理</string>
+    <string name="lv_browse_adventure">冒险</string>
+    <string name="lv_browse_poetry">诗歌</string>
+    <string name="lv_browse_children">儿童</string>
+    <string name="lv_browse_history">历史</string>
+    <string name="lv_browse_philosophy">哲学</string>
+    <string name="lv_browse_science">科学</string>
+    <string name="lv_browse_biography">传记</string>
+    <string name="lv_browse_drama">戏剧</string>
+    <string name="lv_browse_religion">宗教</string>
+    <string name="lv_browse_other">其他</string>
+    <string name="lv_browse_language">朗读语言</string>
+    <string name="lv_browse_all_languages">全部朗读语言</string>
+    <string name="lv_browse_cantonese">粤语</string>
+    <string name="lv_browse_multilingual">多语种</string>
+    <string name="lv_browse_no_results">没有找到作品</string>
+    <string name="lv_browse_search_hint">试试其他书名或作者名。</string>
+    <string name="lv_browse_reset">清除筛选条件</string>
+    <string name="lv_browse_details">作品详情</string>
+    <string name="lv_browse_open">在 LibriVox 查看原作</string>
+    <string name="lv_browse_cannot_open">无法打开原作网页。</string>
+    <string name="lv_browse_read_by">%s 朗读</string>
+    <string name="lv_browse_various">多人朗读</string>
+    <string name="lv_browse_version">第 %d 版</string>
+    <string name="lv_browse_match">章节 · %s</string>
+    <string name="lv_browse_index">章节目录</string>
+    <string name="lv_browse_download">下载全书</string>
+    <string name="lv_browse_downloading">暂停下载 · %d%%</string>
+    <string name="lv_browse_paused">继续下载 · %d%%</string>
+    <string name="lv_browse_failed">重试下载</string>
+    <string name="lv_browse_ready">加入书库</string>
+    <string name="lv_browse_imported">查看书库</string>
+    <string name="lv_browse_offline">无法获取章节目录，请检查网络连接。</string>
+    <string name="lv_browse_cached">暂时无法更新，正在显示已保存的目录。</string>
+    <string name="lv_browse_retry">重试</string>
+    <plurals name="lv_browse_recordings">
+        <item quantity="other">%d 个录音版本</item>
+    </plurals>
+    <plurals name="lv_browse_chapters">
+        <item quantity="other">%d 节</item>
+    </plurals>
+</resources>

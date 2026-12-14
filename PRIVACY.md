@@ -1,8 +1,8 @@
 # Privacy Policy — VoicePlus
 
-**Effective date:** 2026-10-04
+**Effective date:** 2026-12-14
 
-VoicePlus is an open-source Android audiobook player maintained by Mistermo. This policy describes what data the app handles, when data can leave your device, and what permissions the app uses and why.
+This policy covers the VoicePlus-cn Android app, a fork of VoicePlus by Mistermo. It explains what the app stores on your device, when it connects to other services and which permissions it uses.
 
 ---
 
@@ -36,9 +36,9 @@ External folder backups include edited book titles and cover images, alongside l
 
 ## Other data that leaves your device
 
-Apart from the encrypted Android system backup described above, the only data VoicePlus itself sends is an explicitly initiated DuckDuckGo book title/author cover query.
+You can listen to your own audiobooks offline. In addition to the optional backup described above, two features can make network requests when you use them.
 
-**Details:**
+**Online cover search**
 
 - This only happens when you open the "Search for cover online" screen and initiate a search. It never runs in the background.
 - The search query is the book's title and author as you have them stored in the app — for example, `"Harry Potter by J.K. Rowling audiobook cover"`.
@@ -48,7 +48,12 @@ Apart from the encrypted Android system backup described above, the only data Vo
 
 VoicePlus does not attach device identifiers, account tokens, or persistent identifiers to these requests. DuckDuckGo and the selected image host can see your IP address through the HTTPS connection.
 
-**VoicePlus sends no other data itself.** It still has no telemetry, no crash reporting, no analytics, and no advertising network.
+**LibriVox catalog and downloads**
+
+- VoicePlus searches and filters its catalog on your device. It does not send your search text or the contents of your library to LibriVox.
+- When you request a catalog update, the app sends a time and page offset to `librivox.org`. Opening a book or starting a download can request a chapter list using its public LibriVox ID.
+- Downloading a book requests the selected audio files over HTTPS from `archive.org` and its subdomains. These services see the requested resources and the IP address used to connect. Opening the original book page takes you to LibriVox in your browser.
+- The app stores recent chapter information, download progress and temporary audio on your device. When you confirm an import, the app writes the audio to the folder you select using Android's file picker. Those copies remain in that folder if you uninstall VoicePlus.
 
 ---
 
@@ -69,14 +74,16 @@ Except for the Android system backup described above or a backup you manually ex
 
 | Permission | Why the app needs it |
 |------------|---------------------|
-| `INTERNET` | Required to fetch cover art images from DuckDuckGo when you use the online cover search feature. |
+| `INTERNET` | Used for online cover searches, catalog updates, LibriVox chapter information and audiobook downloads. |
 | `ACCESS_NETWORK_STATE` | Lets the app check whether a network connection is available before attempting a cover art search, so it can show you a useful error instead of silently failing. |
-| `FOREGROUND_SERVICE` | Required by Android to keep the playback service running when the app is in the background. |
+| `FOREGROUND_SERVICE` | Keeps playback and user-initiated downloads running in the background. |
+| `FOREGROUND_SERVICE_DATA_SYNC` | Declares the service used to download LibriVox audio. |
+| `POST_NOTIFICATIONS` | Lets Android show download progress and status notifications. |
 | `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Declares the type of the foreground service to Android (audio playback), which is required by Android 14+. |
 | `WAKE_LOCK` | Prevents the CPU from sleeping while audio is actively playing, which would cause playback to stop. |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Allows you to exempt VoicePlus from Android's battery optimization so playback is not interrupted during long listening sessions. You are prompted to grant this; it is not assumed. |
 
-**Storage access** is handled through Android's Storage Access Framework (SAF). When you add an audiobook folder, Android's system file picker grants the app permission to read that specific folder. The app does not request broad storage permissions (`READ_EXTERNAL_STORAGE`) and cannot access files outside the folders you explicitly share with it.
+**Storage access** is handled through Android's Storage Access Framework (SAF). When you add an audiobook folder, Android's system file picker grants the app access to that specific folder. You can also authorize a destination for downloaded audio. The app does not request broad storage permissions (`READ_EXTERNAL_STORAGE`) and cannot access files outside the folders you explicitly share with it.
 
 **Advertising ID (`AD_ID`):** This permission is explicitly removed in the app's manifest. The app has no advertising network and will never request this permission.
 
@@ -86,7 +93,7 @@ Except for the Android system backup described above or a backup you manually ex
 
 ## Third-party services
 
-For optional cover art search, VoicePlus communicates with **DuckDuckGo** and, when you choose a result, the site hosting that image. Android system backup may transfer the eligible app data described above to your configured backup provider.
+For optional cover art search, VoicePlus communicates with **DuckDuckGo** and, when you choose a result, the site hosting that image. Optional audiobooks and their metadata come from **LibriVox** and the **Internet Archive**. Android system backup may transfer the eligible app data described above to your configured backup provider.
 
 There are no analytics SDKs, no crash-reporting services, no advertising networks, and no Google/Firebase services included in this app.
 
@@ -115,14 +122,14 @@ VoicePlus keeps its local library records, listening history, notes, bookmarks, 
 If this policy changes in a future version of VoicePlus, the updated policy will be committed to the public repository alongside the source code that motivated the change. The effective date at the top of this document will be updated.
 
 You can always view the current policy at:
-https://github.com/mistermo-vibecode/VoicePlus/blob/main/PRIVACY.md
+https://github.com/kahomesl/VoicePlus-cn/blob/main/PRIVACY.md
 
 ---
 
 ## Contact
 
 If you have questions about this privacy policy, please open an issue on the public repository:
-https://github.com/mistermo-vibecode/VoicePlus/issues
+https://github.com/kahomesl/VoicePlus-cn/issues
 
 ---
 

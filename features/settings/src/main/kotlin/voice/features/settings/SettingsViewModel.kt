@@ -283,6 +283,10 @@ class SettingsViewModel(
     navigator.goTo(Destination.HiddenBooks)
   }
 
+  override fun openLibriVoxDownloads() {
+    navigator.goTo(Destination.LibriVoxDownloads)
+  }
+
   override fun openBackup() {
     navigator.goTo(Destination.BackupRestore)
   }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_language">应用语言</string>
+    <string name="app_language_system">跟随系统</string>
+    <string name="app_language_done">完成</string>
+    <string name="app_language_hint">只更改界面文字。书名、朗读语言和 LRC 字幕不变。</string>
+    <string name="settings_librivox_downloads">LibriVox · 下载管理</string>
+    <string name="settings_librivox_downloads_summary">查看下载进度，将已下载的作品加入书库</string>
+</resources>

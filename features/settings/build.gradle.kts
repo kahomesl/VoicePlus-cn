@@ -15,6 +15,8 @@ dependencies {
   implementation(projects.core.data.api)
 
   implementation(libs.androidxCore)
+  implementation(libs.appCompat)
+  implementation(libs.lifecycle.compose)
   implementation(libs.aboutlibraries.core)
 
   testImplementation(libs.molecule)

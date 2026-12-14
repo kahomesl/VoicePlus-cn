@@ -12,6 +12,7 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Lock
@@ -134,6 +135,8 @@ private fun Settings(
           AppearanceSettingsRow(viewState) {
             showAppearanceSettings = true
           }
+          SettingsDivider()
+          AppLanguageSettings()
         }
       }
 
@@ -157,6 +160,15 @@ private fun Settings(
                 if (viewState.scanningLibrary) StringsR.string.library_scan_running else StringsR.string.library_scan_summary,
               ),
               modifier = Modifier.clickable(enabled = !viewState.scanningLibrary, onClick = listener::rescanLibrary),
+            )
+            SettingsDivider()
+            SettingsRow(
+              icon = Icons.Outlined.CloudDownload,
+              tint = Color(0xFF168BDA),
+              title = stringResource(StringsR.string.settings_librivox_downloads),
+              summary = stringResource(StringsR.string.settings_librivox_downloads_summary),
+              modifier = Modifier.clickable(onClick = listener::openLibriVoxDownloads),
+              showChevron = true,
             )
             SettingsDivider()
             if (viewState.showFolderPickerEntry) {
