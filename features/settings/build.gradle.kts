@@ -18,6 +18,8 @@ dependencies {
   implementation(libs.appCompat)
   implementation(libs.lifecycle.compose)
   implementation(libs.aboutlibraries.core)
+  implementation(libs.okhttp)
+  implementation(libs.serialization.json)
 
   testImplementation(libs.molecule)
   testImplementation(libs.turbine)

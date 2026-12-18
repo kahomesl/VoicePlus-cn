@@ -87,26 +87,9 @@ class PlaybackService : MediaLibraryService() {
   }
 
   override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? {
-    return session.takeUnless { session ->
-      session.invokeIsReleased
-    }.also {
-      if (it == null) {
-        Logger.w("onGetSession returns null because the session is already released")
-      }
-    }
+    // This service owns the session. Reject late controllers as soon as teardown starts.
+    return if (released) null else session
   }
 }
 
 private val FLUSH_TIMEOUT = 2.seconds
-
-private val MediaSession.invokeIsReleased: Boolean
-  get() = try {
-    // temporarily checked to debug
-    // https://github.com/androidx/media/issues/422
-    MediaSession::class.java.getDeclaredMethod("isReleased")
-      .apply { isAccessible = true }
-      .invoke(this) as Boolean
-  } catch (e: Exception) {
-    Logger.w(e, "Couldn't check if it's released")
-    false
-  }

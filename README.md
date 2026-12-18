@@ -1,20 +1,27 @@
 # VoicePlus 简体中文版
 
-**[直接下载 VoicePlus 1.34.0 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.34.0/VoicePlus-cn-1.34.0-release.apk)** · Android 9 及以上 · [本次更新](https://github.com/kahomesl/VoicePlus-cn/releases/tag/cn-1.34.0) · [历史版本](https://github.com/kahomesl/VoicePlus-cn/releases)
+**[直接下载 VoicePlus 1.35.0 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.35.0/VoicePlus-cn-1.35.0-release.apk)** · Android 9 及以上 · [本次更新](https://github.com/kahomesl/VoicePlus-cn/releases/tag/cn-1.35.0) · [历史版本](https://github.com/kahomesl/VoicePlus-cn/releases)
 
 <img src="fastlane/metadata/android/en-US/images/icon.png" alt="戴着耳机的眠猫，VoicePlus 桌面图标" width="88" align="right">
 
-**从本仓库 1.33.7 正式版升级**　直接打开下载的 APK，选择「更新」即可。无需卸载或重新导入，原有书库、进度、书签和音效设置会保留。
+**从本仓库 1.34.0 正式版升级**　直接打开下载的 APK，选择「更新」即可。无需卸载或重新导入，原有书库、进度、书签和音效设置会保留。
 
 VoicePlus 是一款免费开源的 Android 本地有声书播放器，无需账号，没有广告或内购。你可以完全离线收听自己的有声书，也可以从 LibriVox 下载志愿者朗读的作品。
 
-### 1.34.0 新增功能
+### 1.35.0 更新内容
+
+- **手动检查更新**　在「设置 → 关于」点「检查更新」，只在点按时查询本仓库的 GitHub 正式版。发现新版后点「下载并安装」，应用会校验文件大小、SHA-256、包名、版本和签名，再交给 Android 确认安装。首次使用时，系统可能会请你允许 VoicePlus 安装应用。
+- **适配 Android 17**　优化后台播放和音频焦点切换时的进度保存，减少播放中断期间的收听时长误记。
+- **降低内存占用**　离开 LibriVox 后，系统可回收不再使用的书目缓存。桌面小组件按显示尺寸读取封面。
+- **改善下载稳定性**　临时网络故障会自动重试。续传前检查文件和下载位置，避免把不同版本的音频拼在一起。
+
+### 使用 LibriVox 和切换语言
 
 - **找书**　在书库顶部点搜索，切换到「LibriVox」。可以搜书名、作者，按类型和朗读语言筛选。内置 21,972 条录音书目，离线也能浏览。朗读者和章节名搜索限于预载或近期缓存的资料。
 - **下载和入库**　打开作品点「下载全书」，可在「设置 → LibriVox · 下载管理」暂停、继续或重试。下载完成后点「加入书库」，选择一个空文件夹或已有的多本书目录。全书各章会合为一本，之后可离线播放。
 - **切换语言**　在「设置 → 应用语言」选择跟随系统、简体中文或 English。切换界面语言不会修改书名、标签或字幕。
 
-获取最新章节信息、手动更新书目和下载音频需要能访问 LibriVox 和 Internet Archive。网络不通时仍可使用本地书库。[了解网络请求和数据存储](PRIVACY.md)
+获取最新章节信息、手动更新书目和下载音频需要能访问 LibriVox 和 Internet Archive。检查应用更新和下载新版 APK 需要访问 GitHub。网络不通时仍可使用本地书库。[了解网络请求和数据存储](PRIVACY.md)
 
 <details>
 <summary>从上游正式版迁移</summary>
@@ -27,31 +34,32 @@ VoicePlus 是一款免费开源的 Android 本地有声书播放器，无需账�
 
 ## 应用截图
 
-以下画面均截自 1.34.0 正式版。示例展示了从搜索《呐喊》到下载、确认入库和离线播放的过程。点击图片可查看原图。
+以下画面均截自 Android 17 上的 1.35.0 正式版。点击图片可查看原图。
 
 <p align="center">
-  <a href="docs/screenshots/zh-CN/library.png"><img src="docs/screenshots/zh-CN/library.png" width="32%" alt="本地书库、横向续听卡与底部播放栏"></a>
-  <a href="docs/screenshots/zh-CN/librivox-search.png"><img src="docs/screenshots/zh-CN/librivox-search.png" width="32%" alt="在 LibriVox 按类型浏览和搜索作品"></a>
-  <a href="docs/screenshots/zh-CN/librivox-details.png"><img src="docs/screenshots/zh-CN/librivox-details.png" width="32%" alt="《呐喊》的朗读者和章节目录"></a>
+  <a href="docs/screenshots/zh-CN/library.png"><img src="docs/screenshots/zh-CN/library.png" width="32%" alt="本地书库与横向续听卡"></a>
+  <a href="docs/screenshots/zh-CN/playback.png"><img src="docs/screenshots/zh-CN/playback.png" width="32%" alt="竖版封面与 LRC 同步字幕"></a>
+  <a href="docs/screenshots/zh-CN/app-updates.png"><img src="docs/screenshots/zh-CN/app-updates.png" width="32%" alt="设置中的检查更新和 1.35.0 版本号"></a>
 </p>
 <p align="center">
-  <a href="docs/screenshots/zh-CN/librivox-download.png"><img src="docs/screenshots/zh-CN/librivox-download.png" width="32%" alt="下载管理中的整书下载进度"></a>
-  <a href="docs/screenshots/zh-CN/librivox-confirm.png"><img src="docs/screenshots/zh-CN/librivox-confirm.png" width="32%" alt="确认将 16 个音频作为一本书加入书库"></a>
-  <a href="docs/screenshots/zh-CN/librivox-playback.png"><img src="docs/screenshots/zh-CN/librivox-playback.png" width="32%" alt="断网后播放《呐喊》"></a>
+  <a href="docs/screenshots/zh-CN/librivox-search.png"><img src="docs/screenshots/zh-CN/librivox-search.png" width="32%" alt="搜索与分类浏览 LibriVox 有声书"></a>
+  <a href="docs/screenshots/zh-CN/librivox-details.png"><img src="docs/screenshots/zh-CN/librivox-details.png" width="32%" alt="《呐喊》的朗读者和章节目录"></a>
+  <a href="docs/screenshots/zh-CN/librivox-playback.png"><img src="docs/screenshots/zh-CN/librivox-playback.png" width="32%" alt="离线播放已下载的《呐喊》"></a>
 </p>
 
 <details>
-<summary>展开查看语言筛选、应用设置、同步字幕、音效和书签</summary>
+<summary>展开查看朗读语言、下载入库、应用设置、音效和书签</summary>
 
 <p align="center">
   <a href="docs/screenshots/zh-CN/librivox-languages.png"><img src="docs/screenshots/zh-CN/librivox-languages.png" width="32%" alt="按朗读语言筛选书目"></a>
-  <a href="docs/screenshots/zh-CN/app-language.png"><img src="docs/screenshots/zh-CN/app-language.png" width="32%" alt="跟随系统、简体中文或 English"></a>
-  <a href="docs/screenshots/zh-CN/library-settings.png"><img src="docs/screenshots/zh-CN/library-settings.png" width="32%" alt="设置中的重新扫描、下载管理和标题选项"></a>
+  <a href="docs/screenshots/zh-CN/librivox-download.png"><img src="docs/screenshots/zh-CN/librivox-download.png" width="32%" alt="下载管理中的整书下载进度"></a>
+  <a href="docs/screenshots/zh-CN/librivox-confirm.png"><img src="docs/screenshots/zh-CN/librivox-confirm.png" width="32%" alt="确认将 16 个音频作为一本书加入书库"></a>
 </p>
 <p align="center">
-  <a href="docs/screenshots/zh-CN/playback.png"><img src="docs/screenshots/zh-CN/playback.png" width="32%" alt="本地书籍的竖版封面与 LRC 同步字幕"></a>
-  <a href="docs/screenshots/zh-CN/effects-presets.png"><img src="docs/screenshots/zh-CN/effects-presets.png" width="32%" alt="为单本书选择人声清晰预设并增强音量"></a>
-  <a href="docs/screenshots/zh-CN/bookmarks.png"><img src="docs/screenshots/zh-CN/bookmarks.png" width="32%" alt="升级后保留的章节书签"></a>
+  <a href="docs/screenshots/zh-CN/app-language.png"><img src="docs/screenshots/zh-CN/app-language.png" width="24%" alt="跟随系统、简体中文或 English"></a>
+  <a href="docs/screenshots/zh-CN/library-settings.png"><img src="docs/screenshots/zh-CN/library-settings.png" width="24%" alt="重新扫描、下载管理和标题选项"></a>
+  <a href="docs/screenshots/zh-CN/effects-presets.png"><img src="docs/screenshots/zh-CN/effects-presets.png" width="24%" alt="升级后保留的单书音效和音量增强"></a>
+  <a href="docs/screenshots/zh-CN/bookmarks.png"><img src="docs/screenshots/zh-CN/bookmarks.png" width="24%" alt="升级后保留的三枚书签"></a>
 </p>
 
 </details>

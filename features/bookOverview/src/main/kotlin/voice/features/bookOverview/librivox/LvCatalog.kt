@@ -14,6 +14,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.lang.ref.WeakReference
 import java.text.Normalizer
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
@@ -39,7 +40,7 @@ internal data class LvBook(
   val aliases: String = "",
 ) {
   val searchKey: String = normalized("$title $original $author $aliases")
-  val chapterKey: String = normalized(chapters.joinToString(" ") { it.title + " " + it.reader })
+  val chapterKey: String = if (chapters.isEmpty()) "" else normalized(chapters.joinToString(" ") { it.title + " " + it.reader })
 }
 
 private val punctuation = Regex("[^\\p{L}\\p{N}]+")
@@ -52,6 +53,7 @@ internal fun filterLv(
   category: String,
 ): List<LvBook> {
   val terms = query.trim().split(Regex("\\s+")).map(::normalized).filter { it.isNotEmpty() }
+  if (terms.isEmpty() && language.isEmpty() && category.isEmpty()) return books
   val matches = books.filter { book ->
     (language.isEmpty() || language == book.language) &&
       (category.isEmpty() || category in book.categories) &&
@@ -147,7 +149,9 @@ internal fun validateLvChapters(
 
 internal object LvCatalog {
   private val lock = Mutex()
-  private var snapshot: List<LvBook>? = null
+
+  // The browser owns the live list. After it closes the player need not retain the entire catalog.
+  private var snapshot: WeakReference<List<LvBook>>? = null
   private val cacheLock = Mutex()
   val recent = MutableStateFlow<Map<Int, List<LvChapter>>>(emptyMap())
 
@@ -214,21 +218,32 @@ internal object LvCatalog {
 
   suspend fun read(context: Context): List<LvBook> = withContext(Dispatchers.IO) {
     restoreRecent(context)
-    lock.withLock {
-      snapshot ?: buildList {
-        val extra = additions(context).optJSONArray("rows")
-        if (extra != null) repeat(extra.length()) { add(parseRow(extra.getJSONArray(it))) }
-        context.assets.open("librivox.jsonl").bufferedReader().useLines { lines ->
-          lines.forEach { add(parseRow(JSONArray(it))) }
-        }
-      }.distinctBy { it.id }.also { snapshot = it }
-    }
+    lock.withLock { readLocked(context) }
+  }
+
+  private fun readLocked(context: Context): List<LvBook> {
+    snapshot?.get()?.let { return it }
+    val decoder = LvRowDecoder()
+    val seen = hashSetOf<Int>()
+    return buildList<LvBook> {
+      fun append(row: JSONArray) {
+        if (seen.add(row.getInt(0))) add(decoder.parseRow(row))
+      }
+
+      val extra = additions(context).optJSONArray("rows")
+      if (extra != null) repeat(extra.length()) { append(extra.getJSONArray(it)) }
+      context.assets.open("librivox.jsonl").bufferedReader().useLines { lines ->
+        lines.forEach { append(JSONArray(it)) }
+      }
+    }.also { snapshot = WeakReference(it) }
   }
 
   // Only user-initiated. Persist the cursor and new rows together, after the last successful page.
   suspend fun refresh(context: Context): Int = withContext(Dispatchers.IO) {
-    val current = read(context)
+    restoreRecent(context)
     lock.withLock {
+      val current = readLocked(context)
+      val decoder = LvRowDecoder()
       val state = additions(context)
       val rows = state.optJSONArray("rows") ?: JSONArray()
       val known = current.mapTo(hashSetOf()) { it.id }
@@ -257,7 +272,7 @@ internal object LvCatalog {
           val row = JSONArray().put(id).put(item.getString("title")).put(authors).put(item.getString("language"))
             .put(item.getInt("totaltimesecs")).put(item.getInt("num_sections"))
             .put(link.trimEnd('/').substringAfterLast('/')).put(genres)
-          added += parseRow(row)
+          added += decoder.parseRow(row)
           rows.put(row)
         }
         offset += items.size
@@ -271,24 +286,34 @@ internal object LvCatalog {
         file.failWrite(output)
         throw e
       }
-      snapshot = added + current
+      if (added.isNotEmpty()) snapshot = WeakReference(added + current)
       added.size
     }
   }
+}
 
-  private val genreCache = mutableMapOf<String, List<String>>()
+// Keep repeated catalog fields shared without permanently interning user-downloaded strings.
+internal class LvRowDecoder {
+  private val genreCache = hashMapOf<String, List<String>>()
+  private val shared = hashMapOf<String, String>()
 
-  private fun parseRow(row: JSONArray): LvBook {
+  private fun share(value: String): String = shared.getOrPut(value) { value }
+
+  fun parseRow(row: JSONArray): LvBook {
     val sections = row.optJSONArray(10)
-    val chapters = List(sections?.length() ?: 0) { index ->
-      val chapter = requireNotNull(sections).getJSONArray(index)
-      LvChapter(chapter.getString(0), chapter.getInt(1), chapter.getString(2), "")
+    val chapters = if (sections == null) {
+      emptyList()
+    } else {
+      List(sections.length()) { index ->
+        val chapter = sections.getJSONArray(index)
+        LvChapter(chapter.getString(0), chapter.getInt(1), share(chapter.getString(2)), "")
+      }
     }
     return LvBook(
       id = row.getInt(0),
       title = row.getString(1),
-      author = row.getString(2),
-      language = row.getString(3),
+      author = share(row.getString(2)),
+      language = share(row.getString(3)),
       seconds = row.getInt(4),
       count = chapters.size.takeIf { it > 0 } ?: row.getInt(5),
       slug = row.getString(6),

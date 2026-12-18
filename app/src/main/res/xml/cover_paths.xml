@@ -3,4 +3,5 @@
   <files-path
     name="covers"
     path="/" />
+  <cache-path name="app_updates" path="app-updates/" />
 </paths>

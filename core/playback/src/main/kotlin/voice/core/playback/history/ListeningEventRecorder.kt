@@ -86,6 +86,20 @@ class ListeningEventRecorder(
     }
   }
 
+  override fun onEvents(
+    player: Player,
+    events: Player.Events,
+  ) {
+    // During a rebuffer isPlaying is already false. Pausing or losing focus then
+    // won't trigger another onIsPlayingChanged(false) to close the session.
+    if (openSession == null || player.isPlaying) return
+    if (!player.playWhenReady || player.playbackState == Player.STATE_IDLE ||
+      player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE
+    ) {
+      close(ListeningSessionEndReason.Paused)
+    }
+  }
+
   override fun onPositionDiscontinuity(
     oldPosition: Player.PositionInfo,
     newPosition: Player.PositionInfo,

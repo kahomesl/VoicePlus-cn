@@ -7,6 +7,7 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -34,18 +35,22 @@ class PositionUpdater(
 
   private var player: Player? = null
   private var updateJob: Job? = null
+  private val suppressed = MutableStateFlow(false)
 
   fun attachTo(player: Player) {
+    updateJob?.cancel()
     this.player?.removeListener(this)
     this.player = player
+    suppressed.value = player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE
     player.addListener(this)
 
     updateJob = scope.launch {
       combine(
         playStateManager.flow,
         experimentalPlaybackPersistenceFeatureFlag.flow,
-      ) { playState, featureFlag ->
-        (playState == PlayStateManager.PlayState.Playing) to featureFlag.value
+        suppressed,
+      ) { playState, featureFlag, isSuppressed ->
+        (playState == PlayStateManager.PlayState.Playing && !isSuppressed) to featureFlag.value
       }
         .distinctUntilChanged()
         .collectLatest { (playing, experimentalPersistence) ->
@@ -63,6 +68,13 @@ class PositionUpdater(
           }
         }
     }
+  }
+
+  override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+    // A transient focus loss can leave playWhenReady true. Checkpoint once and
+    // suspend the periodic writes without changing the user's intent to resume.
+    suppressed.value = playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE
+    if (suppressed.value && player?.playWhenReady == true) flushPosition()
   }
 
   override fun onPositionDiscontinuity(

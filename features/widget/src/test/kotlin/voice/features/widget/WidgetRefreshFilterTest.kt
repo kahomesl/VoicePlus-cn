@@ -17,6 +17,18 @@ import java.time.Instant
  */
 class WidgetRefreshFilterTest {
 
+  @Test
+  fun `cover uses requested size for ordinary widgets`() {
+    widgetCoverHeight(240, 1080, 2400) shouldBe 240
+  }
+
+  @Test
+  fun `cover bounds survive oversized launcher requests and display rotation`() {
+    widgetCoverHeight(2500, 1080, 2400) shouldBe 1080
+    widgetCoverHeight(Int.MAX_VALUE, 2400, 1080) shouldBe 1080
+    widgetCoverHeight(0, 0, 0) shouldBe 1
+  }
+
   private val chapterOne = chapter(
     id = "c1",
     marks = listOf(MarkData(startMs = 0, name = "Mark one"), MarkData(startMs = 5_000, name = "Mark two")),

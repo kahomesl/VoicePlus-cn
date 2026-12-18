@@ -79,13 +79,19 @@ class LvImporter(
     tree: Uri,
   ) {
     val files = LvTransfers.files(job.book.id)
-    check(files.isNotEmpty() && files.all { it.isFile && it.length() > 0 })
+    check(files.isNotEmpty() && files.all { it.isStagedLvChapter() })
     val parent = DocumentFile.fromTreeUri(context, tree) ?: throw InvalidFolder()
     val roots = folders.all().first()
     val known = roots[FolderType.Root].orEmpty().any { it.uri == tree }
     val name = DocumentsContract.getTreeDocumentId(tree)
+    // A process exit between publishing and registering the folder leaves just our previous copy in it.
+    val key = "published-" + job.key
+    val previous = prefs.getString(key, null)?.toUri()?.takeIf {
+      it.authority == tree.authority && DocumentsContract.getTreeDocumentId(it) == name &&
+        DocumentFile.fromSingleUri(context, it)?.exists() == true
+    }
     if (!known && (
-        parent.listFiles().isNotEmpty() || roots.values.flatten().any {
+        parent.listFiles().any { it.uri != previous } || roots.values.flatten().any {
           val uri = it.uri
           uri.authority == tree.authority && DocumentsContract.isTreeUri(uri) &&
             (name + "/").startsWith(DocumentsContract.getTreeDocumentId(uri) + "/")
@@ -98,19 +104,10 @@ class LvImporter(
     context.contentResolver.takePersistableUriPermission(tree, flags)
     if (!parent.canWrite() || !parent.isDirectory) throw InvalidFolder()
     // Keep a completed publication across scanner failures and process death. Never replace a user file.
-    val key = "published-" + job.key
-    val previous = prefs.getString(key, null)?.toUri()
-    val document = if (previous != null && previous.authority == tree.authority &&
-      DocumentsContract.getTreeDocumentId(previous) == name &&
-      DocumentFile.fromSingleUri(context, previous)?.exists() == true
-    ) {
-      previous
-    } else {
-      copyBook(parent, job, files).also { uri ->
-        prefs.persistTransfer {
-          putString(key, uri.toString())
-          putString("directory", tree.toString())
-        }
+    val document = previous ?: copyBook(parent, job, files).also { uri ->
+      prefs.persistTransfer {
+        putString(key, uri.toString())
+        putString("directory", tree.toString())
       }
     }
     val id = document.toString()

@@ -1,6 +1,6 @@
 # Privacy Policy — VoicePlus
 
-**Effective date:** 2026-12-14
+**Effective date:** 2026-12-18
 
 This policy covers the VoicePlus-cn Android app, a fork of VoicePlus by Mistermo. It explains what the app stores on your device, when it connects to other services and which permissions it uses.
 
@@ -36,7 +36,7 @@ External folder backups include edited book titles and cover images, alongside l
 
 ## Other data that leaves your device
 
-You can listen to your own audiobooks offline. In addition to the optional backup described above, two features can make network requests when you use them.
+You can listen to your own audiobooks offline. In addition to the optional backup described above, three features can make network requests when you use them.
 
 **Online cover search**
 
@@ -57,6 +57,14 @@ VoicePlus does not attach device identifiers, account tokens, or persistent iden
 
 ---
 
+## Manual app updates
+
+When you tap **Check for updates** in Settings, VoicePlus requests the latest public release from GitHub. Version comparison happens on your device. The app does not check at startup or on a schedule.
+
+If you choose to install an update, VoicePlus downloads the APK from GitHub, checks its size, SHA-256 digest, package name, version and signing certificate, then opens the Android installer. GitHub and its file hosts can see your IP address and the requested resources. The app sends no library data or account credentials.
+
+---
+
 ## What stays on your device (examples)
 
 - Your entire audiobook library and file paths
@@ -74,7 +82,8 @@ Except for the Android system backup described above or a backup you manually ex
 
 | Permission | Why the app needs it |
 |------------|---------------------|
-| `INTERNET` | Used for online cover searches, catalog updates, LibriVox chapter information and audiobook downloads. |
+| `INTERNET` | Used for online cover searches, catalog updates, LibriVox chapter information, audiobook downloads and manual app updates. |
+| `REQUEST_INSTALL_PACKAGES` | Lets VoicePlus ask the Android installer to update the app when you choose to install a new release. Android handles permission and installation confirmation. |
 | `ACCESS_NETWORK_STATE` | Lets the app check whether a network connection is available before attempting a cover art search, so it can show you a useful error instead of silently failing. |
 | `FOREGROUND_SERVICE` | Keeps playback and user-initiated downloads running in the background. |
 | `FOREGROUND_SERVICE_DATA_SYNC` | Declares the service used to download LibriVox audio. |

@@ -296,9 +296,9 @@ internal object LvTransfers {
       return restored.copy(error = error)
     }
     val total = book.chapters.size
-    val complete = book.chapters.withIndex().count { (index, chapter) -> restored.file(index, chapter).length() > 0 }
+    val complete = book.chapters.withIndex().count { (index, chapter) -> restored.file(index, chapter).isStagedLvChapter() }
     if (total > 0 && total == complete) return restored.copy(state = LvState.READY, percent = 100)
-    val percent = if (previous == LvState.PAUSED) restored.percent else complete * 100 / total.coerceAtLeast(1)
+    val percent = if (previous == LvState.PAUSED) restored.percent.coerceIn(0, 99) else complete * 100 / total.coerceAtLeast(1)
     return restored.copy(state = LvState.PAUSED, percent = percent)
   }
 }

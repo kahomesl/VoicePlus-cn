@@ -2,6 +2,7 @@ package voice.features.bookOverview.librivox
 
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import org.junit.Assert.assertSame
 import org.junit.Test
 
 class LvBrowseTest {
@@ -53,6 +54,14 @@ class LvBrowseTest {
     filterLv(books, "", "English", "science").map { it.id } shouldBe listOf(10)
     filterLv(books, "", "English", "fiction").map { it.id } shouldBe listOf(4023, 969)
     filterLv(books, "", "", "") shouldBe books
+  }
+
+  @Test
+  fun `browsing the complete catalog reuses the source list`() {
+    assertSame(books, filterLv(books, "", "", ""))
+    assertSame(books, filterLv(books, "  …  ", "", ""))
+    filterLv(books, "", "Chinese", "").map { it.id } shouldBe listOf(6123, 9414)
+    filterLv(books, "", "", "science").map { it.id } shouldBe listOf(10)
   }
 
   @Test

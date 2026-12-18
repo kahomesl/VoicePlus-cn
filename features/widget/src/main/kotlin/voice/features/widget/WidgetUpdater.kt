@@ -78,10 +78,11 @@ class WidgetUpdater(
    */
   suspend fun updateNow() {
     updateMutex.withLock {
+      val ids = appWidgetManager.getAppWidgetIds(ComponentName(context, BaseWidgetProvider::class.java))
+      if (ids.isEmpty()) return@withLock
       val book = currentBookStore.data.first()?.let { currentBookResolver.book(it) }
       val seekSeconds = seekTimeStore.data.first()
       val chapterName = book?.let { resolveCurrentChapterName(it) }.orEmpty()
-      val ids = appWidgetManager.getAppWidgetIds(ComponentName(context, BaseWidgetProvider::class.java))
       for (widgetId in ids) {
         appWidgetManager.updateAppWidget(widgetId, render(widgetId, book, chapterName, seekSeconds))
       }
@@ -113,7 +114,12 @@ class WidgetUpdater(
     // less, evenly, so the 40dp buttons still fit whole.
     val padding = if (sizeKnown) gap.coerceAtMost((height - buttonHeight) / 2).coerceAtLeast(0) else gap
     val coverHeight = (if (sizeKnown) height - 2 * padding else context.dpToPxRounded(96F)).coerceAtLeast(1)
-    val coverWidth = (coverHeight * configStore.getCoverShape(widgetId).aspectRatio).roundToInt().coerceAtLeast(1)
+    val coverRatio = configStore.getCoverShape(widgetId).aspectRatio
+    val coverWidth = (coverHeight * coverRatio).roundToInt().coerceAtLeast(1)
+    val metrics = context.resources.displayMetrics
+    val bitmapHeight = widgetCoverHeight(coverHeight, metrics.widthPixels, metrics.heightPixels)
+    val bitmapWidth = (bitmapHeight * coverRatio).roundToInt().coerceAtLeast(1)
+    val radius = context.dpToPxRounded(12F).toFloat() * bitmapHeight / coverHeight
     val scale = configStore.getTextScale(widgetId)
     val titleSize = context.resources.getDimension(R.dimen.widget_title_size) * scale
     val summarySize = context.resources.getDimension(R.dimen.widget_summary_size) * scale
@@ -124,7 +130,7 @@ class WidgetUpdater(
     remoteViews.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_PX, titleSize)
     remoteViews.setTextViewTextSize(R.id.summary, TypedValue.COMPLEX_UNIT_PX, summarySize)
     remoteViews.setOnClickPendingIntent(R.id.wholeWidget, mainActivityIntentProvider.toCurrentBook())
-    remoteViews.setImageViewBitmap(R.id.imageView, coverBitmap(book?.content?.cover, coverWidth, coverHeight))
+    remoteViews.setImageViewBitmap(R.id.imageView, coverBitmap(book?.content?.cover, bitmapWidth, bitmapHeight, radius))
 
     // Visibility has to be set on every render, not merely hidden when needed: the host reuses the
     // inflated view and applies only the actions this RemoteViews carries, so a GONE set earlier
@@ -199,13 +205,14 @@ class WidgetUpdater(
     cover: File?,
     width: Int,
     height: Int,
+    radius: Float,
   ): Bitmap {
     suspend fun load(data: Any): Bitmap? {
       val request = ImageRequest.Builder(context)
         .data(data)
         .size(width, height)
         .scale(Scale.FILL)
-        .transformations(RoundedCornersTransformation(context.dpToPxRounded(12F).toFloat()))
+        .transformations(RoundedCornersTransformation(radius))
         .allowHardware(false)
         .build()
       return (context.imageLoader.execute(request) as? SuccessResult)?.drawable?.toBitmap()
@@ -226,6 +233,14 @@ class WidgetUpdater(
   private val isPortrait: Boolean
     get() = context.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
 }
+
+// The widget uses one square or portrait bitmap. A launcher can report a very tall
+// slot, so bound the decode before sending the cover in Android 17's RemoteViews.
+internal fun widgetCoverHeight(
+  requested: Int,
+  screenWidth: Int,
+  screenHeight: Int,
+): Int = minOf(requested, screenWidth, screenHeight).coerceAtLeast(1)
 
 private fun RemoteViews.setVisible(
   viewId: Int,

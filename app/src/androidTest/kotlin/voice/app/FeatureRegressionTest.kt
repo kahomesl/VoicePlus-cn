@@ -63,6 +63,7 @@ import java.io.File
 import java.time.Instant
 import androidx.test.espresso.action.ViewActions.pressBack as pressBackAction
 import androidx.test.espresso.matcher.RootMatchers.isDialog as isDialogRoot
+import voice.core.strings.R as StringsR
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -86,6 +87,8 @@ class FeatureRegressionTest {
   @field:[Inject OnboardingCompletedStore] lateinit var onboarding: DataStore<Boolean>
   @field:[Inject CurrentBookStore] lateinit var currentBook: DataStore<BookId?>
 
+  private fun label(id: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
+
   private val bookId = BookId("v127-feature-regression")
   private val chapterId = ChapterId("file:///v127-feature-regression.m4a")
   private val title = "V127 Regression Fixture"
@@ -106,14 +109,14 @@ class FeatureRegressionTest {
       search()
       compose.onNode(searchResult).performTouchInput { longClick() }
       // The menu opens once its items are ready.
-      compose.waitUntilAtLeastOneExists(hasText("Edit book"), 10_000)
-      compose.onNodeWithText("Edit book").performClick()
+      compose.waitUntilAtLeastOneExists(hasText(label(StringsR.string.edit_book_title)), 10_000)
+      compose.onNodeWithText(label(StringsR.string.edit_book_title)).performClick()
       // The title is the dialog's first text field, above the synopsis.
       val titleField = hasSetTextAction() and hasAnyAncestor(isDialog()) and hasText(title, substring = true)
       compose.waitUntilAtLeastOneExists(titleField, 10_000)
-      compose.onNodeWithText("Search covers").assertIsDisplayed()
-      compose.onNodeWithText("Choose image").assertIsDisplayed()
-      compose.onNodeWithText("Use embedded cover").assertIsDisplayed()
+      compose.onNodeWithText(label(StringsR.string.edit_book_search_cover)).assertIsDisplayed()
+      compose.onNodeWithText(label(StringsR.string.edit_book_choose_cover)).assertIsDisplayed()
+      compose.onNodeWithText(label(StringsR.string.edit_book_embedded_cover)).assertIsDisplayed()
       val instrumentation = InstrumentationRegistry.getInstrumentation()
       val image = File(instrumentation.targetContext.cacheDir, "editor-cover-test.png")
       val bitmap = Bitmap.createBitmap(400, 600, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLUE) }
@@ -124,8 +127,8 @@ class FeatureRegressionTest {
       }
       fun cropCover(): File {
         compose.runOnIdle { navigator.goTo(Destination.EditCover(bookId, image.toUri(), drafts.draft.value!!.token)) }
-        compose.waitUntilAtLeastOneExists(hasText("Set") and isEnabled(), 10_000)
-        compose.onNodeWithText("Set").performClick()
+        compose.waitUntilAtLeastOneExists(hasText(label(StringsR.string.dialog_confirm)) and isEnabled(), 10_000)
+        compose.onNodeWithText(label(StringsR.string.dialog_confirm)).performClick()
         compose.waitUntil(10_000) { drafts.draft.value?.coverChanged == true }
         return drafts.draft.value!!.cover!!
       }
@@ -134,21 +137,21 @@ class FeatureRegressionTest {
       compose.waitForIdle()
       UiDevice.getInstance(instrumentation).takeScreenshot(File(instrumentation.targetContext.filesDir, "book-editor.png"))
       compose.onNode(titleField).performTextReplacement("Unsaved title")
-      compose.onNodeWithText("Cancel").performClick()
+      compose.onNodeWithText(label(StringsR.string.dialog_cancel)).performClick()
       compose.waitUntil(10_000) { !cancelledCover.exists() }
       runBlocking { books.get(bookId)!!.name shouldBe title }
 
       compose.onNode(searchResult).performTouchInput { longClick() }
       // The menu opens once its items are ready.
-      compose.waitUntilAtLeastOneExists(hasText("Edit book"), 10_000)
-      compose.onNodeWithText("Edit book").performClick()
+      compose.waitUntilAtLeastOneExists(hasText(label(StringsR.string.edit_book_title)), 10_000)
+      compose.onNodeWithText(label(StringsR.string.edit_book_title)).performClick()
       compose.waitUntilAtLeastOneExists(titleField, 10_000)
       val savedCover = cropCover()
       val savedCoverBytes = savedCover.readBytes()
       compose.onNode(titleField).performTextReplacement("$title — Edited")
       activity.recreate()
       compose.waitUntilAtLeastOneExists(titleField and hasText("$title — Edited"), 10_000)
-      compose.onNodeWithText("Save").performClick()
+      compose.onNodeWithText(label(StringsR.string.character_save)).performClick()
       compose.waitUntil(10_000) { runBlocking { books.get(bookId)!!.name == "$title — Edited" } }
       val committedCover = runBlocking {
         books.get(bookId)!!.apply {
@@ -170,9 +173,9 @@ class FeatureRegressionTest {
     ActivityScenario.launch(MainActivity::class.java).use {
       search()
       compose.onNode(searchResult).performTouchInput { longClick() }
-      compose.waitUntilAtLeastOneExists(hasText("Edit book"), 10_000)
-      compose.onNodeWithText("Edit book").assertIsDisplayed()
-      compose.onNodeWithText("Delete Book").assertIsDisplayed()
+      compose.waitUntilAtLeastOneExists(hasText(label(StringsR.string.edit_book_title)), 10_000)
+      compose.onNodeWithText(label(StringsR.string.edit_book_title)).assertIsDisplayed()
+      compose.onNodeWithText(label(StringsR.string.delete_book_bottom_sheet_title)).assertIsDisplayed()
       // Wait for the sheet's native window to receive focus before injecting Back.
       onView(isRoot()).inRoot(isDialogRoot()).perform(pressBackAction())
       try {
@@ -188,7 +191,9 @@ class FeatureRegressionTest {
       pressBack()
       compose.waitUntilAtLeastOneExists(hasText(title) and hasClickAction() and !hasSetTextAction(), 10_000)
       // Returning from playback closes search; Current and the home shelf may both show this book.
-      compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("current:book:${bookId.value}"))
+      val strip = hasTestTag("current-listening-strip")
+      compose.onNode(hasScrollToIndexAction() and !strip).performScrollToNode(strip)
+      compose.onNode(strip).performScrollToNode(hasTestTag("current:book:${bookId.value}"))
       compose.onNodeWithTag("current:book:${bookId.value}").assertIsDisplayed()
     }
   }
@@ -200,14 +205,14 @@ class FeatureRegressionTest {
       compose.onNode(searchResult).performClick()
       compose.waitUntilAtLeastOneExists(hasText("Chapter 12"), 10_000)
       openEditor()
-      repeat(2) { compose.onNodeWithContentDescription("Decrease chapter offset").performClick() }
+      repeat(2) { compose.onNodeWithContentDescription(label(StringsR.string.chapter_editor_offset_decrement)).performClick() }
       compose.waitUntilAtLeastOneExists(hasText("-2"), 10_000)
       compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Chapter 8"))
       compose.onNodeWithText("Chapter 8").assertIsDisplayed()
       compose.onNodeWithText("Chapter 9").assertIsDisplayed()
-      compose.onNodeWithContentDescription("Close").performClick()
+      compose.onNodeWithContentDescription(label(StringsR.string.close)).performClick()
       openEditor()
-      compose.onNodeWithContentDescription("Decrease chapter offset").performClick()
+      compose.onNodeWithContentDescription(label(StringsR.string.chapter_editor_offset_decrement)).performClick()
       compose.waitUntilAtLeastOneExists(hasText("-3"), 10_000)
       compose.waitUntil(10_000) {
         runBlocking {
@@ -219,13 +224,13 @@ class FeatureRegressionTest {
         books.get(bookId)!!.chapterNameOffset shouldBe -3
         overrides.overridesForBook(bookId).first().map { it.name } shouldBe listOf("Chapter 8", "Chapter 9")
       }
-      compose.onNodeWithContentDescription("More").performClick()
-      compose.onNodeWithText("Reset all to defaults").performClick()
-      compose.onNodeWithText("Reset").performClick()
+      compose.onNodeWithContentDescription(label(StringsR.string.more)).performClick()
+      compose.onNodeWithText(label(StringsR.string.chapter_editor_reset_all)).performClick()
+      compose.onNodeWithText(label(StringsR.string.chapter_editor_reset_confirm_button)).performClick()
       compose.waitUntil(10_000) {
         runBlocking { books.get(bookId)!!.chapterNameOffset == 0 && overrides.overridesForBook(bookId).first().isEmpty() }
       }
-      compose.onNodeWithContentDescription("Close").performClick()
+      compose.onNodeWithContentDescription(label(StringsR.string.close)).performClick()
       openEditor()
       compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Chapter 10"))
       compose.onNodeWithText("Chapter 10").assertIsDisplayed()
@@ -235,19 +240,19 @@ class FeatureRegressionTest {
   }
 
   private fun openEditor() {
-    compose.onNodeWithContentDescription("More").performClick()
-    compose.waitUntilAtLeastOneExists(hasText("Chapter Fix"), 10_000)
-    compose.onNodeWithText("Chapter Fix").performClick()
-    compose.waitUntilAtLeastOneExists(hasText("Edit chapter names"), 10_000)
+    compose.onNodeWithContentDescription(label(StringsR.string.more)).performClick()
+    compose.waitUntilAtLeastOneExists(hasText(label(StringsR.string.chapter_fix_menu)), 10_000)
+    compose.onNodeWithText(label(StringsR.string.chapter_fix_menu)).performClick()
+    compose.waitUntilAtLeastOneExists(hasText(label(StringsR.string.edit_chapter_names)), 10_000)
   }
 
   private fun search() {
-    compose.waitUntilAtLeastOneExists(hasContentDescription("Search"), 10_000)
-    compose.onNodeWithContentDescription("Search").performClick()
+    compose.waitUntilAtLeastOneExists(hasContentDescription(label(StringsR.string.library_search)), 10_000)
+    compose.onNodeWithContentDescription(label(StringsR.string.library_search)).performClick()
     compose.waitUntilAtLeastOneExists(hasSetTextAction(), 10_000)
     compose.onNode(hasSetTextAction()).performClick()
     // Opening search clears the previous query; wait for that state before entering new text.
-    compose.waitUntilAtLeastOneExists(hasContentDescription("Close"), 10_000)
+    compose.waitUntilAtLeastOneExists(hasContentDescription(label(StringsR.string.close)), 10_000)
     // Clearing explicitly also tests returning to an existing search after closing the editor.
     compose.onNode(hasSetTextAction()).performTextReplacement(title)
     compose.waitUntilAtLeastOneExists(searchResult, 10_000)

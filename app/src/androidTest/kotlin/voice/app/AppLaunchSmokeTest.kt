@@ -2,9 +2,11 @@ package voice.app
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
@@ -14,6 +16,7 @@ import androidx.datastore.core.DataStore
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import dev.zacsweers.metro.Inject
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.first
@@ -35,6 +38,7 @@ import voice.core.data.store.GridModeStore
 import voice.core.data.store.OnboardingCompletedStore
 import voice.core.scanner.MediaScanTrigger
 import java.time.Instant
+import voice.core.strings.R as StringsR
 
 @RunWith(AndroidJUnit4::class)
 class AppLaunchSmokeTest {
@@ -57,6 +61,13 @@ class AppLaunchSmokeTest {
 
   @field:[Inject OnboardingCompletedStore]
   lateinit var onboardingCompletedStore: DataStore<Boolean>
+
+  // The mini player and listening strip can repeat a book's title. Check its actual shelf tile.
+  private val libraryList = hasScrollToIndexAction() and !hasTestTag("current-listening-strip")
+  private val shelfTile = hasTestTag("other:book:scroll-test-book-29")
+  private val shelfBook = hasText("Scroll Test Book 29") and hasClickAction() and hasAnyAncestor(shelfTile)
+
+  private fun label(id: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
   private var oldActive = emptyList<BookId>()
   private var oldLayout = GridMode.FOLLOW_DEVICE
@@ -109,77 +120,74 @@ class AppLaunchSmokeTest {
   @Test
   @OptIn(ExperimentalTestApi::class)
   fun bookOverviewRestoresListPositionAfterSettingsBack() {
-    val targetBookName = "Scroll Test Book 29"
     prepareScrollableLibrary(GridMode.LIST)
 
     ActivityScenario.launch(MainActivity::class.java).use {
-      composeRule.waitUntilAtLeastOneExists(hasScrollToIndexAction(), 10_000)
-      composeRule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(targetBookName))
-      composeRule.onNode(hasText(targetBookName) and hasClickAction()).assertIsDisplayed()
-      composeRule.onNode(hasContentDescription("Settings")).performClick()
-      composeRule.waitUntilAtLeastOneExists(hasContentDescription("Close"), 10_000)
-      composeRule.onNode(hasContentDescription("Close")).performClick()
+      composeRule.waitUntilAtLeastOneExists(libraryList, 10_000)
+      composeRule.onNode(libraryList).performScrollToNode(shelfBook)
+      composeRule.onNode(shelfBook).assertIsDisplayed()
+      composeRule.onNode(hasContentDescription(label(StringsR.string.action_settings))).performClick()
+      composeRule.waitUntilAtLeastOneExists(hasContentDescription(label(StringsR.string.close)), 10_000)
+      composeRule.onNode(hasContentDescription(label(StringsR.string.close))).performClick()
 
       composeRule.waitUntilAtLeastOneExists(
-        matcher = hasText(targetBookName) and hasClickAction(),
+        matcher = shelfBook,
         timeoutMillis = 10_000,
       )
-      composeRule.onNode(hasText(targetBookName) and hasClickAction()).assertIsDisplayed()
+      composeRule.onNode(shelfBook).assertIsDisplayed()
     }
   }
 
   @Test
   @OptIn(ExperimentalTestApi::class)
   fun bookOverviewRestoresListPositionAfterActivityRecreation() {
-    val targetBookName = "Scroll Test Book 29"
     prepareScrollableLibrary(GridMode.LIST)
 
     ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-      composeRule.waitUntilAtLeastOneExists(hasScrollToIndexAction(), 10_000)
-      composeRule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(targetBookName))
-      composeRule.onNode(hasText(targetBookName) and hasClickAction()).assertIsDisplayed()
+      composeRule.waitUntilAtLeastOneExists(libraryList, 10_000)
+      composeRule.onNode(libraryList).performScrollToNode(shelfBook)
+      composeRule.onNode(shelfBook).assertIsDisplayed()
 
       scenario.recreate()
 
       composeRule.waitUntilAtLeastOneExists(
-        matcher = hasText(targetBookName) and hasClickAction(),
+        matcher = shelfBook,
         timeoutMillis = 10_000,
       )
-      composeRule.onNode(hasText(targetBookName) and hasClickAction()).assertIsDisplayed()
+      composeRule.onNode(shelfBook).assertIsDisplayed()
     }
   }
 
   @OptIn(ExperimentalTestApi::class)
   private fun assertBookOverviewRestoresScrollPosition(gridMode: GridMode) {
-    val targetBookName = "Scroll Test Book 29"
     prepareScrollableLibrary(gridMode)
 
     ActivityScenario.launch(MainActivity::class.java).use {
-      composeRule.waitUntilAtLeastOneExists(hasScrollToIndexAction(), 10_000)
-      val library = composeRule.onNode(hasScrollToIndexAction())
-      library.performScrollToNode(hasText(targetBookName))
-      composeRule.onNode(hasText(targetBookName) and hasClickAction())
+      composeRule.waitUntilAtLeastOneExists(libraryList, 10_000)
+      val library = composeRule.onNode(libraryList)
+      library.performScrollToNode(shelfBook)
+      composeRule.onNode(shelfBook)
         .assertIsDisplayed()
         .performClick()
 
       composeRule.waitUntil(timeoutMillis = 10_000) {
-        composeRule.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isEmpty()
+        composeRule.onAllNodes(libraryList).fetchSemanticsNodes().isEmpty()
       }
       composeRule.waitUntilAtLeastOneExists(
-        matcher = hasContentDescription("Close"),
+        matcher = hasContentDescription(label(StringsR.string.close)),
         timeoutMillis = 10_000,
       )
-      composeRule.onNode(hasContentDescription("Close")).performClick()
+      composeRule.onNode(hasContentDescription(label(StringsR.string.close))).performClick()
 
       composeRule.waitUntilAtLeastOneExists(
-        matcher = hasScrollToIndexAction(),
+        matcher = libraryList,
         timeoutMillis = 10_000,
       )
       composeRule.waitUntilAtLeastOneExists(
-        matcher = hasText(targetBookName) and hasClickAction(),
+        matcher = shelfBook,
         timeoutMillis = 10_000,
       )
-      composeRule.onNode(hasText(targetBookName) and hasClickAction())
+      composeRule.onNode(shelfBook)
         .assertIsDisplayed()
     }
   }

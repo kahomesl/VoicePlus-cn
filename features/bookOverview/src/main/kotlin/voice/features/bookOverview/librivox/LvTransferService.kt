@@ -22,6 +22,7 @@ import voice.core.strings.R as StringsR
 internal class LvTransferService : Service() {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
   private var worker: Job? = null
+  private var latestStartId = 0
   private var lastNotification = 0L
 
   override fun onBind(intent: Intent?): IBinder? = null
@@ -39,20 +40,21 @@ internal class LvTransferService : Service() {
     flags: Int,
     startId: Int,
   ): Int {
+    latestStartId = startId
     if (worker?.isActive != true) {
       try {
         startForeground(NOTIFICATION, notification(null))
       } catch (_: RuntimeException) {
         LvTransfers.pauseAll()
-        stopSelf()
+        stopSelfResult(startId)
         return START_NOT_STICKY
       }
       worker = scope.launch {
         try {
           LvTransfers.drain(::publishProgress)
         } finally {
-          stopForeground(STOP_FOREGROUND_REMOVE)
-          stopSelf()
+          // A new start may already be queued by Android, even before its onStartCommand arrives.
+          if (stopSelfResult(latestStartId)) stopForeground(STOP_FOREGROUND_REMOVE)
         }
       }
     }

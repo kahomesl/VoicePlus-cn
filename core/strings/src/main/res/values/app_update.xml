@@ -1,0 +1,15 @@
+<resources>
+    <string name="update_check">Check for updates</string>
+    <string name="update_source">Check GitHub releases only when tapped</string>
+    <string name="update_checking">Checking for the latest release…</string>
+    <string name="update_current">Installed version %1$s. Latest GitHub release %2$s. No updates available.</string>
+    <string name="update_available">Version %2$s is available. You have %1$s. Android will ask you to confirm after the download is verified.</string>
+    <string name="update_downloading">Downloading and verifying · %1$d%%</string>
+    <string name="update_check_failed">Cannot retrieve the latest GitHub release. Check your connection or try again later.</string>
+    <string name="update_failed">The download or verification failed. Nothing was installed. Check your connection and available space.</string>
+    <string name="update_install_failed">The package is incompatible or the system installer could not start. The installed version is unchanged.</string>
+    <string name="update_permission">Android has not authorized VoicePlus to install updates. Tap below to open permission settings.</string>
+    <string name="update_retry">Retry</string>
+    <string name="update_test">Test and release builds are separate. Update from the release app. Their libraries and progress are independent.</string>
+    <string name="update_install">Download and install</string>
+</resources>

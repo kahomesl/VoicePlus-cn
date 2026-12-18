@@ -88,6 +88,7 @@ private fun Settings(
   snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
   val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+  var showUpdate by remember { mutableStateOf(false) }
   var showAppearanceSettings by rememberSaveable { mutableStateOf(false) }
   Scaffold(
     modifier = Modifier.libraryMist().nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -282,6 +283,15 @@ private fun Settings(
               showChevron = true,
             )
             SettingsDivider()
+            SettingsRow(
+              icon = Icons.Outlined.CloudDownload,
+              tint = Color(0xFF2485F5),
+              title = stringResource(StringsR.string.update_check),
+              summary = stringResource(StringsR.string.update_source),
+              modifier = Modifier.clickable { showUpdate = true },
+              showChevron = true,
+            )
+            SettingsDivider()
             AppVersion(
               appVersion = viewState.appVersion,
               onClick = listener::onAppVersionClick,
@@ -291,6 +301,9 @@ private fun Settings(
       }
     }
     Dialog(viewState, listener)
+  }
+  if (showUpdate) {
+    UpdateSheet(viewState.appVersion) { showUpdate = false }
   }
   if (showAppearanceSettings) {
     AppearanceSettingsSheet(

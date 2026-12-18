@@ -286,6 +286,31 @@ class ListeningEventRecorderTest {
   }
 
   @Test
+  fun `an interruption during rebuffering ends the session without another isPlaying change`() = runTest {
+    val recorder = recorder(CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
+    val player = mockPlayer { 12_000L }
+    val events = mockk<Player.Events>()
+    every { player.playbackState } returns Player.STATE_BUFFERING
+    every { player.playWhenReady } returns true
+    val start = Instant.ofEpochMilli(1_000_000)
+    recorder.attachTo(player)
+    recorder.clock = { start }
+    recorder.onIsPlayingChanged(true)
+    recorder.clock = { start.plusMillis(12_000) }
+    recorder.onIsPlayingChanged(false)
+    recorder.onEvents(player, events)
+    saved shouldHaveSize 0
+
+    every { player.playbackSuppressionReason } returns Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS
+    recorder.onEvents(player, events)
+    recorder.clock = { start.plusMillis(120_000) }
+    recorder.flushOpenSessionNow()
+    saved shouldHaveSize 1
+    saved.single().durationMs shouldBe 12_000L
+    saved.single().endReason shouldBe ListeningSessionEndReason.Paused.id
+  }
+
+  @Test
   fun `a rebuffer mid-listen does not fragment the session`() = runTest {
     val recorder = recorder(CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
     var position = 0L

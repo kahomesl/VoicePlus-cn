@@ -138,6 +138,7 @@ internal fun LvHost(query: String?) {
   var source by remember { mutableStateOf<List<LvBook>?>(null) }
   val recent by LvCatalog.recent.collectAsStateWithLifecycle()
   val books = remember(source, recent) {
+    if (recent.isEmpty()) return@remember source
     source?.map { book ->
       recent[book.id]?.let { chapters -> book.copy(chapters = chapters, count = chapters.size) } ?: book
     }

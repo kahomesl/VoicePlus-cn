@@ -29,6 +29,57 @@ import kotlin.time.Duration.Companion.minutes
 class PositionUpdaterTest {
 
   @Test
+  fun `focus loss checkpoints once and resumes periodic saves only after suppression ends`() = runTest {
+    val repo = mockk<BookRepository> {
+      coEvery { updateBook(any(), any()) } just Runs
+    }
+    val playStateManager = PlayStateManager().apply {
+      playState = PlayStateManager.PlayState.Playing
+    }
+    val player = player(mediaItem(BookId("book"), ChapterId("chapter"))) { 12_000L }
+    every { player.playWhenReady } returns true
+    val updater = PositionUpdater(repo, this, playStateManager, MemoryFeatureFlag(false))
+    updater.attachTo(player)
+    runCurrent()
+
+    updater.onPlaybackSuppressionReasonChanged(Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS)
+    advanceTimeBy(2.minutes.inWholeMilliseconds)
+    runCurrent()
+    coVerify(exactly = 1) { repo.updateBook(any(), any()) }
+
+    updater.onPlaybackSuppressionReasonChanged(Player.PLAYBACK_SUPPRESSION_REASON_NONE)
+    advanceTimeBy(1_000L)
+    runCurrent()
+    coVerify(exactly = 2) { repo.updateBook(any(), any()) }
+    updater.release()
+  }
+
+  @Test
+  fun `reattaching the updater cancels the old timer and respects an already suppressed player`() = runTest {
+    val repo = mockk<BookRepository> {
+      coEvery { updateBook(any(), any()) } just Runs
+    }
+    val playStateManager = PlayStateManager().apply {
+      playState = PlayStateManager.PlayState.Playing
+    }
+    val item = mediaItem(BookId("book"), ChapterId("chapter"))
+    val updater = PositionUpdater(repo, this, playStateManager, MemoryFeatureFlag(false))
+    updater.attachTo(player(item) { 1_000L })
+    runCurrent()
+    val other = player(item) { 2_000L }
+    every { other.playbackSuppressionReason } returns Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS
+    updater.attachTo(other)
+    advanceTimeBy(2_000L)
+    runCurrent()
+    coVerify(exactly = 0) { repo.updateBook(any(), any()) }
+    updater.onPlaybackSuppressionReasonChanged(Player.PLAYBACK_SUPPRESSION_REASON_NONE)
+    advanceTimeBy(1_000L)
+    runCurrent()
+    coVerify(exactly = 1) { repo.updateBook(any(), any()) }
+    updater.release()
+  }
+
+  @Test
   fun `disabling experimental persistence restarts the save cadence immediately`() = runTest {
     val repo = mockk<BookRepository> {
       coEvery { updateBook(any(), any()) } just Runs
