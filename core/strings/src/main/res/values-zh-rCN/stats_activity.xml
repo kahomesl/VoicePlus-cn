@@ -1,0 +1,10 @@
+<resources>
+    <string name="stats_run">连续收听 %1$d 天</string>
+    <string name="stats_best_run">最长连续 %1$s</string>
+    <string name="stats_trend">收听趋势</string>
+    <string name="stats_seven_days">7 天</string>
+    <string name="stats_thirty_days">30 天</string>
+    <string name="stats_twelve_months">12 个月</string>
+    <string name="stats_personal">个人纪录</string>
+    <string name="stats_all">全部 %1$d 本</string>
+</resources>

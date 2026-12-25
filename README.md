@@ -1,19 +1,18 @@
 # VoicePlus 简体中文版
 
-**[直接下载 VoicePlus 1.35.0 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.35.0/VoicePlus-cn-1.35.0-release.apk)** · Android 9 及以上 · [本次更新](https://github.com/kahomesl/VoicePlus-cn/releases/tag/cn-1.35.0) · [历史版本](https://github.com/kahomesl/VoicePlus-cn/releases)
+**[直接下载 VoicePlus 1.35.1 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.35.1/VoicePlus-cn-1.35.1-release.apk)** · Android 9 及以上 · [本次更新](https://github.com/kahomesl/VoicePlus-cn/releases/tag/cn-1.35.1) · [历史版本](https://github.com/kahomesl/VoicePlus-cn/releases)
 
 <img src="fastlane/metadata/android/en-US/images/icon.png" alt="戴着耳机的眠猫，VoicePlus 桌面图标" width="88" align="right">
 
-**从本仓库 1.34.0 正式版升级**　直接打开下载的 APK，选择「更新」即可。无需卸载或重新导入，原有书库、进度、书签和音效设置会保留。
+**从本仓库 1.35.0 升级**　打开「设置 → 关于 → 检查更新」，也可以直接下载上面的 APK，在系统安装界面点「更新」。无需卸载或重新导入，原有书库、进度、书签和收听记录都会保留。
 
 VoicePlus 是一款免费开源的 Android 本地有声书播放器，无需账号，没有广告或内购。你可以完全离线收听自己的有声书，也可以从 LibriVox 下载志愿者朗读的作品。
 
-### 1.35.0 更新内容
+### 1.35.1 更新内容
 
-- **手动检查更新**　在「设置 → 关于」点「检查更新」，只在点按时查询本仓库的 GitHub 正式版。发现新版后点「下载并安装」，应用会校验文件大小、SHA-256、包名、版本和签名，再交给 Android 确认安装。首次使用时，系统可能会请你允许 VoicePlus 安装应用。
-- **适配 Android 17**　优化后台播放和音频焦点切换时的进度保存，减少播放中断期间的收听时长误记。
-- **降低内存占用**　离开 LibriVox 后，系统可回收不再使用的书目缓存。桌面小组件按显示尺寸读取封面。
-- **改善下载稳定性**　临时网络故障会自动重试。续传前检查文件和下载位置，避免把不同版本的音频拼在一起。
+- **收听统计**　在「设置 → 收听统计」查看累计时长和今天、本周、本月的收听情况。页面适配浅色、深色和大字号。
+- **收听趋势**　切换最近 7 天、30 天或 12 个月，轻点柱子或左右滑动即可查看对应日期的收听时长。
+- **已听完**　横滑书架查看封面、听完日期和评分，点封面查看单书统计。点「全部」可按年份浏览。原有的计时规则和历史记录保持不变。
 
 ### 使用 LibriVox 和切换语言
 
@@ -34,32 +33,36 @@ VoicePlus 是一款免费开源的 Android 本地有声书播放器，无需账�
 
 ## 应用截图
 
-以下画面均截自 Android 17 上的 1.35.0 正式版。点击图片可查看原图。
+以下画面截自 Android 15 模拟器上从 1.35.0 覆盖安装的 **1.35.1 正式版**。书库和收听记录使用演示数据，点击图片可查看原图。
 
 <p align="center">
-  <a href="docs/screenshots/zh-CN/library.png"><img src="docs/screenshots/zh-CN/library.png" width="32%" alt="本地书库与横向续听卡"></a>
-  <a href="docs/screenshots/zh-CN/playback.png"><img src="docs/screenshots/zh-CN/playback.png" width="32%" alt="竖版封面与 LRC 同步字幕"></a>
-  <a href="docs/screenshots/zh-CN/app-updates.png"><img src="docs/screenshots/zh-CN/app-updates.png" width="32%" alt="设置中的检查更新和 1.35.0 版本号"></a>
+  <a href="docs/screenshots/zh-CN/listening-statistics.png"><img src="docs/screenshots/zh-CN/listening-statistics.png" width="32%" alt="收听统计与近七天趋势"></a>
+  <a href="docs/screenshots/zh-CN/listening-dark.png"><img src="docs/screenshots/zh-CN/listening-dark.png" width="32%" alt="深色模式下的收听统计"></a>
+  <a href="docs/screenshots/zh-CN/listening-detail.png"><img src="docs/screenshots/zh-CN/listening-detail.png" width="32%" alt="单书收听时长、评分和每日收听情况"></a>
 </p>
 <p align="center">
-  <a href="docs/screenshots/zh-CN/librivox-search.png"><img src="docs/screenshots/zh-CN/librivox-search.png" width="32%" alt="搜索与分类浏览 LibriVox 有声书"></a>
-  <a href="docs/screenshots/zh-CN/librivox-details.png"><img src="docs/screenshots/zh-CN/librivox-details.png" width="32%" alt="《呐喊》的朗读者和章节目录"></a>
-  <a href="docs/screenshots/zh-CN/librivox-playback.png"><img src="docs/screenshots/zh-CN/librivox-playback.png" width="32%" alt="离线播放已下载的《呐喊》"></a>
+  <a href="docs/screenshots/zh-CN/library.png"><img src="docs/screenshots/zh-CN/library.png" width="32%" alt="书库、续听卡与已听完的作品"></a>
+  <a href="docs/screenshots/zh-CN/playback.png"><img src="docs/screenshots/zh-CN/playback.png" width="32%" alt="竖版封面和播放控制"></a>
+  <a href="docs/screenshots/zh-CN/app-updates.png"><img src="docs/screenshots/zh-CN/app-updates.png" width="32%" alt="设置中的检查更新和 1.35.1 版本号"></a>
 </p>
 
 <details>
-<summary>展开查看朗读语言、下载入库、应用设置、音效和书签</summary>
+<summary>展开查看 30 天与 12 个月趋势、个人纪录、书签、音效、LibriVox 和语言设置</summary>
 
 <p align="center">
-  <a href="docs/screenshots/zh-CN/librivox-languages.png"><img src="docs/screenshots/zh-CN/librivox-languages.png" width="32%" alt="按朗读语言筛选书目"></a>
-  <a href="docs/screenshots/zh-CN/librivox-download.png"><img src="docs/screenshots/zh-CN/librivox-download.png" width="32%" alt="下载管理中的整书下载进度"></a>
-  <a href="docs/screenshots/zh-CN/librivox-confirm.png"><img src="docs/screenshots/zh-CN/librivox-confirm.png" width="32%" alt="确认将 16 个音频作为一本书加入书库"></a>
+  <a href="docs/screenshots/zh-CN/listening-month.png"><img src="docs/screenshots/zh-CN/listening-month.png" width="32%" alt="最近 30 天的逐日收听时长"></a>
+  <a href="docs/screenshots/zh-CN/listening-year.png"><img src="docs/screenshots/zh-CN/listening-year.png" width="32%" alt="最近 12 个月的每月收听时长"></a>
+  <a href="docs/screenshots/zh-CN/listening-records.png"><img src="docs/screenshots/zh-CN/listening-records.png" width="32%" alt="已听完书架、书库完成比例和个人纪录"></a>
 </p>
 <p align="center">
-  <a href="docs/screenshots/zh-CN/app-language.png"><img src="docs/screenshots/zh-CN/app-language.png" width="24%" alt="跟随系统、简体中文或 English"></a>
-  <a href="docs/screenshots/zh-CN/library-settings.png"><img src="docs/screenshots/zh-CN/library-settings.png" width="24%" alt="重新扫描、下载管理和标题选项"></a>
-  <a href="docs/screenshots/zh-CN/effects-presets.png"><img src="docs/screenshots/zh-CN/effects-presets.png" width="24%" alt="升级后保留的单书音效和音量增强"></a>
-  <a href="docs/screenshots/zh-CN/bookmarks.png"><img src="docs/screenshots/zh-CN/bookmarks.png" width="24%" alt="升级后保留的三枚书签"></a>
+  <a href="docs/screenshots/zh-CN/bookmarks.png"><img src="docs/screenshots/zh-CN/bookmarks.png" width="32%" alt="书签与时间位置"></a>
+  <a href="docs/screenshots/zh-CN/effects-presets.png"><img src="docs/screenshots/zh-CN/effects-presets.png" width="32%" alt="音效设置与十段均衡器"></a>
+  <a href="docs/screenshots/zh-CN/library-settings.png"><img src="docs/screenshots/zh-CN/library-settings.png" width="32%" alt="收听统计入口、书库与扫描设置"></a>
+</p>
+<p align="center">
+  <a href="docs/screenshots/zh-CN/librivox-search.png"><img src="docs/screenshots/zh-CN/librivox-search.png" width="32%" alt="LibriVox 分类和搜索"></a>
+  <a href="docs/screenshots/zh-CN/librivox-languages.png"><img src="docs/screenshots/zh-CN/librivox-languages.png" width="32%" alt="按朗读语言筛选"></a>
+  <a href="docs/screenshots/zh-CN/app-language.png"><img src="docs/screenshots/zh-CN/app-language.png" width="32%" alt="选择简体中文、英文或跟随系统"></a>
 </p>
 
 </details>
@@ -73,7 +76,7 @@ VoicePlus 是一款免费开源的 Android 本地有声书播放器，无需账�
 - **正在听**　横向滑动续听卡可查看每本书的进度和剩余时间。底部播放栏显示当前作品和章节，点封面回到播放页，也可直接暂停、继续或打开待播列表。
 - **待播列表**　把想听的书加入队列，按顺序连续播放。
 - **书籍详情**　查看内容简介、演播者和书籍信息，听完后可给书评 1 至 5 星。
-- **收听记录与统计**　回看每次听到的章节和位置，查看听完日期、累计时长和连续收听纪录。
+- **收听记录与统计**　回看每次听到的章节和位置。按天或按月查看收听趋势，在已听完书架查看每本书的收听时长、评分和听完日期。
 - **睡眠定时器**　按时长或章节数停止播放，也可设置为调节音量等操作后重新计时。
 - **书签与编辑**　添加书签，修改章节名称、书名和封面。更改保存在应用中，原始音频文件保持不变。
 - **本地音效**　在播放页点「音效设置」，选择五组固定预设，或在「自定义」中调节十段 EQ。音量增强单独支持 0 至 +18 dB，设置可全局应用或仅用于当前作品。

@@ -108,6 +108,7 @@ class ListeningStatsTest {
     val result = stats(sessions)
 
     result.todayMs shouldBe 30 * 60_000L
+    result.dailyData.takeLast(2).map { it.valueMs } shouldBe listOf(30 * 60_000L, 30 * 60_000L)
     result.totalLifetimeMs shouldBe 60 * 60_000L
     result.currentStreak shouldBe 2
     // The split parts still add up to exactly what was recorded.
@@ -241,6 +242,8 @@ class ListeningStatsTest {
       listenedMs shouldBe 45 * 60_000L
     }
     state.todayMs shouldBe 0L
+    state.dailyData.last().valueMs shouldBe 0L
+    state.dailyData.sumOf { it.valueMs } shouldBe (20 + 45) * 60_000L
     state.currentStreak shouldBe 0
     state.avgSessionMs shouldBe (20 + 45) * 60_000L / 2
   }
@@ -504,6 +507,37 @@ class ListeningStatsTest {
     result.finishedBooks.map { it.name } shouldBe listOf("The book")
     result.currentStreak shouldBe 0
     result.monthlyData shouldBe emptyList()
+    result.dailyData shouldBe emptyList()
+    result.asOf shouldBe today
+  }
+
+  @Test
+  fun `the daily chart includes today and the previous 29 calendar days across new year`() {
+    val end = LocalDate.of(2026, 1, 4)
+    val sessions = listOf(
+      session(end.minusDays(30), startHour = 9, durationMinutes = 45),
+      session(end.minusDays(29), startHour = 9, durationMinutes = 15),
+      session(end.minusDays(4), startHour = 9, durationMinutes = 30),
+      session(end, startHour = 10, durationMinutes = 10),
+      session(end, startHour = 13, durationMinutes = 20),
+    )
+    val state = computeStats(sessions, defaultBooks, zone, end, Locale.UK)
+    state.asOf shouldBe end
+    state.dailyData.size shouldBe 30
+    state.dailyData.first().valueMs shouldBe 15 * 60_000L
+    state.dailyData.sumOf { it.valueMs } shouldBe 75 * 60_000L
+    state.dailyData.takeLast(7).map { it.valueMs / 60_000L } shouldBe listOf(0L, 0L, 30L, 0L, 0L, 0L, 30L)
+    state.dailyData.last() shouldBe ChartDataPoint("Sun", state.todayMs)
+  }
+
+  @Test
+  fun `manual completion alone does not create a chart`() {
+    val mark = session(today, startHour = 9, durationMinutes = 0, endReason = ListeningSessionEndReason.MarkedCompleted.id)
+    val state = stats(listOf(mark))
+    state.dailyData shouldBe emptyList()
+    state.monthlyData shouldBe emptyList()
+    state.booksCompleted shouldBe 1
+    state.asOf shouldBe today
   }
 
   @Test

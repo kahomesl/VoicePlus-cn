@@ -1,16 +1,17 @@
 package voice.features.listeningStats
 
 import android.text.format.DateFormat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,14 +22,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,16 +55,18 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.retain.retain
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
@@ -66,14 +76,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavEntry
 import coil.compose.AsyncImage
@@ -87,6 +99,9 @@ import voice.core.ui.BookshelfCover
 import voice.core.ui.GlassSheet
 import voice.core.ui.GlassTopAppBar
 import voice.core.ui.RatingStars
+import voice.core.ui.libraryAccent
+import voice.core.ui.libraryGlass
+import voice.core.ui.libraryMist
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
 import java.text.DecimalFormat
@@ -138,11 +153,13 @@ internal fun ListeningStatsScreen(
   onRate: (FinishedBookStats, Int?) -> Unit = { _, _ -> },
 ) {
   var selectedBook by remember { mutableStateOf<FinishedBookStats?>(null) }
+  val listening = viewState.totalLifetimeMs > 0L
   Scaffold(
-    modifier = modifier,
+    modifier = modifier.libraryMist(),
+    containerColor = Color.Transparent,
     topBar = {
       GlassTopAppBar(
-        title = { Text(stringResource(StringsR.string.listening_stats)) },
+        title = { Text(stringResource(StringsR.string.listening_stats), fontWeight = FontWeight.SemiBold) },
         navigationIcon = {
           IconButton(onClick = onClose) {
             Icon(Icons.Default.Close, contentDescription = stringResource(StringsR.string.close))
@@ -151,74 +168,35 @@ internal fun ListeningStatsScreen(
       )
     },
   ) { paddingValues ->
-    if (viewState.totalLifetimeMs == 0L && viewState.booksInLibrary == 0) {
-      Box(
-        modifier = Modifier
-          .fillMaxSize()
-          .padding(paddingValues)
-          .padding(32.dp),
-        contentAlignment = Alignment.Center,
-      ) {
-        Text(
-          text = stringResource(StringsR.string.listening_stats_no_data),
-          style = MaterialTheme.typography.bodyLarge,
-          textAlign = TextAlign.Center,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
-      return@Scaffold
-    }
-
-    Box(
-      modifier = Modifier
-        .fillMaxSize()
-        .padding(paddingValues),
+    BoxWithConstraints(
+      modifier = Modifier.fillMaxSize().padding(paddingValues),
       contentAlignment = Alignment.TopCenter,
     ) {
+      val stacked = maxWidth.value < 312f * LocalConfiguration.current.fontScale
       Column(
-        modifier = Modifier
-          .fillMaxWidth()
-          .widthIn(max = 600.dp)
-          .verticalScroll(rememberScrollState())
-          .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
       ) {
-        if (viewState.totalLifetimeMs > 0L) {
-          TotalListening(viewState)
-          Recently(viewState)
+        if (listening) {
+          TimeOverview(viewState)
+          RecentTotals(viewState, stacked)
+        } else {
+          EmptyActivity()
         }
-
-        // The trophy shelf comes before the charts: it is what this screen is visited for.
-        if (viewState.finishedBooks.isNotEmpty()) {
-          FinishedBooks(
-            books = viewState.finishedBooks,
-            jacket = viewState.bookJackets,
-            onBookClick = { selectedBook = it },
-          )
-        }
-
-        if (viewState.totalLifetimeMs > 0L) {
-          LastTwelveMonths(viewState)
-          Records(viewState)
-        }
-
-        if (viewState.booksInLibrary > 0) {
-          LibraryProgress(viewState)
-        }
-
-        if (viewState.totalLifetimeMs > 0L) {
-          viewState.firstListeningDateLabel?.let { date ->
-            Text(
-              text = stringResource(StringsR.string.listening_stats_since, date),
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-              modifier = Modifier.fillMaxWidth(),
-              textAlign = TextAlign.Center,
-            )
+        Column(
+          modifier = Modifier.padding(horizontal = 16.dp),
+          verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+          if (listening) {
+            ListeningTrend(viewState, stacked)
+            Streak(viewState, stacked)
           }
+          if (viewState.finishedBooks.isNotEmpty()) {
+            FinishedBooks(viewState.finishedBooks, viewState.bookJackets) { selectedBook = it }
+          }
+          if (viewState.booksInLibrary > 0) LibraryProgress(viewState)
+          if (listening) Records(viewState)
+          Spacer(Modifier.height(14.dp))
         }
-
-        Spacer(modifier = Modifier.size(12.dp))
       }
     }
   }
@@ -237,266 +215,205 @@ internal fun ListeningStatsScreen(
 }
 
 @Composable
-private fun TotalListening(viewState: ListeningStatsViewState) {
-  val totalMs = viewState.totalLifetimeMs
-  val days = totalMs / 86_400_000
-  val hours = (totalMs % 86_400_000) / 3_600_000
-  val minutes = (totalMs % 3_600_000) / 60_000
-
-  Column {
+private fun EmptyActivity() {
+  Column(
+    Modifier.fillMaxWidth().soundRibbon().padding(horizontal = 28.dp, vertical = 48.dp),
+  ) {
+    Icon(Icons.Rounded.Headphones, null, Modifier.size(40.dp), tint = libraryAccent())
     Text(
-      text = stringResource(StringsR.string.listening_stats_total_lifetime),
-      style = MaterialTheme.typography.titleSmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .height(IntrinsicSize.Max)
-        .padding(top = 10.dp),
-      horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-      UnitTile(days.toString(), stringResource(StringsR.string.listening_stats_unit_days), Modifier.weight(1f))
-      UnitTile(hours.toString(), stringResource(StringsR.string.listening_stats_unit_hours), Modifier.weight(1f))
-      UnitTile(minutes.toString(), stringResource(StringsR.string.listening_stats_unit_minutes), Modifier.weight(1f))
-    }
-    Text(
-      text = listOfNotNull(
-        formatDuration(totalMs),
-        pluralStringResource(
-          StringsR.plurals.listening_stats_books_finished,
-          viewState.booksCompleted,
-          viewState.booksCompleted,
-        ).takeIf { viewState.booksCompleted > 0 },
-      ).joinToString(" · "),
-      style = MaterialTheme.typography.labelLarge,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(top = 10.dp),
-      textAlign = TextAlign.Center,
+      stringResource(StringsR.string.listening_stats_no_data),
+      style = MaterialTheme.typography.titleMedium,
+      modifier = Modifier.fillMaxWidth(.72f).padding(top = 18.dp),
     )
   }
 }
 
 @Composable
-private fun UnitTile(
-  value: String,
-  unit: String,
-  modifier: Modifier = Modifier,
-  valueStyle: TextStyle = MaterialTheme.typography.displaySmall,
-  supporting: String? = null,
-  containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-) {
-  Card(
-    modifier = modifier.fillMaxHeight(),
-    colors = CardDefaults.cardColors(containerColor = containerColor),
-    shape = MaterialTheme.shapes.large,
-  ) {
-    Column(
-      modifier = Modifier
-        .fillMaxSize()
-        .padding(vertical = 14.dp, horizontal = 8.dp),
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.Center,
-    ) {
+private fun TimeOverview(state: ListeningStatsViewState) {
+  val accent = libraryAccent()
+  val colors = MaterialTheme.colorScheme
+  Column(Modifier.fillMaxWidth().soundRibbon().padding(start = 24.dp, end = 18.dp, top = 9.dp, bottom = 21.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+      Icon(Icons.Rounded.Headphones, null, Modifier.size(19.dp), tint = accent)
       Text(
-        text = value,
-        style = valueStyle,
-        color = MaterialTheme.colorScheme.primary,
-        maxLines = 1,
-        // Long values ("200h 15m") shrink to fit a narrow tile instead of being cut off.
-        autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = valueStyle.fontSize),
+        stringResource(StringsR.string.listening_stats_total_lifetime),
+        style = MaterialTheme.typography.titleSmall,
+        color = colors.onSurfaceVariant,
       )
-      Text(
-        text = unit,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 2.dp),
-        textAlign = TextAlign.Center,
-      )
-      supporting?.let {
-        Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+    }
+    val duration = formatDuration(state.totalLifetimeMs)
+    val headline = buildAnnotatedString {
+      append(duration)
+      // Size units separately while keeping the localized order, spacing and spoken duration.
+      duration.forEachIndexed { index, char ->
+        if (!char.isDigit()) {
+          addStyle(SpanStyle(fontSize = if (char.isWhitespace()) .58.em else .35.em, fontWeight = FontWeight.Medium), index, index + 1)
+        }
       }
     }
-  }
-}
-
-@Composable
-private fun Recently(viewState: ListeningStatsViewState) {
-  Column {
-    SectionTitle(stringResource(StringsR.string.listening_stats_recently))
-    // Every tile takes the tallest one's height, so the week's change line does not make it stand out.
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .height(IntrinsicSize.Max)
-        .padding(top = 8.dp),
-      horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-      val style = MaterialTheme.typography.titleLarge
-      UnitTile(formatDuration(viewState.todayMs), stringResource(StringsR.string.listening_stats_today), Modifier.weight(1f), style)
-      UnitTile(
-        value = formatDuration(viewState.thisWeekMs),
-        unit = stringResource(StringsR.string.listening_stats_this_week),
-        modifier = Modifier.weight(1f),
-        valueStyle = style,
-        supporting = viewState.weekChangePercent?.let { change ->
-          when {
-            change > 0 -> stringResource(StringsR.string.listening_stats_week_delta_more, change)
-            change < 0 -> stringResource(StringsR.string.listening_stats_week_delta_less, -change)
-            else -> null
-          }
-        },
-      )
-      UnitTile(
-        formatDuration(viewState.thisMonthMs),
-        stringResource(StringsR.string.listening_stats_this_month),
-        Modifier.weight(1f),
-        style,
-      )
-    }
-  }
-}
-
-@Composable
-private fun LastTwelveMonths(viewState: ListeningStatsViewState) {
-  val data = viewState.monthlyData
-  if (data.isEmpty()) return
-  // Not keyed on data: a session closing while the screen is open changes the current month's value
-  // and must not snap the selection away from the bar the user is inspecting.
-  var selectedIndex by remember { mutableIntStateOf(data.lastIndex) }
-  val selectedPoint = data[selectedIndex.coerceIn(0, data.lastIndex)]
-
-  Column {
-    SectionTitle(stringResource(StringsR.string.listening_stats_last_12_months))
-    Card(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(top = 8.dp),
-      colors = CardDefaults.cardColors(
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    Text(
+      text = headline,
+      maxLines = 1,
+      autoSize = TextAutoSize.StepBased(minFontSize = 22.sp, maxFontSize = 50.sp),
+      style = MaterialTheme.typography.displayMedium.copy(
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-.5).sp,
+        fontFeatureSettings = "tnum",
       ),
-      shape = MaterialTheme.shapes.extraLarge,
-    ) {
-      Column(modifier = Modifier.padding(16.dp)) {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Text(
-            text = stringResource(StringsR.string.listening_stats_activity),
-            style = MaterialTheme.typography.titleSmall,
-          )
-          Text(
-            text = stringResource(
-              StringsR.string.listening_stats_selected_period,
-              selectedPoint.label,
-              formatDuration(selectedPoint.valueMs),
-            ),
-            style = MaterialTheme.typography.labelLarge,
-            textAlign = TextAlign.End,
-            modifier = Modifier.padding(start = 12.dp),
-          )
-        }
-        InteractiveBarChart(
-          data = data,
-          selectedIndex = selectedIndex,
-          onSelect = { selectedIndex = it },
-          modifier = Modifier.padding(top = 16.dp),
-        )
-      }
+      modifier = Modifier.fillMaxWidth(.68f),
+    )
+    state.firstListeningDateLabel?.let {
+      Text(
+        stringResource(StringsR.string.listening_stats_since, it),
+        style = MaterialTheme.typography.bodySmall,
+        color = colors.onSurfaceVariant,
+      )
     }
   }
 }
 
 @Composable
-private fun InteractiveBarChart(
-  data: List<ChartDataPoint>,
-  selectedIndex: Int,
-  onSelect: (Int) -> Unit,
-  modifier: Modifier = Modifier,
+private fun RecentTotals(
+  state: ListeningStatsViewState,
+  stacked: Boolean,
 ) {
-  val maxValue = data.maxOfOrNull { it.valueMs }?.coerceAtLeast(1L) ?: 1L
-
+  val delta = state.weekChangePercent
+  val comparison = when {
+    delta == null || delta == 0 -> null
+    delta > 0 -> stringResource(StringsR.string.listening_stats_week_delta_more, delta)
+    else -> stringResource(StringsR.string.listening_stats_week_delta_less, -delta)
+  }
+  if (stacked) {
+    Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+      StatRow(stringResource(StringsR.string.listening_stats_today), formatDuration(state.todayMs))
+      StatRow(stringResource(StringsR.string.listening_stats_this_week), formatDuration(state.thisWeekMs), comparison)
+      StatRow(stringResource(StringsR.string.listening_stats_this_month), formatDuration(state.thisMonthMs))
+    }
+    return
+  }
   Row(
-    modifier = modifier
-      .fillMaxWidth()
-      .height(160.dp),
-    horizontalArrangement = Arrangement.spacedBy(4.dp),
+    Modifier.fillMaxWidth().padding(start = 24.dp, end = 14.dp, bottom = 17.dp),
+    horizontalArrangement = Arrangement.spacedBy(9.dp),
   ) {
-    data.forEachIndexed { index, point ->
-      val selected = index == selectedIndex
-      val heightFraction by animateFloatAsState(
-        targetValue = (point.valueMs.toFloat() / maxValue).coerceAtLeast(0.04f),
-        animationSpec = spring(),
-        label = "Listening bar height",
-      )
-      val description = stringResource(
-        StringsR.string.listening_stats_selected_period,
-        point.label,
-        formatDuration(point.valueMs),
-      )
+    Metric(StringsR.string.listening_stats_today, state.todayMs, Modifier.weight(1f))
+    SummaryDivider()
+    Metric(StringsR.string.listening_stats_this_week, state.thisWeekMs, Modifier.weight(1f), comparison)
+    SummaryDivider()
+    Metric(StringsR.string.listening_stats_this_month, state.thisMonthMs, Modifier.weight(1f))
+  }
+}
 
-      Column(
-        modifier = Modifier
-          .weight(1f)
-          .fillMaxHeight()
-          .clickable(
-            role = Role.Button,
-            onClickLabel = stringResource(StringsR.string.listening_stats_select_period),
-            onClick = { onSelect(index) },
-          )
-          .semantics(mergeDescendants = true) {
-            contentDescription = description
-            this.selected = selected
-          },
-        horizontalAlignment = Alignment.CenterHorizontally,
-      ) {
-        Box(
-          modifier = Modifier
-            .weight(1f)
-            .fillMaxWidth(),
-          contentAlignment = Alignment.BottomCenter,
+@Composable
+private fun SummaryDivider() {
+  Box(
+    Modifier.padding(top = 7.dp, end = 4.dp).width(.7.dp).height(32.dp)
+      .background(MaterialTheme.colorScheme.onSurface.copy(alpha = .12f)),
+  )
+}
+
+@Composable
+private fun Metric(
+  label: Int,
+  millis: Long,
+  modifier: Modifier = Modifier,
+  comparison: String? = null,
+) {
+  Column(modifier.semantics(mergeDescendants = true) {}) {
+    Text(
+      stringResource(label),
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      style = MaterialTheme.typography.bodySmall,
+    )
+    Text(
+      formatDuration(millis),
+      modifier = Modifier.padding(top = 3.dp),
+      style = MaterialTheme.typography.titleMedium,
+      fontWeight = FontWeight.Bold,
+      maxLines = 1,
+      autoSize = TextAutoSize.StepBased(11.sp, 18.sp),
+    )
+    comparison?.let {
+      Text(
+        it,
+        style = MaterialTheme.typography.labelSmall,
+        color = libraryAccent(),
+        modifier = Modifier.padding(top = 1.dp),
+        maxLines = 1,
+        autoSize = TextAutoSize.StepBased(9.sp, 11.sp),
+      )
+    }
+  }
+}
+
+@Composable
+private fun Streak(
+  state: ListeningStatsViewState,
+  stacked: Boolean,
+) {
+  val colors = MaterialTheme.colorScheme
+  val accent = libraryAccent()
+  val locale = LocalConfiguration.current.locales[0]
+  val fire = Color(0xFFEF742B)
+  val days = state.dailyData.takeLast(7)
+  val longest = pluralStringResource(StringsR.plurals.listening_stats_streak_days, state.longestStreak, state.longestStreak)
+  FlowRow(
+    Modifier.fillMaxWidth().libraryGlass(RoundedCornerShape(23.dp)).padding(16.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp),
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
+  ) {
+    Column(if (stacked) Modifier.fillMaxWidth() else Modifier.weight(1f)) {
+      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Icon(Icons.Rounded.LocalFireDepartment, null, Modifier.size(21.dp), tint = if (state.currentStreak > 0) fire else colors.outline)
+        Text(
+          stringResource(StringsR.string.stats_run, state.currentStreak),
+          maxLines = 1,
+          autoSize = TextAutoSize.StepBased(11.sp, 16.sp),
+          style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.Bold,
+        )
+      }
+      Text(
+        stringResource(StringsR.string.stats_best_run, longest),
+        style = MaterialTheme.typography.bodySmall,
+        color = colors.onSurfaceVariant,
+        modifier = Modifier.padding(top = 5.dp, start = 3.dp),
+      )
+    }
+    Row(Modifier.fillMaxWidth(if (stacked) 1f else .54f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+      val format = monthDayFormatter()
+      days.forEachIndexed { index, point ->
+        val date = state.asOf.minusDays((days.lastIndex - index).toLong())
+        val text = stringResource(StringsR.string.listening_stats_selected_period, date.format(format), formatDuration(point.valueMs))
+        val heard = point.valueMs > 0L
+        Column(
+          modifier = Modifier.weight(1f).clearAndSetSemantics { contentDescription = text },
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-          if (point.valueMs == 0L) {
-            // A month without listening is a dot, not a stub bar pretending to be data.
-            Box(
-              modifier = Modifier
-                .size(5.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.3f)),
-            )
-          } else {
-            Box(
-              modifier = Modifier
-                .fillMaxWidth(0.58f)
-                .fillMaxHeight(heightFraction)
-                .clip(MaterialTheme.shapes.extraLarge)
-                .background(
-                  if (selected) {
-                    MaterialTheme.colorScheme.primary
-                  } else {
-                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.3f)
-                  },
-                ),
-            )
+          Text(
+            date.dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, locale),
+            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+          )
+          Box(
+            Modifier
+              .widthIn(max = 23.dp)
+              .fillMaxWidth()
+              .aspectRatio(1f)
+              .background(if (heard) accent else colors.onSurface.copy(alpha = .08f), CircleShape),
+            contentAlignment = Alignment.Center,
+          ) {
+            if (heard) {
+              Icon(
+                Icons.Rounded.Check,
+                null,
+                modifier = Modifier.fillMaxSize(.72f),
+                tint = if (accent.luminance() > .42f) Color(0xFF0D233A) else Color.White,
+              )
+            }
           }
         }
-        Text(
-          text = point.label,
-          style = MaterialTheme.typography.labelSmall,
-          color = if (selected) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-          } else {
-            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f)
-          },
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-          modifier = Modifier.padding(top = 8.dp),
-        )
       }
     }
   }
@@ -504,68 +421,24 @@ private fun InteractiveBarChart(
 
 @Composable
 private fun Records(viewState: ListeningStatsViewState) {
-  val longestStreakLabel = stringResource(StringsR.string.listening_stats_longest_streak)
-  val records = listOf(
-    pluralStringResource(StringsR.plurals.listening_stats_streak_days, viewState.longestStreak, viewState.longestStreak) to
-      if (viewState.currentStreak == viewState.longestStreak && viewState.currentStreak > 0) {
-        "$longestStreakLabel ${stringResource(StringsR.string.listening_stats_streak_now)}"
-      } else {
-        longestStreakLabel
-      },
-    pluralStringResource(StringsR.plurals.listening_stats_streak_days, viewState.currentStreak, viewState.currentStreak) to
-      stringResource(StringsR.string.listening_stats_current_streak),
-    formatDuration(viewState.longestDayMs) to
-      dated(stringResource(StringsR.string.listening_stats_longest_day), viewState.longestDayLabel),
-    formatDuration(viewState.biggestMonthMs) to
-      dated(stringResource(StringsR.string.listening_stats_biggest_month), viewState.biggestMonthLabel),
-    (viewState.bestDayOfWeek ?: "—") to stringResource(StringsR.string.listening_stats_best_day_of_week),
-    formatDuration(viewState.avgSessionMs) to stringResource(StringsR.string.listening_stats_avg_session),
-  )
   Column {
-    SectionTitle(stringResource(StringsR.string.listening_stats_records))
-    Column(
-      modifier = Modifier.padding(top = 8.dp),
-      verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-      records.chunked(2).forEach { pair ->
-        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          pair.forEach { (value, label) -> RecordTile(value, label, Modifier.weight(1f).fillMaxHeight()) }
-        }
-      }
-    }
-  }
-}
-
-@Composable
-private fun dated(
-  label: String,
-  date: String?,
-): String = if (date == null) label else stringResource(StringsR.string.listening_stats_selected_period, label, date)
-
-@Composable
-private fun RecordTile(
-  value: String,
-  label: String,
-  modifier: Modifier = Modifier,
-) {
-  Card(
-    modifier = modifier,
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    shape = MaterialTheme.shapes.large,
-  ) {
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-      Text(
-        text = value,
-        style = MaterialTheme.typography.titleLarge,
-        maxLines = 1,
-        autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = MaterialTheme.typography.titleLarge.fontSize),
+    SectionTitle(stringResource(StringsR.string.stats_personal))
+    StatsCard {
+      StatRow(
+        stringResource(StringsR.string.listening_stats_longest_day),
+        formatDuration(viewState.longestDayMs),
+        viewState.longestDayLabel,
       )
-      Text(
-        text = label,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 2,
+      RowDivider()
+      StatRow(
+        stringResource(StringsR.string.listening_stats_biggest_month),
+        formatDuration(viewState.biggestMonthMs),
+        viewState.biggestMonthLabel,
       )
+      RowDivider()
+      StatRow(stringResource(StringsR.string.listening_stats_best_day_of_week), viewState.bestDayOfWeek ?: "—")
+      RowDivider()
+      StatRow(stringResource(StringsR.string.listening_stats_avg_session), formatDuration(viewState.avgSessionMs))
     }
   }
 }
@@ -576,52 +449,83 @@ private fun FinishedBooks(
   jacket: Boolean,
   onBookClick: (FinishedBookStats) -> Unit,
 ) {
-  var showAll by remember { mutableStateOf(false) }
-  val visibleBooks = if (showAll) books else books.take(RECENT_FINISHED_BOOKS)
-  // The list is newest first, so grouping keeps years in order and undated books last.
-  val yearCounts = books.groupingBy { it.finishedDate?.year }.eachCount()
+  var showAll by rememberSaveable { mutableStateOf(false) }
   Column {
-    SectionTitle(stringResource(StringsR.string.listening_stats_finished))
-    visibleBooks.groupBy { it.finishedDate?.year }.forEach { (year, group) ->
-      Text(
-        text = if (year == null) {
-          stringResource(StringsR.string.listening_stats_undated)
-        } else {
-          val count = yearCounts.getValue(year)
-          pluralStringResource(StringsR.plurals.listening_stats_year_books, count, year.toString(), count)
-        },
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
-      )
-      Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = MaterialTheme.shapes.large,
-      ) {
-        Spacer(Modifier.height(6.dp))
-        group.forEach { book ->
-          FinishedBookRow(
-            book = book,
-            jacket = jacket,
-            onClick = { onBookClick(book) },
-          )
-        }
-        Spacer(Modifier.height(6.dp))
-      }
-    }
-    if (books.size > RECENT_FINISHED_BOOKS) {
-      TextButton(
-        onClick = { showAll = !showAll },
-        modifier = Modifier.fillMaxWidth(),
-      ) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      SectionTitle(stringResource(StringsR.string.listening_stats_finished), Modifier.weight(1f))
+      TextButton(onClick = { showAll = !showAll }) {
         Text(
           if (showAll) {
-            stringResource(StringsR.string.listening_stats_show_fewer)
+            stringResource(
+              StringsR.string.listening_stats_show_fewer,
+            )
           } else {
-            stringResource(StringsR.string.listening_stats_show_all, books.size)
+            stringResource(StringsR.string.stats_all, books.size)
           },
+          color = libraryAccent(),
         )
+        Icon(if (showAll) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, Modifier.size(18.dp), tint = libraryAccent())
+      }
+    }
+    if (showAll) {
+      books.groupBy { it.finishedDate?.year }.forEach { (year, group) ->
+        val label = if (year == null) {
+          stringResource(StringsR.string.listening_stats_undated)
+        } else {
+          pluralStringResource(StringsR.plurals.listening_stats_year_books, group.size, year.toString(), group.size)
+        }
+        Text(label, style = MaterialTheme.typography.labelLarge, color = libraryAccent(), modifier = Modifier.padding(vertical = 8.dp))
+        Column(Modifier.libraryGlass(RoundedCornerShape(20.dp)).padding(vertical = 6.dp)) {
+          group.forEach { book ->
+            FinishedBookRow(book, jacket) { onBookClick(book) }
+          }
+        }
+      }
+    } else {
+      LazyRow(
+        contentPadding = PaddingValues(vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+      ) {
+        items(books.take(RECENT_FINISHED_BOOKS), key = { it.bookId.value }) { book ->
+          Column(
+            modifier = Modifier
+              .width(98.dp)
+              .clip(RoundedCornerShape(12.dp))
+              .clickable(role = Role.Button) { onBookClick(book) },
+          ) {
+            Box(Modifier.shadow(4.dp, RoundedCornerShape(12.dp))) {
+              StatsCover(book, jacket, width = 98.dp)
+            }
+            Text(
+              book.name,
+              style = MaterialTheme.typography.titleSmall,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.padding(top = 7.dp),
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+              book.finishedDate?.let { date ->
+                Text(
+                  date.format(monthDayFormatter()),
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  style = MaterialTheme.typography.bodySmall,
+                  maxLines = 1,
+                  modifier = Modifier.weight(1f, fill = false),
+                  overflow = TextOverflow.Ellipsis,
+                )
+              }
+              book.rating?.let { stars ->
+                val description = pluralStringResource(StringsR.plurals.rating_label, stars, stars)
+                Icon(Icons.Rounded.Star, null, Modifier.size(13.dp), tint = Color(0xFFF0A22E))
+                Text(
+                  stars.toString(),
+                  style = MaterialTheme.typography.labelMedium,
+                  modifier = Modifier.clearAndSetSemantics { contentDescription = description },
+                )
+              }
+            }
+          }
+        }
       }
     }
   }
@@ -674,7 +578,7 @@ private fun FinishedBookRow(
         Text(
           month,
           style = monthStyle,
-          color = MaterialTheme.colorScheme.primary,
+          color = libraryAccent(),
           maxLines = 1,
           autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = monthStyle.fontSize),
         )
@@ -817,33 +721,41 @@ private fun FinishedBookDetailsSheet(
           modifier = Modifier.padding(start = 4.dp),
         )
         if (book.sessionCount > 0 || book.durationMs > 0) {
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .height(IntrinsicSize.Max)
-              .padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-          ) {
-            // The sheet is the page's tile colour, so its tiles take the tonal accent instead.
-            val tile: @Composable (String, String) -> Unit = { value, label ->
-              UnitTile(
-                value = value,
-                unit = label,
-                modifier = Modifier.weight(1f),
-                valueStyle = MaterialTheme.typography.titleLarge,
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-              )
-            }
-            if (book.sessionCount > 0) tile(formatDuration(book.listenedMs), stringResource(StringsR.string.listening_stats_listening))
-            if (book.durationMs > 0) tile(formatDuration(book.durationMs), stringResource(StringsR.string.listening_stats_book_length))
+          val metrics = buildList {
+            if (book.sessionCount > 0) add(StringsR.string.listening_stats_listening to formatDuration(book.listenedMs))
+            if (book.durationMs > 0) add(StringsR.string.listening_stats_book_length to formatDuration(book.durationMs))
             if (book.sessionCount > 0) {
               book.daysToFinish()?.let { days ->
-                tile(
-                  pluralStringResource(StringsR.plurals.listening_stats_streak_days, days, days),
-                  stringResource(StringsR.string.listening_stats_start_to_finish),
+                add(
+                  StringsR.string.listening_stats_start_to_finish to
+                    pluralStringResource(StringsR.plurals.listening_stats_streak_days, days, days),
                 )
               }
-              tile(book.sessionCount.toString(), stringResource(StringsR.string.listening_stats_sessions))
+              add(StringsR.string.listening_stats_sessions to book.sessionCount.toString())
+            }
+          }
+          StatsCard {
+            metrics.chunked(2).forEachIndexed { i, pair ->
+              if (i > 0) RowDivider()
+              Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { (label, value) ->
+                  Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                    Text(
+                      stringResource(label),
+                      style = MaterialTheme.typography.bodySmall,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                      value,
+                      style = MaterialTheme.typography.titleLarge,
+                      fontWeight = FontWeight.Bold,
+                      color = libraryAccent(),
+                      maxLines = 1,
+                      autoSize = TextAutoSize.StepBased(12.sp, 20.sp),
+                    )
+                  }
+                }
+              }
             }
           }
         }
@@ -895,7 +807,7 @@ private fun FinishedBookDetailsSheet(
 @Composable
 private fun DayBars(book: FinishedBookStats) {
   val max = book.dailyMs.max().coerceAtLeast(1L)
-  val primary = MaterialTheme.colorScheme.primary
+  val primary = libraryAccent()
   val idle = MaterialTheme.colorScheme.outlineVariant
   Column {
     Row(
@@ -906,13 +818,16 @@ private fun DayBars(book: FinishedBookStats) {
       verticalAlignment = Alignment.Bottom,
     ) {
       book.dailyMs.forEach { ms ->
-        Box(
-          modifier = Modifier
-            .weight(1f)
-            .fillMaxHeight((ms.toFloat() / max).coerceAtLeast(0.06f))
-            .clip(MaterialTheme.shapes.extraSmall)
-            .background(if (ms > 0) primary else idle),
-        )
+        Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) {
+          Box(
+            Modifier
+              .widthIn(max = 26.dp)
+              .fillMaxWidth()
+              .fillMaxHeight((ms.toFloat() / max).coerceAtLeast(0.05f))
+              .clip(RoundedCornerShape(6.dp))
+              .background(if (ms > 0) primary else idle),
+          )
+        }
       }
     }
     Row(
@@ -981,62 +896,31 @@ private fun monthDayFormatter(): DateTimeFormatter {
 @Composable
 private fun LibraryProgress(viewState: ListeningStatsViewState) {
   val progress = (viewState.booksCompleted.toFloat() / viewState.booksInLibrary).coerceIn(0f, 1f)
-
-  Column {
-    SectionTitle(stringResource(StringsR.string.listening_stats_library))
-    Card(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(top = 8.dp),
-      colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-      shape = MaterialTheme.shapes.large,
-    ) {
-      Column(modifier = Modifier.padding(18.dp)) {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-          Text(
-            text = stringResource(StringsR.string.listening_stats_library_completed),
-            style = MaterialTheme.typography.bodyMedium,
-          )
-          Text(
-            text = pluralStringResource(
-              StringsR.plurals.listening_stats_library_progress,
-              viewState.booksInLibrary,
-              viewState.booksCompleted,
-              viewState.booksInLibrary,
-            ),
-            style = MaterialTheme.typography.labelLarge,
-          )
-        }
-        LinearProgressIndicator(
-          progress = { progress },
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 14.dp)
-            .height(8.dp)
-            .clip(CircleShape),
-          color = MaterialTheme.colorScheme.primary,
-          trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        )
-      }
-    }
+  Column(Modifier.fillMaxWidth().libraryGlass(RoundedCornerShape(21.dp)).padding(16.dp)) {
+    StatRow(
+      stringResource(StringsR.string.listening_stats_library_completed),
+      pluralStringResource(
+        StringsR.plurals.listening_stats_library_progress,
+        viewState.booksInLibrary,
+        viewState.booksCompleted,
+        viewState.booksInLibrary,
+      ),
+    )
+    LinearProgressIndicator(
+      progress = { progress },
+      modifier = Modifier.fillMaxWidth().padding(top = 13.dp).height(7.dp).clip(CircleShape),
+      color = libraryAccent(),
+      trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+      gapSize = 0.dp,
+      drawStopIndicator = {},
+    )
   }
 }
 
 @Composable
 private fun StatsCard(content: @Composable () -> Unit) {
-  Card(
-    modifier = Modifier
-      .fillMaxWidth()
-      .padding(top = 8.dp),
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    shape = MaterialTheme.shapes.large,
-  ) {
-    Column(modifier = Modifier.padding(16.dp)) {
-      content()
-    }
+  Column(Modifier.padding(top = 10.dp).fillMaxWidth().libraryGlass(RoundedCornerShape(22.dp)).padding(17.dp)) {
+    content()
   }
 }
 
@@ -1104,18 +988,20 @@ private fun SectionTitle(
 ) {
   Text(
     text = title,
-    style = MaterialTheme.typography.titleMedium,
+    style = MaterialTheme.typography.titleLarge,
+    fontWeight = FontWeight.Bold,
     modifier = modifier,
   )
 }
 
 @Composable
-private fun formatDuration(ms: Long): String {
+internal fun formatDuration(ms: Long): String {
   val hours = ms / 3_600_000
   val minutes = (ms % 3_600_000) / 60_000
   val seconds = (ms % 60_000) / 1_000
   return when {
     hours > 0 -> stringResource(StringsR.string.duration_hours_minutes, hours, minutes)
+    minutes > 0 && seconds == 0L -> stringResource(StringsR.string.duration_minutes, minutes)
     minutes > 0 -> stringResource(StringsR.string.duration_minutes_seconds, minutes, seconds)
     seconds > 0 -> stringResource(StringsR.string.duration_seconds, seconds)
     else -> stringResource(StringsR.string.duration_minutes, 0)

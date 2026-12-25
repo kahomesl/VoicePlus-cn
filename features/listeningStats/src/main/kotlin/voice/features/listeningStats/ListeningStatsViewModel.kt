@@ -164,6 +164,7 @@ internal fun computeStats(
       booksCompleted = booksCompleted,
       booksInLibrary = booksInLibrary,
       finishedBooks = finishedBooks,
+      asOf = today,
     )
   }
 
@@ -204,7 +205,7 @@ internal fun computeStats(
   val biggestMonth = monthTotals.maxByOrNull { it.value }
   val biggestMonthMs = biggestMonth?.value ?: 0L
   val biggestMonthLabel = biggestMonth?.key
-    ?.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
+    ?.format(DateTimeFormatter.ofPattern(if (locale.language == "zh") "yyyy年M月" else "MMMM yyyy", locale))
 
   val (currentStreak, longestStreak) = computeStreaks(dailyTotals.keys, today)
 
@@ -214,6 +215,13 @@ internal fun computeStats(
     .maxByOrNull { it.value }
     ?.key
     ?.getDisplayName(TextStyle.FULL, locale)
+
+  // Both daily ranges reuse the same local-day split as the summary, including silent days.
+  val weekdayStyle = if (locale.language == "zh") TextStyle.NARROW else TextStyle.SHORT
+  val dailyData = (29 downTo 0).map { daysBack ->
+    val day = today.minusDays(daysBack.toLong())
+    ChartDataPoint(day.dayOfWeek.getDisplayName(weekdayStyle, locale), dailyTotals[day] ?: 0L)
+  }
 
   // Monthly chart — last 12 months. Narrow (single-letter) labels so all 12 fit on a phone.
   val monthlyData = (11 downTo 0).map { monthsBack ->
@@ -243,6 +251,8 @@ internal fun computeStats(
     longestStreak = longestStreak,
     bestDayOfWeek = bestDayOfWeek,
     finishedBooks = finishedBooks,
+    dailyData = dailyData,
+    asOf = today,
   )
 }
 
@@ -520,6 +530,8 @@ data class ListeningStatsViewState(
   val finishedBooks: List<FinishedBookStats>,
   /** Draw covers as 2:3 book jackets, matching the library's Books layout; square covers otherwise. */
   val bookJackets: Boolean = false,
+  val dailyData: List<ChartDataPoint> = emptyList(),
+  val asOf: LocalDate = LocalDate.now(),
 ) {
   companion object {
     val Empty = ListeningStatsViewState(

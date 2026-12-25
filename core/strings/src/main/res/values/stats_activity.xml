@@ -1,0 +1,10 @@
+<resources>
+    <string name="stats_run">%1$d-day streak</string>
+    <string name="stats_best_run">Best · %1$s</string>
+    <string name="stats_trend">Activity</string>
+    <string name="stats_seven_days">7D</string>
+    <string name="stats_thirty_days">30D</string>
+    <string name="stats_twelve_months">12M</string>
+    <string name="stats_personal">Personal records</string>
+    <string name="stats_all">All %1$d</string>
+</resources>
