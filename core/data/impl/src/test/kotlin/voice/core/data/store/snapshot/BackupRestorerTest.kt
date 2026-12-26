@@ -15,6 +15,7 @@ import org.robolectric.RobolectricTestRunner
 import voice.core.data.BookCharacter
 import voice.core.data.BookContent
 import voice.core.data.BookId
+import voice.core.data.CaptionBinding
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.LibraryOrganisation
@@ -51,6 +52,8 @@ class BackupRestorerTest {
   @After
   fun teardown() = db.close()
 
+  private val playback by lazy { testPlaybackBackupStore() }
+
   private fun restorer() = BackupRestorer(
     organisationDao = db.libraryOrganisationDao(),
     ring = ring,
@@ -65,6 +68,7 @@ class BackupRestorerTest {
     appDb = db,
     contentRepo = contentRepo,
     settingsSnapshotter = testSettingsSnapshotter(),
+    playback = playback,
     restoreGate = RestoreGate(),
   )
 
@@ -520,5 +524,42 @@ class BackupRestorerTest {
 
     db.chapterDao().chapter(chapterId) shouldBe liveChapter
     db.bookContentDao().all().single().chapters shouldBe listOf(chapterId)
+  }
+
+  @Test
+  fun sameTitleAndPathWithDifferentAudioCannotRestoreDirectly() = runTest {
+    contentRepo.put(book("a", active = true))
+    val track = Chapter(ChapterId("ca"), "01", 800_000, Instant.EPOCH, emptyList())
+    db.chapterDao().insert(track)
+    val snapshot = snapshotOf("a").copy(schemaVersion = 10, chapters = listOf(track.toDto()))
+    restorer().canApplyDirect(snapshot) shouldBe true
+    restorer().canApplyDirect(snapshot.copy(chapters = listOf(track.toDto().copy(duration = 200_000)))) shouldBe false
+    restorer().canApplyDirect(snapshot.copy(books = listOf(snapshot.books.single().copy(chapters = listOf("other"))))) shouldBe false
+  }
+
+  @Test
+  fun restoringV9RetainsLocalEffectsQueueCaptionsAndEditedBookmarks() = runTest {
+    contentRepo.put(book("a", active = true))
+    val saved = PlaybackBackup(
+      global = """{"enabled":true}""",
+      independent = setOf("a"),
+      profiles = mapOf("a" to """{"boost":7}"""),
+      queue = listOf("a"),
+      captions = mapOf("ca" to CaptionBinding(offsetMs = 430)),
+    )
+    playback.restore(saved, mapOf("a" to "a"), mapOf("ca" to "ca"))
+    val dto = BookmarkDto("a", "ca", "Saved", 800L, 1L, false, "a101f870-d246-45b4-a6ce-3ba706539d96")
+    db.bookmarkDao().addBookmark(dto.copy(title = "Local edit").toBookmark())
+    val legacy = snapshotOf("a").copy(
+      schemaVersion = 9,
+      bookmarks = listOf(dto),
+      sessions = listOf(ListeningSessionDto(1, "a", "ca", 1_000, 1_900, 900, 0, 900, null)),
+    )
+    repeat(3) {
+      restorer().applyDirect(legacy) shouldBe 1
+      playback.capture() shouldBe saved
+      db.bookmarkDao().all().single().title shouldBe "Local edit"
+      db.listeningSessionDao().all().single().durationMs shouldBe 900L
+    }
   }
 }

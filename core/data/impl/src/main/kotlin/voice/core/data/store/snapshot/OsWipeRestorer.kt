@@ -22,6 +22,7 @@ import voice.core.data.repo.internals.dao.BookmarkDao
 import voice.core.data.repo.internals.dao.ChapterDao
 import voice.core.data.repo.internals.dao.ChapterNameOverrideDao
 import voice.core.data.repo.internals.dao.LibraryOrganisationDao
+import voice.core.data.repo.internals.dao.ListeningEventDao
 import voice.core.data.repo.internals.dao.ListeningSessionDao
 import voice.core.data.repo.internals.transaction
 import voice.core.data.store.ExcludedBooksStore
@@ -60,6 +61,8 @@ internal class OsWipeRestorer(
   private val bookCharacterDao: BookCharacterDao,
   private val chapterNameOverrideDao: ChapterNameOverrideDao,
   private val listeningSessionDao: ListeningSessionDao,
+  private val listeningEventDao: ListeningEventDao,
+  private val playback: PlaybackBackupStore,
   @ExcludedBooksStore private val excludedBooksStore: DataStore<Set<String>>,
   private val appDb: RoomDatabase,
   private val restoreGate: RestoreGate,
@@ -70,8 +73,9 @@ internal class OsWipeRestorer(
   suspend fun run(
     snapshot: LibrarySnapshot,
     covers: Map<String, java.io.File> = emptyMap(),
+    confirmed: Map<String, String> = emptyMap(),
   ): ReKeyResult {
-    val outcome = doRestore(snapshot, covers)
+    val outcome = doRestore(snapshot, covers, confirmed)
     // A clean, complete restore: flush the re-keyed state to the ring + external bundle now (the gate has
     // cleared) rather than waiting on the debounce. On a PARTIAL restore (some books surfaced as unmatched)
     // we deliberately do NOT flush — the external bundle still holds those books' data for a re-grant-and-retry,
@@ -85,35 +89,17 @@ internal class OsWipeRestorer(
   private suspend fun doRestore(
     snapshot: LibrarySnapshot,
     covers: Map<String, java.io.File>,
+    confirmed: Map<String, String>,
   ): ReKeyResult = restoreGate.withRestoreActive {
     // 1. Ensure approved books exist under their freshly granted document URIs
     // before we read them. scanAndAwait joins the actual scan job (not the racy scannerActive flag).
     scanWaiter.scanAndAwait()
 
-    // 2. Scanned side: build a stamp + chapter anchors for each freshly-scanned active book.
     val liveBooks = bookContentDao.all()
-    val chapterById = chapterDao.all().associateBy { it.id.value }
-    val scannedBooks = liveBooks.filter { it.isActive }.map { book ->
-      toScannedBook(book, book.chapters.mapNotNull { chapterById[it.value] })
-    }
-
-    // 3. Snapshot side: filter user-deleted books, then attach each book's stamp + chapters + user data.
+    val result = preview(snapshot, liveBooks, confirmed)
     val excludedIds = excludedBooksStore.data.first()
-    val snapChapterById = snapshot.chapters.associateBy { it.id }
-    val bookmarksByBook = snapshot.bookmarks.groupBy { it.bookId }
-    val overridesByBook = snapshot.chapterNameOverrides.groupBy { it.bookId }
     val sessionsByBook = snapshot.sessions.groupBy { it.bookId }
-    val snapshotBooks = snapshot.books
-      // Hidden books DO participate: the scan has already put their files back on disk under new
-      // ids, so skipping them would leave them visible and dataless. They are re-keyed with their
-      // data and their NEW ids are added to the hidden set below, so they stay hidden.
-      .filter { it.id !in excludedIds || it.id in snapshot.hiddenBooks }
-      .map { dto ->
-        toSnapshotBook(dto, snapChapterById, bookmarksByBook, overridesByBook, sessionsByBook)
-      }
-
-    // 4. Pure, deterministic, never-cross-attach re-key.
-    val result = RestoreReKeyer.reKey(snapshotBooks, scannedBooks)
+    val eventsByBook = snapshot.events.groupBy { it.bookId }
 
     // 5. Persist the matched books, keyed entirely to the new ids. Atomic; additive; freshness-aware.
     val liveById = liveBooks.associateBy { it.id.value }
@@ -139,6 +125,8 @@ internal class OsWipeRestorer(
       // Seed the natural-key dedup sets INSIDE the transaction so a concurrent caller can't make us
       // double-insert the autoGenerate-PK sessions.
       val seenSessionKeys = listeningSessionDao.all().mapTo(mutableSetOf()) { it.naturalKey() }
+      val seenEventKeys = listeningEventDao.all().mapTo(mutableSetOf()) { it.naturalKey() }
+      val liveBookmarks = bookmarkDao.all().associateBy { it.id }
       result.matched.forEach { matched ->
         val live = liveById[matched.content.id.value]
         // Portable artwork wins; legacy JSON bundles retain the freshly scanned cover. Newer
@@ -152,16 +140,23 @@ internal class OsWipeRestorer(
         bookContentDao.insert(content)
         // chapters2 rows already exist from the scan (matched.content.chapters are the scanned ids), so
         // BookRepository.book() resolves without re-inserting anything.
-        matched.bookmarks.forEach { bookmarkDao.addBookmark(it) }
+        matched.bookmarks.forEach { bookmark ->
+          val original = liveBookmarks[bookmark.id]
+          if (original == null || (original.bookId.value == matched.sourceId && matched.sourceId != content.id.value)) {
+            bookmarkDao.addBookmark(bookmark)
+          }
+        }
         matched.overrides.forEach { chapterNameOverrideDao.insert(it) }
         matched.sessions.forEach { session ->
           // ListeningSession has an autoGenerate PK; dedup on a natural key so a re-run can't double-count,
           // and insert with a fresh id so a snapshot-generation id can't collide with a live row.
           if (seenSessionKeys.add(session.naturalKey())) listeningSessionDao.insert(session.copy(id = 0))
         }
-        // Listening EVENTS are deliberately not re-keyed: they are seek/skip decorations on the log, and
-        // carrying them across dead-URI chapter ids isn't worth the mapping surface. The same-device
-        // direct restore path (BackupRestorer.applyDirect) does restore them.
+        for (dto in eventsByBook[matched.sourceId].orEmpty()) {
+          val track = matched.chapterIds[dto.chapterId] ?: continue
+          val event = dto.toListeningEvent().copy(bookId = content.id, chapterId = ChapterId(track))
+          if (seenEventKeys.add(event.naturalKey())) listeningEventDao.insert(event)
+        }
       }
       // Sessions the re-key could not carry over still count as listened hours — the stats screen
       // sums ALL sessions, present book or not — so keep them under their old ids rather than drop
@@ -178,6 +173,9 @@ internal class OsWipeRestorer(
       // copy of a session no longer shares the old id: told apart by when and where it started instead.
       val liveSessionStarts = listeningSessionDao.all().mapTo(mutableSetOf()) { it.startedAt to it.startPositionMs }
       snapshot.sessions
+        // A live book occupying a reused URI failed identity checks. Keep the original
+        // history in the protected archive rather than attributing it to this other title.
+        .filter { it.bookId !in liveById || it.bookId in matchedSourceIds }
         .filter { it.bookId !in excludedIds || it.bookId in snapshot.hiddenBooks }
         .filter { dto -> (Instant.ofEpochMilli(dto.startedAtEpochMillis) to dto.startPositionMs) !in liveSessionStarts }
         .filter { dto ->
@@ -212,6 +210,12 @@ internal class OsWipeRestorer(
       excludedBooksStore.updateData { it + hiddenNewIds }
     }
 
+    playback.restore(
+      snapshot.playback,
+      result.matched.associate { it.sourceId to it.content.id.value },
+      result.matched.flatMap { it.chapterIds.entries }.associate { it.toPair() },
+    )
+
     // 6. Refresh the fill-once content cache so the restored books render this session, not after a restart.
     contentRepo.invalidateCache()
     deleteReplacedCovers(
@@ -223,6 +227,37 @@ internal class OsWipeRestorer(
     )
     Logger.i("OS-wipe restore: ${result.matched.size} re-keyed, ${result.unmatched.size} surfaced")
     result
+  }
+
+  /** No file scan or writes while the listener is deciding whether to restore. */
+  suspend fun preview(
+    snapshot: LibrarySnapshot,
+    liveBooks: List<BookContent>,
+    confirmed: Map<String, String> = emptyMap(),
+  ): ReKeyResult {
+    // 2. Scanned side: build a stamp + chapter anchors for each freshly-scanned active book.
+    val chapterById = chapterDao.all().associateBy { it.id.value }
+    val scannedBooks = liveBooks.filter { it.isActive }.map { book ->
+      toScannedBook(book, book.chapters.mapNotNull { chapterById[it.value] })
+    }
+
+    // 3. Snapshot side: filter user-deleted books, then attach each book's stamp + chapters + user data.
+    val excludedIds = excludedBooksStore.data.first()
+    val snapChapterById = snapshot.chapters.associateBy { it.id }
+    val bookmarksByBook = snapshot.bookmarks.groupBy { it.bookId }
+    val overridesByBook = snapshot.chapterNameOverrides.groupBy { it.bookId }
+    val sessionsByBook = snapshot.sessions.groupBy { it.bookId }
+    val snapshotBooks = snapshot.books
+      // Hidden books DO participate: the scan has already put their files back on disk under new
+      // ids, so skipping them would leave them visible and dataless. They are re-keyed with their
+      // data and their NEW ids are added to the hidden set below, so they stay hidden.
+      .filter { it.id !in excludedIds || it.id in snapshot.hiddenBooks }
+      .map { dto ->
+        toSnapshotBook(dto, snapChapterById, bookmarksByBook, overridesByBook, sessionsByBook)
+      }
+
+    // 4. Pure, deterministic, never-cross-attach re-key.
+    return RestoreReKeyer.reKey(snapshotBooks, scannedBooks, confirmed)
   }
 
   private fun toScannedBook(

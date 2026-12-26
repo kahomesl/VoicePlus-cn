@@ -77,6 +77,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import voice.core.common.RetainedViewModel
 import voice.core.data.folders.FolderType
+import voice.core.data.folders.MissingAudio
+import voice.core.data.folders.OverlapAction
 import voice.core.logging.api.Logger
 import voice.core.scanner.ImportReview
 import voice.core.scanner.PendingImport
@@ -89,11 +91,15 @@ import voice.features.bookOverview.bottomSheet.LibrarySheetContent
 import voice.core.strings.R as StringsR
 
 @Composable
-internal fun ImportReviewBanner(review: ImportReview) {
+internal fun ImportReviewBanner(
+  review: ImportReview,
+  onLocate: () -> Unit,
+) {
   val pending by remember(review) { review.pending }.collectAsState(initial = null)
+  val missing by remember(review) { review.missing }.collectAsState(initial = emptyList())
   val session = retain(review) { ImportReviewSession(review) }
   val candidates = pending ?: return
-  if (candidates.isEmpty()) {
+  if (candidates.isEmpty() && missing.isEmpty()) {
     LaunchedEffect(Unit) { session.dismiss() }
     return
   }
@@ -107,8 +113,13 @@ internal fun ImportReviewBanner(review: ImportReview) {
     verticalAlignment = Alignment.CenterVertically,
   ) {
     ImportIcon(directory = true)
+    val conflicts = candidates.count { it.overlap != null }
     Text(
-      pluralStringResource(StringsR.plurals.discovery_found, candidates.size, candidates.size),
+      if (conflicts == 0 && missing.isEmpty()) {
+        pluralStringResource(StringsR.plurals.discovery_found, candidates.size, candidates.size)
+      } else {
+        stringResource(StringsR.string.scan_review_summary, candidates.size - conflicts, conflicts, missing.size)
+      },
       modifier = Modifier.weight(1f),
       style = MaterialTheme.typography.bodyMedium,
       fontWeight = FontWeight.Medium,
@@ -118,7 +129,7 @@ internal fun ImportReviewBanner(review: ImportReview) {
       Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp), tint = libraryAccent())
     }
   }
-  if (session.open) ImportReviewSheet(candidates, session)
+  if (session.open) ImportReviewSheet(candidates, missing, session, onLocate)
 }
 
 private class ImportReviewSession(private val review: ImportReview) : RetainedViewModel() {
@@ -130,6 +141,7 @@ private class ImportReviewSession(private val review: ImportReview) : RetainedVi
   var confirmIgnore by mutableStateOf(false)
   val selected = mutableStateMapOf<String, FolderType>()
   val modes = mutableStateMapOf<String, FolderType>()
+  val resolutions = mutableStateMapOf<PendingImport, OverlapAction>()
   var mergeTitle by mutableStateOf<String?>(null)
 
   fun choose(
@@ -152,6 +164,7 @@ private class ImportReviewSession(private val review: ImportReview) : RetainedVi
     confirmIgnore = false
     selected.clear()
     modes.clear()
+    resolutions.clear()
     mergeTitle = null
   }
 
@@ -163,12 +176,17 @@ private class ImportReviewSession(private val review: ImportReview) : RetainedVi
     val choices = candidates.mapNotNull { item -> selected[item.id]?.let { item.id to it } }.toMap()
     if (busy || choices.isEmpty()) return
     val title = mergeTitle
+    val actions = candidates.mapNotNull { item -> resolutions[item]?.let { item.id to it } }.toMap()
     busy = true
     failed = false
     confirmIgnore = false
     scope.launch {
       try {
-        if (ignore) review.ignore(choices.keys) else review.importSelected(choices, title, expectedBooks)
+        if (ignore) {
+          review.ignore(choices.keys)
+        } else {
+          review.importSelected(choices, title, expectedBooks, actions, candidates.associateBy { it.id })
+        }
         busy = false
         dismiss()
       } catch (e: CancellationException) {
@@ -186,12 +204,17 @@ private class ImportReviewSession(private val review: ImportReview) : RetainedVi
 @Composable
 private fun ImportReviewSheet(
   candidates: List<PendingImport>,
+  missing: List<MissingAudio>,
   session: ImportReviewSession,
+  onLocate: () -> Unit,
 ) {
   val chosen = candidates.filter { it.id in session.selected }
   val loose = chosen.filterNot { it.isDirectory }
   val selectedCount = chosen.size
-  val canMerge = loose.size >= 2 && loose.all { it.source == loose.first().source && it.sourceType == loose.first().sourceType }
+  val canMerge = loose.size >= 2 && loose.all {
+    it.overlap == null && it.source == loose.first().source && it.sourceType == loose.first().sourceType
+  }
+  val resolved = chosen.all { it.overlap == null || it in session.resolutions }
   val mergeTitle = session.mergeTitle
   val bookCount = chosen.sumOf { item -> item.countFor(session.selected.getValue(item.id)) ?: 0 } -
     if (mergeTitle == null) 0 else loose.size - 1
@@ -287,7 +310,7 @@ private fun ImportReviewSheet(
             verticalAlignment = Alignment.CenterVertically,
           ) {
             Text(
-              stringResource(StringsR.string.discovery_title),
+              stringResource(if (missing.isNotEmpty()) StringsR.string.scan_review_title else StringsR.string.discovery_title),
               Modifier.weight(1f).semantics { heading() },
               style = MaterialTheme.typography.headlineSmall,
               fontWeight = FontWeight.Bold,
@@ -298,51 +321,86 @@ private fun ImportReviewSheet(
               }
             }
           }
-          Row(
-            modifier = Modifier.fillMaxWidth().triStateToggleable(
-              state = selectAllState,
-              enabled = !session.busy,
-              role = Role.Checkbox,
-              onClick = {
-                session.mergeTitle = null
-                if (selectAllState == ToggleableState.On) {
-                  session.selected.clear()
-                } else {
-                  candidates.forEach { session.selected.putIfAbsent(it.id, session.modes[it.id] ?: it.recommended) }
-                }
-              },
-            ).heightIn(min = 48.dp).padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
+        }
+        if (missing.isNotEmpty()) {
+          item {
             Text(
-              stringResource(StringsR.string.discovery_summary, selectedCount, candidates.size),
-              Modifier.weight(1f),
-              color = colors.onSurfaceVariant,
+              stringResource(StringsR.string.scan_review_missing),
+              Modifier.padding(horizontal = 20.dp),
               style = MaterialTheme.typography.bodyMedium,
             )
-            Text(
-              stringResource(
-                if (selectAllState == ToggleableState.On) {
-                  StringsR.string.discovery_clear
-                } else {
-                  StringsR.string.discovery_select_all
-                },
-              ),
-              color = accent,
-              style = MaterialTheme.typography.labelLarge,
+            ImportButton(
+              stringResource(StringsR.string.scan_review_locate),
+              onClick = {
+                session.dismiss()
+                onLocate()
+              },
+              modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+              enabled = !session.busy,
             )
-            ImportMark(selectAllState)
+          }
+          items(missing) { book ->
+            Text(
+              stringResource(StringsR.string.scan_missing_file, book.name, book.count, book.first),
+              modifier = Modifier.padding(horizontal = 20.dp, vertical = 5.dp),
+              style = MaterialTheme.typography.bodyMedium,
+              color = colors.onSurfaceVariant,
+            )
+          }
+        }
+        if (candidates.isNotEmpty()) {
+          item {
+            Row(
+              modifier = Modifier.fillMaxWidth().triStateToggleable(
+                state = selectAllState,
+                enabled = !session.busy,
+                role = Role.Checkbox,
+                onClick = {
+                  session.mergeTitle = null
+                  if (selectAllState == ToggleableState.On) {
+                    session.selected.clear()
+                  } else {
+                    candidates.forEach { session.selected.putIfAbsent(it.id, session.modes[it.id] ?: it.reviewMode()) }
+                  }
+                },
+              ).heightIn(min = 48.dp).padding(horizontal = 20.dp),
+              horizontalArrangement = Arrangement.spacedBy(10.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Text(
+                stringResource(StringsR.string.discovery_summary, selectedCount, candidates.size),
+                Modifier.weight(1f),
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+              )
+              Text(
+                stringResource(
+                  if (selectAllState == ToggleableState.On) {
+                    StringsR.string.discovery_clear
+                  } else {
+                    StringsR.string.discovery_select_all
+                  },
+                ),
+                color = accent,
+                style = MaterialTheme.typography.labelLarge,
+              )
+              ImportMark(selectAllState)
+            }
           }
         }
         items(candidates, key = { it.id }) { item ->
           ImportReviewItem(
             item = item,
             checked = item.id in session.selected,
-            mode = session.modes[item.id] ?: item.recommended,
+            mode = session.modes[item.id] ?: item.reviewMode(),
             compact = compact,
             enabled = !session.busy,
             onChange = { mode -> session.choose(item, mode) },
+            resolution = session.resolutions[item],
+            onResolve = { resolution ->
+              session.resolutions[item] = resolution
+              session.choose(item, item.reviewMode())
+            },
           )
         }
         if (short) item { mergeActions() }
@@ -356,32 +414,34 @@ private fun ImportReviewSheet(
           color = colors.error,
         )
       }
-      Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        val enabled = selectedCount > 0 && !session.busy
-        Box(
-          Modifier.weight(1f).clip(CircleShape)
-            .clickable(enabled = enabled, role = Role.Button) { session.confirmIgnore = true }
-            .heightIn(min = 48.dp).padding(horizontal = 8.dp),
-          contentAlignment = Alignment.Center,
+      if (candidates.isNotEmpty()) {
+        Row(
+          Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+          horizontalArrangement = Arrangement.spacedBy(12.dp),
+          verticalAlignment = Alignment.CenterVertically,
         ) {
-          Text(
-            stringResource(StringsR.string.discovery_ignore),
-            color = colors.onSurfaceVariant.copy(alpha = if (enabled) 1f else .48f),
-            style = MaterialTheme.typography.labelLarge,
-            textAlign = TextAlign.Center,
+          val enabled = selectedCount > 0 && !session.busy
+          Box(
+            Modifier.weight(1f).clip(CircleShape)
+              .clickable(enabled = enabled, role = Role.Button) { session.confirmIgnore = true }
+              .heightIn(min = 48.dp).padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center,
+          ) {
+            Text(
+              stringResource(StringsR.string.discovery_ignore),
+              color = colors.onSurfaceVariant.copy(alpha = if (enabled) 1f else .48f),
+              style = MaterialTheme.typography.labelLarge,
+              textAlign = TextAlign.Center,
+            )
+          }
+          ImportButton(
+            label = pluralStringResource(StringsR.plurals.discovery_add, bookCount, bookCount),
+            modifier = Modifier.weight(2.5f).semantics { liveRegion = LiveRegionMode.Polite },
+            primary = true,
+            enabled = enabled && resolved && bookCount > 0 && (mergeTitle == null || canMerge),
+            onClick = { session.submit(candidates, ignore = false, expectedBooks = bookCount) },
           )
         }
-        ImportButton(
-          label = pluralStringResource(StringsR.plurals.discovery_add, bookCount, bookCount),
-          modifier = Modifier.weight(2.5f).semantics { liveRegion = LiveRegionMode.Polite },
-          primary = true,
-          enabled = enabled && bookCount > 0 && (mergeTitle == null || canMerge),
-          onClick = { session.submit(candidates, ignore = false, expectedBooks = bookCount) },
-        )
       }
     }
   }
@@ -438,6 +498,8 @@ private fun ImportReviewItem(
   compact: Boolean,
   enabled: Boolean,
   onChange: (FolderType?) -> Unit,
+  resolution: OverlapAction?,
+  onResolve: (OverlapAction) -> Unit,
 ) {
   val colors = MaterialTheme.colorScheme
   val accent = libraryAccent()
@@ -473,7 +535,9 @@ private fun ImportReviewItem(
       }
       ImportMark(ToggleableState(checked))
     }
-    if (item.isDirectory) {
+    if (item.overlap != null) {
+      OverlapChoices(item, resolution.takeIf { checked }, enabled, onResolve)
+    } else if (item.isDirectory) {
       HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = colors.onSurface.copy(alpha = 0.10f))
       Column(Modifier.selectableGroup().padding(7.dp)) {
         for (choice in listOf(FolderType.SingleFolder, FolderType.Root, FolderType.Author)) {
@@ -541,6 +605,62 @@ private fun ImportReviewItem(
             }
           }
         }
+      }
+    }
+  }
+}
+
+private fun PendingImport.reviewMode() = if (overlap != null && isDirectory) FolderType.SingleFolder else recommended
+
+@Composable
+private fun OverlapChoices(
+  item: PendingImport,
+  selected: OverlapAction?,
+  enabled: Boolean,
+  onResolve: (OverlapAction) -> Unit,
+) {
+  val match = item.overlap ?: return
+  val accent = libraryAccent()
+  val style = MaterialTheme.typography
+  val seconds = match.positionMs / 1_000
+  val time = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+  val remaining = item.fileCount - match.matched
+  Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).selectableGroup()) {
+    Text(
+      if (match.moved) {
+        stringResource(StringsR.string.scan_match_moved, match.title)
+      } else {
+        stringResource(StringsR.string.scan_match_existing, match.title, match.matched, remaining)
+      },
+      style = style.bodyMedium,
+      color = accent,
+    )
+    Text(match.files.joinToString(" · "), style = style.bodySmall)
+    if (match.previousId != null) {
+      Text(stringResource(StringsR.string.scan_resume_position, match.chapter, time), style = style.bodySmall)
+    }
+    val options = buildList {
+      if (match.previousId != null) {
+        val label = if (match.moved) StringsR.string.scan_link else StringsR.string.scan_merge_existing
+        add(OverlapAction.Link to stringResource(label))
+      }
+      if (remaining > 0 && !match.moved) {
+        add(OverlapAction.NewTracks to stringResource(StringsR.string.scan_only_new, remaining))
+      }
+      add(OverlapAction.Separate to stringResource(StringsR.string.scan_keep_both))
+    }
+    for ((action, label) in options) {
+      val active = selected == action
+      Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
+          .background(if (active) accent.copy(alpha = .10f) else Color.Transparent)
+          .selectable(active, enabled = enabled, role = Role.RadioButton, onClick = { onResolve(action) })
+          .heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+      ) {
+        ImportMark(ToggleableState(active))
+        Text(label, style = style.bodyMedium)
       }
     }
   }

@@ -1,6 +1,7 @@
 package voice.core.playback.audio
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -29,6 +30,20 @@ class SoundEffectStore(context: Context) {
     val value: SoundProfile,
   )
   private var pending: Pending? = null
+
+  // Settings restored from a snapshot can change outside the editor. Keep a strong reference:
+  // SharedPreferences itself only holds a weak reference to listeners.
+  private val restored = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+    synchronized(this) {
+      val before = current.value
+      refresh()
+      if (current.value != before) changes.value++
+    }
+  }
+
+  init {
+    prefs.registerOnSharedPreferenceChangeListener(restored)
+  }
 
   private fun profileKey(book: BookId) = if (independent(book)) "book/${book.value}" else "global"
 

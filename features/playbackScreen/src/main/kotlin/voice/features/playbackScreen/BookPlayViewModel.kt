@@ -170,6 +170,7 @@ class BookPlayViewModel(
       playedTime = positionInCurrentMark.milliseconds,
       audioFile = chapter.id,
       filePositionMs = filePosition,
+      fileDurationMs = chapter.duration,
       markStartMs = currentMark.startMs,
       playbackSpeed = live?.playbackSpeed ?: content.playbackSpeed,
       bookProgress = (position.toFloat() / persistedBook.duration).coerceIn(0F, 1F),
@@ -387,6 +388,7 @@ class BookPlayViewModel(
               BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
                 number = size + 1,
                 name = resolveChapterName(mark.name ?: "", offset, override),
+                originalName = mark.name.orEmpty(),
                 active = chapter.id == book.currentChapter.id && mark == book.currentMark,
                 time = formatTime(fileStart + mark.startMs),
               ),
@@ -479,6 +481,27 @@ class BookPlayViewModel(
     position: Duration,
   ) {
     player.setPosition(markStartMs + position.inWholeMilliseconds, audioFile, scrub = ScrubOrigin(bookId, markStartMs))
+  }
+
+  fun seekCaption(
+    file: ChapterId,
+    markStartMs: Long,
+    fileTimeMs: Long,
+  ) {
+    // The mark only guards against stale gestures. LRC timestamps already refer to the whole file.
+    player.setPosition(fileTimeMs, file, scrub = ScrubOrigin(bookId, markStartMs))
+  }
+
+  suspend fun bookmarkCaption(
+    file: ChapterId,
+    fileTimeMs: Long,
+    text: String,
+  ): Boolean {
+    val book = currentBook() ?: return false
+    if (book.currentChapter.id != file || fileTimeMs !in 0L until book.currentChapter.duration) return false
+    val snapshot = book.update { it.copy(positionInChapter = fileTimeMs) }
+    bookmarkRepository.addBookmarkAtBookPosition(snapshot, text.take(160), setBySleepTimer = false)
+    return true
   }
 
   fun toggleSleepTimer() {

@@ -1,0 +1,29 @@
+<resources>
+    <string name="caption_reader">Read along</string>
+    <string name="caption_source">Subtitle source and timing</string>
+    <string name="caption_audio">Audio file</string>
+    <string name="caption_automatic">Matching LRC · Automatic</string>
+    <string name="caption_manual">Selected LRC file</string>
+    <string name="caption_choose">Choose an LRC file</string>
+    <string name="caption_loading">Reading subtitles…</string>
+    <string name="caption_reload">Reload</string>
+    <string name="caption_restore">Reset to automatic</string>
+    <string name="caption_search">Search this transcript</string>
+    <string name="caption_clear">Clear search</string>
+    <string name="caption_no_results">No matches</string>
+    <string name="caption_follow">Current line</string>
+    <string name="caption_jump">Jump to this line</string>
+    <string name="caption_offset">Subtitle offset (ms)</string>
+    <string name="caption_offset_hint">Positive values delay the subtitles. Negative values advance them. Only this track changes. The LRC file stays untouched.</string>
+    <string name="caption_zero">Reset</string>
+    <string name="caption_apply">Apply and read</string>
+    <string name="caption_gestures">Tap to jump, hold to bookmark</string>
+    <string name="caption_outside">Outside the track</string>
+    <string name="caption_missing">No matching LRC found. Choose a file or add an LRC with the same name as the audio and reload.</string>
+    <string name="caption_single_file">Only the audio file is shared with this app. Choose its LRC file separately.</string>
+    <string name="caption_unavailable">Cannot read this file. Check whether it moved or choose it again.</string>
+    <string name="caption_grant_lost">No access to this file. Grant access or choose it again.</string>
+    <string name="caption_invalid">No valid timed LRC lines were found.</string>
+    <string name="caption_too_large">This file exceeds 4 MiB. Choose a smaller LRC file.</string>
+    <string name="chapter_search_hint">Find by number, original or edited name</string>
+</resources>

@@ -388,7 +388,7 @@ fun BookOverviewScreen(
           },
         )
       },
-      discoveryBanner = { ImportReviewBanner(bookGraph.importReview) },
+      discoveryBanner = { ImportReviewBanner(bookGraph.importReview, bookOverviewViewModel::onAddBooksClick) },
       snackbar = { SnackbarHost(snackbar) },
       onShelfToggle = { section -> if (!section.projection) shelfViewModel.toggleExpanded(section.id, section.expanded) },
       onShelfMenu = { shelfViewModel.dialog = ShelfDialog.Menu(it) },

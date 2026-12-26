@@ -39,6 +39,7 @@ internal data class LibrarySnapshot(
   // App settings worth carrying across a wipe, each JSON-encoded by SettingsSnapshotter.
   val settings: Map<String, String> = emptyMap(),
   val organisation: LibraryOrganisation? = null,
+  val playback: PlaybackBackup? = null,
 ) {
   fun activeIds(): Set<String> = books.filter { it.isActive }.map { it.id }.toSet()
 
@@ -55,7 +56,8 @@ internal data class LibrarySnapshot(
     // v7 preserves whether the user explicitly edited a book title.
     // v8 adds character lists shared by a series.
     // v9 adds synopses (from files and typed) and the listener's star rating.
-    const val SCHEMA_VERSION = 9
+    // v10 carries playback settings by book/track id. Missing playback means keep the device settings.
+    const val SCHEMA_VERSION = 10
   }
 }
 
@@ -95,6 +97,7 @@ internal data class BookContentDto(
   val userSynopsis: String? = null,
   val rating: Int? = null,
   val ratingPrompted: Boolean = false,
+  val fileNameTitles: Boolean? = null,
 )
 
 @Serializable
@@ -194,6 +197,7 @@ internal fun BookContent.toDto() = BookContentDto(
   userSynopsis = userSynopsis,
   rating = rating,
   ratingPrompted = ratingPrompted,
+  fileNameTitles = fileNameTitles,
 )
 
 // Reconstruction runs BookContent.init{ require(...) }; wrap so one bad row is dropped, not fatal.
@@ -224,6 +228,7 @@ internal fun BookContentDto.toBookContentOrNull(): BookContent? = runCatching {
     userSynopsis = userSynopsis,
     rating = rating?.takeIf { it in 1..5 },
     ratingPrompted = ratingPrompted,
+    fileNameTitles = fileNameTitles,
   )
 }.getOrNull()
 

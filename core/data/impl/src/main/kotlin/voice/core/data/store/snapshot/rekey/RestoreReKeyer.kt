@@ -20,6 +20,7 @@ internal object RestoreReKeyer {
   fun reKey(
     snapshot: List<SnapshotBook>,
     scanned: List<ScannedBook>,
+    confirmed: Map<String, String> = emptyMap(),
   ): ReKeyResult {
     val matched = mutableListOf<MatchedBook>()
     val unmatched = mutableListOf<UnmatchedBook>()
@@ -71,11 +72,39 @@ internal object RestoreReKeyer {
       }
     }
 
-    return ReKeyResult(matched = matched, unmatched = unmatched)
+    if (unmatched.isEmpty()) return ReKeyResult(matched, unmatched)
+
+    // A different path is never an automatic match. Offer only structurally equivalent books
+    // that no other entry already owns. A user choice is re-checked after the final scan.
+    val claimed = matched.mapTo(mutableSetOf()) { it.content.id.value }
+    val available = scanned.filter {
+      it.stamp.authority == EXTERNAL_STORAGE_AUTHORITY && it.newBookId.value !in claimed
+    }.groupBy { it.stamp.children.sorted() }
+    val sources = eligible.associateBy { it.content.id }
+    val remaining = unmatched.mapNotNull { problem ->
+      val source = sources[problem.sourceId] ?: return@mapNotNull problem
+      if (problem.reason != UnmatchedReason.NO_PATH_MATCH || source.chapters.isEmpty()) return@mapNotNull problem
+      val options = available[source.stamp.children.sorted()].orEmpty().filter { candidate ->
+        candidate.stamp.isSingleFile == source.stamp.isSingleFile &&
+          candidate.newBookId.value !in claimed &&
+          (!source.stamp.isSingleFile || candidate.stamp.folderName == source.stamp.folderName) &&
+          confirm(source, candidate)
+      }
+      val chosen = options.singleOrNull { it.newBookId.value == confirmed[problem.sourceId] }
+      val resolved = chosen?.let { buildMatchedBook(source, it) }
+      if (resolved != null) {
+        claimed += resolved.content.id.value
+        matched += resolved
+        null
+      } else {
+        problem.copy(alternatives = options.associate { it.newBookId.value to it.stamp.relPath })
+      }
+    }
+    return ReKeyResult(matched, remaining)
   }
 
   private fun SnapshotBook.unmatched(reason: UnmatchedReason) =
-    UnmatchedBook(relPath = stamp.relPath, folderName = stamp.folderName, reason = reason)
+    UnmatchedBook(sourceId = content.id, relPath = stamp.relPath, folderName = stamp.folderName, reason = reason)
 
   /**
    * The never-cross-attach gate. HARD: identical child count + identical relName multiset. Then one
@@ -101,7 +130,7 @@ internal object RestoreReKeyer {
   }
 
   /** Tolerate minor re-encode jitter (a few seconds), but reject an edition/content swap. */
-  private fun durationsAgree(
+  fun durationsAgree(
     snapMs: Long,
     scannedMs: Long,
   ): Boolean {
@@ -173,6 +202,7 @@ internal object RestoreReKeyer {
         userSynopsis = snap.content.userSynopsis,
         rating = snap.content.rating?.takeIf { it in 1..5 },
         ratingPrompted = snap.content.ratingPrompted,
+        fileNameTitles = snap.content.fileNameTitles,
       )
     }.getOrNull() ?: return null
 
@@ -219,6 +249,7 @@ internal object RestoreReKeyer {
 
     return MatchedBook(
       sourceId = snap.content.id,
+      chapterIds = oldIdToRelName.mapNotNull { (old, rel) -> anchorByRelName[rel]?.let { old to it.value } }.toMap(),
       content = content,
       bookmarks = bookmarks,
       overrides = overrides,

@@ -333,4 +333,27 @@ class RestoreReKeyerTest {
     r.matched.shouldBe(emptyList())
     r.unmatched.single().reason shouldBe UnmatchedReason.INVALID
   }
+
+  @Test
+  fun movedDirectoryRequiresExplicitMappingAndMatchesTracksByName() {
+    val source = snapBook("primary:Before", listOf("a.m4a", "b.m4a"))
+    val target = scanBook("sd:After", listOf("b.m4a", "a.m4a"))
+    RestoreReKeyer.reKey(listOf(source), listOf(target)).matched.size shouldBe 0
+    val assignments = mapOf(source.content.id to target.newBookId.value)
+    val book = RestoreReKeyer.reKey(listOf(source), listOf(target), assignments).matched.single()
+    book.chapterIds[oldCid("primary:Before", "a.m4a")] shouldBe newCid("sd:After", "a.m4a")
+    book.content.currentChapter shouldBe target.chapters.last().newId
+    val changed = scanBook("sd:After", listOf("a.m4a", "b.m4a"), durations = listOf(2_000_000L, 1_000L))
+    RestoreReKeyer.reKey(listOf(source), listOf(changed), assignments).matched.size shouldBe 0
+  }
+
+  @Test
+  fun cannotClaimAnAlreadyMatchedBookForAnotherBackup() {
+    val one = snapBook("primary:One", listOf("a.m4a"))
+    val two = snapBook("primary:Two", listOf("a.m4a"))
+    val target = scanBook("primary:One", listOf("a.m4a"))
+    val result = RestoreReKeyer.reKey(listOf(one, two), listOf(target), mapOf(two.content.id to target.newBookId.value))
+    result.matched.single().sourceId shouldBe one.content.id
+    result.unmatched.size shouldBe 1
+  }
 }

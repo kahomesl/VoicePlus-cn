@@ -17,6 +17,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import voice.core.data.guardOffline
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -55,6 +56,7 @@ internal object GithubReleases {
   private val client by lazy {
     GithubReleaseClient(
       OkHttpClient.Builder()
+        .guardOffline()
         .followRedirects(false)
         .followSslRedirects(false)
         .readTimeout(30, TimeUnit.SECONDS)

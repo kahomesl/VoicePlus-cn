@@ -1,0 +1,29 @@
+<resources>
+    <string name="caption_reader">字幕与听读</string>
+    <string name="caption_source">字幕来源与时间校准</string>
+    <string name="caption_audio">当前音频</string>
+    <string name="caption_automatic">同名字幕 · 自动匹配</string>
+    <string name="caption_manual">已手动关联字幕</string>
+    <string name="caption_choose">选择本地 LRC 文件</string>
+    <string name="caption_loading">正在读取字幕…</string>
+    <string name="caption_reload">重新读取</string>
+    <string name="caption_restore">恢复自动</string>
+    <string name="caption_search">搜索当前音频的字幕</string>
+    <string name="caption_clear">清空搜索</string>
+    <string name="caption_no_results">没有匹配的内容</string>
+    <string name="caption_follow">回到当前句</string>
+    <string name="caption_jump">跳到这句话</string>
+    <string name="caption_offset">字幕偏移（毫秒）</string>
+    <string name="caption_offset_hint">正数延后，负数提前。只对当前音轨生效，不会修改 LRC 原文件。</string>
+    <string name="caption_zero">归零</string>
+    <string name="caption_apply">应用并听读</string>
+    <string name="caption_gestures">轻点回听，长按存为书签</string>
+    <string name="caption_outside">超出音频时长</string>
+    <string name="caption_missing">未找到同名字幕。请放入与音频同名的 LRC 文件后重新读取，或直接选择文件。</string>
+    <string name="caption_single_file">单独授权的音频无法读取同目录字幕。请直接选择对应的 LRC 文件。</string>
+    <string name="caption_unavailable">暂时无法读取字幕。请检查文件是否已移动或重新选择。</string>
+    <string name="caption_grant_lost">无法访问这份字幕，请重新授权或重选文件。</string>
+    <string name="caption_invalid">未找到有效的 LRC 时间戳和字幕内容。</string>
+    <string name="caption_too_large">字幕文件超过 4 MiB，请选择较小的文件。</string>
+    <string name="chapter_search_hint">搜索章号、原名或新名称</string>
+</resources>

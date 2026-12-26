@@ -17,6 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import voice.core.data.BookContent
 import voice.core.data.BookId
+import voice.core.data.CaptionBinding
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.LibraryOrganisation
@@ -62,6 +63,8 @@ class OsWipeRestorerTest {
   @After
   fun teardown() = db.close()
 
+  private val playback by lazy { testPlaybackBackupStore() }
+
   private fun restorer() = OsWipeRestorer(
     organisationDao = db.libraryOrganisationDao(),
     scanWaiter = scanWaiter,
@@ -72,6 +75,8 @@ class OsWipeRestorerTest {
     bookCharacterDao = db.bookCharacterDao(),
     chapterNameOverrideDao = db.chapterNameOverrideDao(),
     listeningSessionDao = db.listeningSessionDao(),
+    listeningEventDao = db.listeningEventDao(),
+    playback = playback,
     excludedBooksStore = excluded,
     appDb = db,
     restoreGate = RestoreGate(),
@@ -609,5 +614,72 @@ class OsWipeRestorerTest {
     restorer().run(snapshotOf(listOf(dune), duneChapters, sessions = listOf(session)))
 
     db.listeningSessionDao().all().single().endReason shouldBe 1
+  }
+
+  @Test
+  fun reusedUriWithSameNamesAndDifferentAudioNeverReceivesBackupHistory() = runTest {
+    val path = "primary:Books/One"
+    val audio = newUri("$path/01.mp3")
+    val source = bookRow(newUri(path), listOf(audio), position = 600, lastPlayed = 8_000)
+    val saved = snapshotOf(listOf(source.toDto()), listOf(chapterRow(audio).toDto())).copy(
+      schemaVersion = 10,
+      bookmarks = listOf(BookmarkDto(source.id.value, audio, "Old", 300, 100, false, "a101f870-d246-45b4-a6ce-3ba706539d96")),
+      sessions = listOf(ListeningSessionDto(1, source.id.value, audio, 100, 700, 600, 0, 600, null)),
+      events = listOf(ListeningEventDto(source.id.value, 1, audio, 600, atEpochMillis = 700)),
+    )
+    scanInBook(path, listOf("01.mp3"), durations = listOf(500_000))
+    restorer().run(saved).matched.size shouldBe 0
+    db.bookContentDao().all().single().positionInChapter shouldBe 0L
+    db.bookmarkDao().all().size shouldBe 0
+    db.listeningEventDao().all().size shouldBe 0
+    db.listeningSessionDao().all().size shouldBe 0
+  }
+
+  @Test
+  fun previewDoesNotWriteAndConfirmedMoveCarriesPlaybackDataOnce() = runTest {
+    val tracks = listOf("01.mp3", "02.mp3")
+    val (book, chapters) = snapshotBookOf("primary:One", tracks, "02.mp3", position = 600, lastPlayed = 8_000)
+    val target = "sd:Moved"
+    val binding = CaptionBinding("content://subtitles/manual", 220)
+    val saved = snapshotOf(listOf(book), chapters).copy(
+      playback = PlaybackBackup(
+        global = """{"enabled":true}""",
+        independent = setOf(book.id),
+        profiles = mapOf(book.id to """{"preset":"Treble"}"""),
+        queue = listOf(book.id),
+        captions = mapOf(book.currentChapter to binding),
+      ),
+      bookmarks = listOf(
+        BookmarkDto(book.id, book.currentChapter, "Saved", 300, 3_500, false, "a101f870-d246-45b4-a6ce-3ba706539d96"),
+      ),
+      sessions = listOf(ListeningSessionDto(1, book.id, book.currentChapter, 3_400, 4_000, 600, 0, 600, null)),
+      events = listOf(ListeningEventDto(book.id, 1, book.currentChapter, 600, atEpochMillis = 4_000)),
+    )
+    scanInBook(target, tracks.reversed())
+    val preview = restorer().preview(saved, db.bookContentDao().all())
+    preview.matched.size shouldBe 0
+    preview.unmatched.single().alternatives shouldBe mapOf(newUri(target) to target)
+    db.bookContentDao().all().single().positionInChapter shouldBe 0L
+    db.listeningEventDao().all().size shouldBe 0
+    db.bookmarkDao().all().size shouldBe 0
+    db.listeningSessionDao().all().size shouldBe 0
+    val expected = newUri("$target/02.mp3")
+    repeat(3) {
+      val applied = restorer().run(saved, confirmed = mapOf(book.id to newUri(target)))
+      applied.matched.size shouldBe 1
+      db.bookContentDao().all().single().positionInChapter shouldBe 600L
+      db.listeningEventDao().all().single().chapterId.value shouldBe expected
+      db.bookmarkDao().all().single().chapterId.value shouldBe expected
+      db.listeningSessionDao().all().single().let { session ->
+        session.bookId.value shouldBe newUri(target)
+        session.chapterId.value shouldBe expected
+        session.durationMs shouldBe 600L
+      }
+    }
+    val result = playback.capture()
+    result.profiles[newUri(target)] shouldBe """{"preset":"Treble"}"""
+    result.independent shouldBe setOf(newUri(target))
+    result.queue shouldBe listOf(newUri(target))
+    result.captions[expected] shouldBe binding
   }
 }

@@ -38,6 +38,8 @@ internal fun BookPlayContent(
   bookId: BookId,
   sharedTransitionScope: SharedTransitionScope?,
   contentPadding: PaddingValues,
+  captions: CaptionTrack?,
+  onCaptionClick: () -> Unit,
   viewState: BookPlayViewState,
   onPlayClick: () -> Unit,
   onRewindClick: () -> Unit,
@@ -53,6 +55,8 @@ internal fun BookPlayContent(
   val cover: @Composable (Modifier) -> Unit = { modifier ->
     CoverRow(
       bookId = bookId,
+      captions = captions,
+      onCaptionClick = onCaptionClick,
       sharedTransitionScope = sharedTransitionScope,
       state = viewState,
       accent = accent,

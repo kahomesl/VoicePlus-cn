@@ -16,6 +16,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -52,7 +53,10 @@ internal fun EditBookDialog(
             contentScale = ContentScale.Fit,
           )
           Column {
-            TextButton(onClick = model::searchCover, enabled = !model.busy) { Text(stringResource(StringsR.string.edit_book_search_cover)) }
+            val offline = voice.core.data.OfflineMode.enabled.collectAsState().value
+            TextButton(onClick = model::searchCover, enabled = !model.busy && !offline) {
+              Text(stringResource(if (offline) StringsR.string.offline_mode_title else StringsR.string.edit_book_search_cover))
+            }
             TextButton(onClick = {
               picker.launch("image/*")
             }, enabled = !model.busy) { Text(stringResource(StringsR.string.edit_book_choose_cover)) }

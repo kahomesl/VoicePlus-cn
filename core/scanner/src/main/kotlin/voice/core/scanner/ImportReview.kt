@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import voice.core.common.DispatcherProvider
 import voice.core.data.audioFileCount
@@ -15,7 +16,10 @@ import voice.core.data.folders.DocumentFileWithUri
 import voice.core.data.folders.FolderType
 import voice.core.data.folders.ImportCandidate
 import voice.core.data.folders.ImportDecisions
+import voice.core.data.folders.ImportRule
 import voice.core.data.folders.MergedFiles
+import voice.core.data.folders.MissingAudio
+import voice.core.data.folders.OverlapAction
 import voice.core.data.folders.previewBooks
 import voice.core.data.isAudioFile
 import voice.core.data.store.ExcludedBooksStore
@@ -33,6 +37,8 @@ public class ImportReview internal constructor(
   private val trigger: MediaScanTrigger,
   @ExcludedBooksStore private val excluded: DataStore<Set<String>>,
 ) {
+  public val missing: Flow<List<MissingAudio>> = decisions.data.map { it.missing }.distinctUntilChanged()
+
   public val pending: Flow<List<PendingImport>> = combine(decisions.data, folders.all(), excluded.data) { state, sources, hidden ->
     val live = sources.sourceKeys()
     state.pending.filter { (it.sourceType to it.source) in live && it.id !in hidden && it.id !in state.ignored }
@@ -44,6 +50,7 @@ public class ImportReview internal constructor(
       state.copy(
         ignored = state.ignored + selected,
         approved = state.approved - selected,
+        rules = state.rules - selected,
         pending = state.pending.filterNot { it.id in selected },
       )
     }
@@ -53,14 +60,31 @@ public class ImportReview internal constructor(
     selections: Map<String, FolderType>,
     mergeTitle: String? = null,
     expectedBooks: Int? = null,
+    resolutions: Map<String, OverlapAction> = emptyMap(),
+    reviewed: Map<String, PendingImport>? = null,
   ): Unit = withContext(dispatcher.io) {
     val items = pending.first().filter { it.id in selections }
     if (items.isEmpty() && mergeTitle == null && expectedBooks == null) return@withContext
     check(items.size == selections.size) { "Selection changed during review" }
+    check(reviewed == null || items.all { reviewed[it.id] == it }) { "Audio changed during review" }
     val groups = mutableMapOf<String, FolderType>()
     val approved = mutableSetOf<String>()
     val hidden = excluded.data.first() + decisions.data.first().ignored
     val loose = items.filterNot { it.isDirectory }
+    val rules = items.mapNotNull { item ->
+      val conflict = item.overlap ?: return@mapNotNull null
+      val action = resolutions.getValue(item.id)
+      require(mergeTitle == null || item.isDirectory)
+      require(selections[item.id] == if (item.isDirectory) FolderType.SingleFolder else FolderType.SingleFile)
+      when (action) {
+        OverlapAction.Link -> require(conflict.previousId != null)
+        OverlapAction.NewTracks -> require(!conflict.moved && item.fileCount > conflict.matched)
+        OverlapAction.Separate -> Unit
+      }
+      item.id to ImportRule(action, conflict)
+    }.toMap()
+    val replacing = rules.values.filter { it.action == OverlapAction.Link }.map { it.overlap.previousId }
+    require(replacing.distinct().size == replacing.size)
     val merge = if (mergeTitle != null) {
       require(mergeTitle.isNotBlank() && loose.size >= 2)
       val first = loose.first()
@@ -107,11 +131,18 @@ public class ImportReview internal constructor(
         val ids = merge.members.toSet()
         check(state.merged.values.none { group -> group.members.any { it in ids } })
       }
-      state.approveBooks(approved).copy(groups = (state.groups - approved) + groups, merged = state.merged + merged)
+      state.approveBooks(approved).copy(
+        groups = (state.groups - approved) + groups,
+        merged = state.merged + merged,
+        rules = state.rules + rules,
+      )
     }
     check(trigger.scanChangesAndAwait()) { "Import scan failed" }
     val result = decisions.data.first()
-    check(result.approved.intersect(approved).isEmpty() && result.merged.keys.containsAll(merged.keys)) {
+    check(
+      result.approved.intersect(approved).isEmpty() && result.merged.keys.containsAll(merged.keys) &&
+        result.pending.none { it.id in approved },
+    ) {
       "Some selected audio could not be imported"
     }
   }

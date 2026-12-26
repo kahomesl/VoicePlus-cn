@@ -1,6 +1,5 @@
 package voice.core.data.store.snapshot
 
-import androidx.core.net.toUri
 import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -25,12 +24,10 @@ import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.internals.AppDb
 import voice.core.data.repo.internals.dao.BookCharacterDao
 import voice.core.data.repo.internals.dao.BookmarkDao
-import voice.core.data.repo.internals.dao.ChapterDao
 import voice.core.data.repo.internals.dao.ChapterNameOverrideDao
 import voice.core.data.repo.internals.dao.ListeningEventDao
 import voice.core.data.repo.internals.dao.ListeningSessionDao
 import voice.core.data.store.ExcludedBooksStore
-import voice.core.data.store.snapshot.identity.DeviceRelativePath
 import voice.core.logging.api.Logger
 import java.time.Clock
 import java.time.Instant
@@ -46,7 +43,6 @@ internal class SnapshotWriter(
   private val contentRepo: BookContentRepo,
   private val bookmarkDao: BookmarkDao,
   private val bookCharacterDao: BookCharacterDao,
-  private val chapterDao: ChapterDao,
   private val chapterNameOverrideDao: ChapterNameOverrideDao,
   private val listeningSessionDao: ListeningSessionDao,
   private val listeningEventDao: ListeningEventDao,
@@ -57,6 +53,7 @@ internal class SnapshotWriter(
   private val restoreGate: RestoreGate,
   private val clock: Clock,
   private val appDb: AppDb,
+  private val capture: SnapshotCapture,
 ) {
 
   private val dirty = AtomicBoolean(false)
@@ -78,6 +75,7 @@ internal class SnapshotWriter(
       listeningEventDao.count().map { },
       excludedBooksStore.data.drop(1).map { },
       settingsSnapshotter.changes(),
+      capture.playback.changes(),
       appDb.libraryOrganisationDao().changes().map { },
     )
       .onEach { dirty.set(true) }
@@ -134,46 +132,8 @@ internal class SnapshotWriter(
         // An OS-wipe restore is mid-flight: the live library is the freshly-scanned, not-yet-re-keyed set
         // (active books, no user data). Writing it now would clobber the ring/bundle we are restoring from.
         if (restoreGate.active.value) return@withContext
-        val excludedIds = excludedBooksStore.data.first()
-        val allChapters = chapterDao.all()
-        // Identity stamps for re-keying are DERIVED from the stored URIs on restore
-        // (OsWipeRestorer.reconstructStamp), so the bundle doesn't carry them.
-        val bookDtos = books.map { it.toDto() }
-        val bookRelPathByChapterId: Map<String, String> = buildMap {
-          books.forEach { book ->
-            val relPath = DeviceRelativePath.documentId(book.id.value.toUri())
-            book.chapters.forEach { put(it.value, relPath) }
-          }
-        }
-        val chapterDtos = allChapters.map { chapter ->
-          val relName = bookRelPathByChapterId[chapter.id.value]
-            ?.let { DeviceRelativePath.relName(chapter.id.value.toUri(), it) }
-            .orEmpty()
-          chapter.toDto(relName = relName)
-        }
-        // Newest events per book, mirroring the UI's own 500-row read cap so bundle size stays bounded.
-        val events = listeningEventDao.all()
-          .groupBy { it.bookId }
-          .values
-          .flatMap { it.take(EVENTS_PER_BOOK) }
-        val snapshot = LibrarySnapshot(
-          schemaVersion = LibrarySnapshot.SCHEMA_VERSION,
-          dbVersion = AppDb.VERSION,
-          sequence = 0L, // assigned by the ring
-          savedAtEpochMillis = clock.millis(),
-          totalCount = books.size,
-          activeCount = books.count { it.isActive },
-          books = bookDtos,
-          bookmarks = bookmarkDao.all().map { it.toDto() },
-          characters = bookCharacterDao.all().map { it.toDto() },
-          chapterNameOverrides = chapterNameOverrideDao.all().map { it.toDto() },
-          sessions = listeningSessionDao.all().map { it.toDto() },
-          chapters = chapterDtos,
-          events = events.map { it.toDto() },
-          hiddenBooks = excludedIds,
-          settings = settingsSnapshotter.capture(),
-          organisation = appDb.libraryOrganisationDao().get(),
-        )
+        val snapshot = capture.read(books)
+        val excludedIds = snapshot.hiddenBooks
         if (RotationGuard.isSuspiciousShrink(ring.best(), snapshot, excludedIds)) {
           Logger.w(
             "Snapshot rotation declined: suspicious active shrink " +
@@ -210,6 +170,5 @@ internal class SnapshotWriter(
   companion object {
     private val DEBOUNCE = 3.seconds
     private val PERIODIC_FLUSH = 5.minutes
-    private const val EVENTS_PER_BOOK = 500
   }
 }

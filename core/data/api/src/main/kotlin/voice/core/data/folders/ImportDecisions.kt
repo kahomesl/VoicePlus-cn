@@ -14,6 +14,7 @@ public data class ImportCandidate(
   val recommended: FolderType = if (isDirectory) FolderType.SingleFolder else FolderType.SingleFile,
   val separateCount: Int? = null,
   val authorCount: Int? = null,
+  val overlap: AudioOverlap? = null,
 ) {
   public fun countFor(mode: FolderType): Int? = when (mode) {
     FolderType.SingleFile, FolderType.SingleFolder -> 1
@@ -21,6 +22,40 @@ public data class ImportCandidate(
     FolderType.Author -> authorCount
   }
 }
+
+/** A match suggested to the listener. Paths here are document URIs, never display names. */
+@Serializable
+public data class AudioOverlap(
+  val title: String,
+  val matched: Int,
+  val previousId: String?,
+  val chapter: String,
+  val positionMs: Long,
+  val tracks: Map<String, String>,
+  val moved: Boolean,
+  val files: List<String>,
+)
+
+@Serializable
+public enum class OverlapAction {
+  Separate,
+  NewTracks,
+  Link,
+}
+
+@Serializable
+public data class ImportRule(
+  val action: OverlapAction,
+  val overlap: AudioOverlap,
+)
+
+@Serializable
+public data class MissingAudio(
+  val bookId: String,
+  val name: String,
+  val count: Int,
+  val first: String,
+)
 
 /** The exact documents selected by the listener. Never expand to the parent directory. */
 @Serializable
@@ -39,6 +74,8 @@ public data class ImportDecisions(
   val ignored: Set<String> = emptySet(),
   val groups: Map<String, FolderType> = emptyMap(),
   val merged: Map<String, MergedFiles> = emptyMap(),
+  val missing: List<MissingAudio> = emptyList(),
+  val rules: Map<String, ImportRule> = emptyMap(),
 ) {
   public fun approveBooks(ids: Set<String>): ImportDecisions = copy(
     approved = approved + ids,

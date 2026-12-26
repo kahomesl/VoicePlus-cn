@@ -43,9 +43,20 @@ internal fun parseLrc(source: String): List<CaptionCue> {
 
 internal fun List<CaptionCue>.captionAt(positionMs: Long): String? = getOrNull(captionIndexAt(positionMs))?.text
 
+/** Positive calibration delays display and seeks equally. The file's own offset was applied while parsing. */
+internal fun CaptionCue.fileTime(offsetMs: Long): Long = (startMs + offsetMs).coerceAtLeast(0)
+
+internal fun List<CaptionCue>.captionMatches(query: String): List<Int> {
+  val term = query.trim()
+  return indices.filter { this[it].text.isNotBlank() && this[it].text.contains(term, ignoreCase = true) }
+}
+
 /** Keep repeated lyrics distinct. Blank cues explicitly clear the display until the next time tag. */
-internal fun List<CaptionCue>.captionIndexAt(positionMs: Long): Int {
-  val match = binarySearchBy(positionMs) { it.startMs }
+internal fun List<CaptionCue>.captionIndexAt(
+  positionMs: Long,
+  offsetMs: Long = 0L,
+): Int {
+  val match = binarySearchBy(positionMs - offsetMs) { it.startMs }
   val index = if (match >= 0) match else -match - 2
   return if (index < 0 || this[index].text.isBlank()) -1 else index
 }

@@ -24,6 +24,7 @@ import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.folders.FolderType
 import voice.core.data.folders.ImportDecisions
+import voice.core.data.folders.OverlapAction
 import voice.core.data.folders.bookFiles
 import voice.core.data.repo.BookContentRepoImpl
 import voice.core.data.repo.BookRepositoryImpl
@@ -40,6 +41,159 @@ import java.time.Instant
 
 @RunWith(AndroidJUnit4::class)
 class MediaScannerTest {
+
+  @Test
+  fun differentTreeGrantsMatchTheSameDocumentButNeverADifferentProvider() {
+    val direct = "content://com.android.externalstorage.documents/document/primary%3ABooks%2FA%2F2.mp3".toUri()
+    val parent = "content://com.android.externalstorage.documents/tree/primary%3ABooks/document/primary%3ABooks%2FA%2F2.mp3".toUri()
+    val other = "content://another.provider/document/primary%3ABooks%2FA%2F2.mp3".toUri()
+    parent.documentKey() shouldBe direct.documentKey()
+    (other.documentKey() == direct.documentKey()) shouldBe false
+  }
+
+  @Test
+  fun staleReviewCannotApproveAChangedFolder() = test {
+    val book = folder("new")
+    val oldFile = audioFile(book, "first.mp3")
+    importFolder(FolderType.SingleFile, oldFile)
+    configuredFolders.set(FolderType.SingleFolder, listOf(book.toUri()))
+    scanConfigured()
+    val before = review().pending.first().single()
+    audioFile(book, "second.mp3")
+    scanConfigured()
+    val attempt = runCatching {
+      review().importSelected(
+        mapOf(before.id to FolderType.SingleFolder),
+        resolutions = mapOf(before.id to OverlapAction.Link),
+        reviewed = mapOf(before.id to before),
+      )
+    }
+    attempt.isFailure shouldBe true
+    decisions.data.first().approved shouldBe emptySet()
+    bookMover.moves shouldBe emptyList()
+    assertBookContents(BookContentView(oldFile, listOf(oldFile)))
+  }
+
+  @Test
+  fun addingTheParentRequiresConsentAndMovesTheTrackOnlyOnce() = test {
+    val book = folder("novel")
+    audioFile(book, "1.mp3")
+    val chapter = audioFile(book, "2.mp3")
+    val original = BookId(chapter.toUri())
+    val target = BookId(book.toUri())
+    importFolder(FolderType.SingleFile, chapter)
+    bookContentRepo.update(original) { it.copy(positionInChapter = 730, lastPlayedAt = Instant.ofEpochMilli(1_000)) }
+    configuredFolders.set(FolderType.SingleFolder, listOf(book.toUri()))
+    decisions.updateData { it.approveBooks(setOf(target.value)) }
+    scanConfigured()
+    val item = review().pending.first().single()
+    item.overlap?.matched shouldBe 1
+    item.overlap?.positionMs shouldBe 730
+    bookContentRepo.get(target) shouldBe null
+    bookMover.moves shouldBe emptyList()
+    review().importSelected(
+      mapOf(target.value to FolderType.SingleFolder),
+      resolutions = mapOf(target.value to OverlapAction.Link),
+    )
+    scanConfigured()
+    review().pending.first() shouldBe emptyList()
+    bookContentRepo.get(target)!!.positionInChapter shouldBe 730
+    bookContentRepo.get(target)!!.currentChapter shouldBe ChapterId(chapter.toUri())
+    bookContentRepo.get(original)!!.isActive shouldBe false
+    bookMover.moves.single().sameBook shouldBe original
+  }
+
+  @Test
+  fun interruptedRelinkCanFinishWithoutResettingOrMovingTwice() = test {
+    val root = folder("audiobooks")
+    val old = audioFile(root, "before.mp3").also { it.writeText("same audio") }
+    val after = File(root, "after.mp3")
+    val oldId = BookId(old.toUri())
+    val newId = BookId(after.toUri())
+    importFolder(FolderType.Root, root)
+    bookContentRepo.update(oldId) { it.copy(positionInChapter = 820, lastPlayedAt = Instant.ofEpochMilli(5_000)) }
+    check(old.renameTo(after))
+    scanConfigured()
+    val item = review().pending.first().single()
+    item.overlap?.moved shouldBe true
+    decisions.data.first().missing.single().bookId shouldBe oldId.value
+    bookMover.beforeMove = {
+      error("Interrupted before moving history")
+    }
+    val result = runCatching {
+      review().importSelected(
+        mapOf(item.id to FolderType.SingleFile),
+        resolutions = mapOf(item.id to OverlapAction.Link),
+      )
+    }
+    result.isFailure shouldBe true
+    bookContentRepo.get(oldId)!!.positionInChapter shouldBe 820
+    val journal = decisions.data.first()
+    bookMover.beforeMove = {}
+    scanConfigured()
+    bookContentRepo.get(newId)!!.positionInChapter shouldBe 820
+    bookContentRepo.get(oldId)!!.isActive shouldBe false
+    decisions.data.first().missing shouldBe emptyList()
+    // Simulate a second restart after committing the transfer but before clearing the approval.
+    decisions.updateData { journal }
+    scanConfigured()
+    bookContentRepo.get(newId)!!.positionInChapter shouldBe 820
+    bookMover.moves.size shouldBe 1
+  }
+
+  @Test
+  fun matchingNamesAndSizesNeverMergeTwoAvailableEditions() = test {
+    val root = folder("versions")
+    val a = File(root, "Narrator 1")
+    val b = File(root, "Narrator 2")
+    audioFile(a, "track.mp3").writeText("first")
+    importFolder(FolderType.Root, root)
+    bookContentRepo.update(BookId(a.toUri())) { it.copy(positionInChapter = 160, lastPlayedAt = Instant.ofEpochMilli(4_000)) }
+    audioFile(b, "track.mp3").writeText("other")
+    scanConfigured()
+    val item = review().pending.first().single()
+    item.overlap shouldBe null
+    review().importSelected(mapOf(item.id to FolderType.SingleFolder))
+    bookContentRepo.get(BookId(b.toUri()))!!.positionInChapter shouldBe 0
+    bookMover.moves shouldBe emptyList()
+  }
+
+  @Test
+  fun addingOnlyNewAudioDoesNotAbsorbTheOldTrackOnNextScan() = test {
+    val book = folder("novel")
+    val one = audioFile(book, "1.mp3")
+    val two = audioFile(book, "2.mp3")
+    importFolder(FolderType.SingleFile, one)
+    configuredFolders.set(FolderType.SingleFolder, listOf(book.toUri()))
+    scanConfigured()
+    val item = review().pending.first().single()
+    review().importSelected(
+      mapOf(item.id to FolderType.SingleFolder),
+      resolutions = mapOf(item.id to OverlapAction.NewTracks),
+    )
+    scanConfigured()
+    assertBookContents(BookContentView(one, listOf(one)), BookContentView(book, listOf(two)))
+    bookMover.moves shouldBe emptyList()
+  }
+
+  @Test
+  fun temporaryLossOfTheCurrentChapterPreservesPlaybackAndReportsTheGap() = test {
+    val book = folder("novel")
+    audioFile(book, "1.mp3")
+    val two = audioFile(book, "2.mp3")
+    importFolder(FolderType.SingleFolder, book)
+    val id = BookId(book.toUri())
+    bookContentRepo.update(id) { it.copy(currentChapter = ChapterId(two.toUri()), positionInChapter = 640) }
+    check(two.delete())
+    scanConfigured()
+    bookContentRepo.get(id)!!.positionInChapter shouldBe 640
+    bookContentRepo.get(id)!!.currentChapter shouldBe ChapterId(two.toUri())
+    decisions.data.first().missing.single().count shouldBe 1
+    audioFile(book, "2.mp3")
+    scanConfigured()
+    decisions.data.first().missing shouldBe emptyList()
+    bookContentRepo.get(id)!!.positionInChapter shouldBe 640
+  }
 
   @Test
   fun singleFileDeletion() = test {
@@ -955,6 +1109,10 @@ class MediaScannerTest {
     val bookRepo = BookRepositoryImpl(chapterRepo, bookContentRepo)
 
     private val root: File = Files.createTempDirectory(this::class.java.canonicalName!!).toFile()
+
+    suspend fun scanConfigured() {
+      scanner.scan(configuredFolders.all().first().mapValues { (_, files) -> files.map { it.documentFile } })
+    }
 
     fun review(): ImportReview {
       val trigger = mockk<MediaScanTrigger>()

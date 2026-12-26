@@ -39,18 +39,35 @@ internal class ProgressCarryOver(
     id: BookId,
     previousBooks: PreviousBooks,
   ) = withContext(NonCancellable) {
-    mutex.withLock { carryOverNow(id, previousBooks) }
+    mutex.withLock {
+      val content = contentRepo.get(id) ?: return@withLock
+      if (content.lastPlayedAt != Instant.EPOCH) return@withLock
+      val predecessors = previousBooks.of(content) ?: return@withLock
+      carryOverNow(content, predecessors)
+    }
+  }
+
+  suspend fun link(
+    id: BookId,
+    predecessors: Predecessors,
+  ): Unit = withContext(NonCancellable) {
+    mutex.withLock {
+      val content = checkNotNull(contentRepo.get(id))
+      // Replaying an unfinished move is safe. Rows already transferred no longer have
+      // the original ID. A fully retired source cannot move its progress twice.
+      val old = checkNotNull(predecessors.sameBook)
+      val latest = checkNotNull(contentRepo.get(old.id))
+      if (!latest.isActive) return@withLock
+      check(latest.chapters == old.chapters)
+      carryOverNow(content, Predecessors(listOf(latest), predecessors.chapters, latest))
+    }
   }
 
   private suspend fun carryOverNow(
-    id: BookId,
-    previousBooks: PreviousBooks,
+    content: BookContent,
+    predecessors: Predecessors,
   ) {
-    val content = contentRepo.get(id) ?: return
-    // Only a book that was never played takes over. That's every book the scan just added, and it stays
-    // true until the carry-over is done, so one that a restarted scan left out is picked up by the next.
-    if (content.lastPlayedAt != Instant.EPOCH) return
-    val predecessors = previousBooks.of(content) ?: return
+    val id = content.id
     val moved = predecessors.chapters
     val playedHere = predecessors.books.filter { it.currentChapter in moved }
     bookMover.move(
@@ -60,10 +77,10 @@ internal class ProgressCarryOver(
       sameBook = predecessors.sameBook?.id,
       playedHere = playedHere.map { it.id },
     )
-    val source = playedHere.maxByOrNull { it.lastPlayedAt }?.takeIf { it.lastPlayedAt > content.lastPlayedAt }
+    val source = playedHere.maxByOrNull { it.lastPlayedAt }
     contentRepo.update(id) { current ->
       val withBook = predecessors.sameBook?.let { current.withUserDataOf(it) } ?: current
-      if (source == null) {
+      if (source == null || (current.lastPlayedAt != Instant.EPOCH && current.lastPlayedAt >= source.lastPlayedAt)) {
         withBook
       } else {
         withBook.copy(
@@ -186,17 +203,20 @@ internal class PreviousBooks(
     val stored = chapters.map { chapterRepo.get(it) ?: return null }
     val files = stored.fingerprints() ?: return null
     val book = byFiles()[files]?.takeIf { it.id !in scanned } ?: return null
+    if (book.chapters.indices.any { chapterRepo.get(book.chapters[it])?.duration != stored[it].duration }) return null
     return Predecessors(books = listOf(book), chapters = book.chapters.zip(chapters).toMap(), sameBook = book)
   }
 
   private suspend fun byFiles(): Map<List<FileFingerprint>, BookContent> {
     byFiles?.let { return it }
-    // of copies with the same files, the one played last wins, and one still there over all
+    // Never pick an arbitrary owner if two missing editions could fit a new file.
     return (books.sortedBy { it.lastPlayedAt } + stillThere)
       .mapNotNull { book ->
         val chapters = book.chapters.map { chapterRepo.get(it) ?: return@mapNotNull null }
         chapters.fingerprints()?.let { it to book }
       }
+      .groupBy({ it.first }, { it.second })
+      .mapNotNull { (key, candidates) -> candidates.singleOrNull()?.let { key to it } }
       .toMap()
       .also { byFiles = it }
   }

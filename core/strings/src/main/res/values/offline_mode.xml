@@ -1,0 +1,5 @@
+<resources>
+    <string name="offline_mode_title">Offline mode</string>
+    <string name="offline_mode_summary">Pause LibriVox transfers and disable online cover searches, catalog refreshes and app updates. Local listening and the built-in catalog stay available.</string>
+    <string name="offline_mode_blocked">Turn off offline mode in Settings to go online.</string>
+</resources>

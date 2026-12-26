@@ -16,6 +16,7 @@ internal class RecordingBookMover : BookMover {
   )
 
   val moves = mutableListOf<Move>()
+  var beforeMove: () -> Unit = {}
 
   override suspend fun move(
     from: List<BookId>,
@@ -24,6 +25,7 @@ internal class RecordingBookMover : BookMover {
     sameBook: BookId?,
     playedHere: List<BookId>,
   ) {
+    beforeMove()
     moves += Move(from, to, chapters, sameBook, playedHere)
   }
 }

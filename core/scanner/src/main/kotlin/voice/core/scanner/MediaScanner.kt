@@ -14,6 +14,9 @@ import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.FolderType
 import voice.core.data.folders.ImportCandidate
 import voice.core.data.folders.ImportDecisions
+import voice.core.data.folders.ImportRule
+import voice.core.data.folders.MissingAudio
+import voice.core.data.folders.OverlapAction
 import voice.core.data.folders.bookFiles
 import voice.core.data.folders.guessBookMode
 import voice.core.data.folders.previewBooks
@@ -60,6 +63,7 @@ internal class MediaScanner(
     val decisions = importDecisions.data.first()
     val files = linkedMapOf<String, LocatedBook>()
     val pending = linkedMapOf<String, ImportCandidate>()
+    val sourcesForReview = mutableMapOf<String, CachedDocumentFile>()
     val hidden = excluded + decisions.ignored
     val members = mutableMapOf<String, LocatedBook>()
     val newMerges = decisions.merged.keys.intersect(decisions.approved)
@@ -96,6 +100,7 @@ internal class MediaScanner(
             val count = file.audioFileCount()
             if (count > 0) {
               pending[id] = LocatedBook(file, folderName, source, sourceType).candidate(hidden, count)
+              sourcesForReview[id] = file
             }
           }
         }
@@ -113,6 +118,40 @@ internal class MediaScanner(
       }
     }
 
+    // Review before parsing or writing anything, including direct file and folder selections
+    // made outside the automatic discovery screen.
+    val active = library.filter { it.isActive && it.id.value !in hidden }
+    val overlap by lazy {
+      val accessible = files.filterValues { it.file.walk().any { part -> part.isAudioFile() } }.keys
+      ImportOverlap(active, accessible, chapterRepo)
+    }
+    for ((id, file) in sourcesForReview) {
+      val item = pending.getValue(id)
+      val conflict = overlap.review(file, checkMoved = true) ?: continue
+      pending[id] = item.copy(overlap = conflict)
+    }
+    val blocked = mutableSetOf<String>()
+    for ((id, book) in files.toMap()) {
+      if (id in imported || id in decisions.merged) continue
+      val rule = decisions.rules[id]
+      val conflict = overlap.review(
+        book.file,
+        checkMoved = rule != null || id !in decisions.approved ||
+          book.sourceType == FolderType.SingleFolder || book.sourceType == FolderType.SingleFile,
+      )
+      if (rule != null && conflict != null && conflict.tracks == rule.overlap.tracks &&
+        conflict.previousId == rule.overlap.previousId
+      ) {
+        continue
+      }
+      if (rule == null && conflict == null) continue
+      pending[id] = book.candidate(hidden).copy(overlap = conflict)
+      files.remove(id)
+      blocked += id
+    }
+    val links = decisions.rules.filter { (id, rule) -> id in files && rule.action == OverlapAction.Link }
+    val replacing = links.values.mapNotNullTo(mutableSetOf()) { it.overlap.previousId }
+    files.keys.removeAll(replacing)
     val approvals = files.keys.filterTo(mutableSetOf()) { it in decisions.approved || imported[it]?.isActive != true }
     val previousBooks = if (approvals.isEmpty()) {
       null
@@ -122,7 +161,7 @@ internal class MediaScanner(
       PreviousBooks(
         library = library,
         scanned = (files.keys + pending.keys + decisions.merged.keys).mapTo(mutableSetOf(), ::BookId),
-        excluded = excluded,
+        excluded = hidden + replacing,
         reconciles = fullyListed,
         chapterRepo = chapterRepo,
       )
@@ -130,12 +169,20 @@ internal class MediaScanner(
 
     val fileNameTitles = titleSource.data.first()
     val completed = mutableSetOf<String>()
+    val missing = mutableListOf<MissingAudio>()
+    if (roots.isNotEmpty() || audiobookFolders.withoutAccess().first().values.any { it.isNotEmpty() }) {
+      active.filter { it.id.value !in files && it.id.value !in replacing && it.id.value !in pending }
+        .forEach { missing += it.missingAudio() }
+    }
     for ((id, book) in files) {
       val refreshMetadata = forceReParse || imported[id]?.fileNameTitles != fileNameTitles
-      if (scan(book, refreshMetadata, fileNameTitles, previousBooks.takeIf { id in approvals && id !in decisions.merged })) {
+      val rule = decisions.rules[id]
+      val previous = previousBooks.takeIf { rule == null && id in approvals && id !in decisions.merged }
+      if (scan(book, refreshMetadata, fileNameTitles, previous, rule, missing)) {
         completed += id
       } else if (id !in decisions.merged && id !in imported && book.file.audioFileCount() > 0) {
-        pending[id] = book.candidate(hidden)
+        pending[id] = book.candidate(hidden).copy(overlap = rule?.overlap)
+        if (rule != null) blocked += id
       }
     }
     // A new merge is all-or-nothing. Let the listener retry or pick a different set of files.
@@ -145,13 +192,20 @@ internal class MediaScanner(
         members[member]?.let { pending[member] = it.candidate(hidden) }
       }
     }
+    val retired = links.filterKeys { it in completed }.values.mapNotNull { it.overlap.previousId }
+    val remainingMissing = missing.filter { contentRepo.get(BookId(it.bookId))?.isActive == true }
     importDecisions.updateData { latest ->
       val live = audiobookFolders.all().first().sourceKeys()
+      val invalidated = blocked.filter { latest.rules[it] == decisions.rules[it] }.toSet()
+      val applied = completed.filter { decisions.rules[it]?.action != OverlapAction.NewTracks }.toSet()
       latest.copy(
         pending = pending.values.filter {
           (it.sourceType to it.source) in live && it.id !in latest.ignored && it.id !in completed
         },
-        approved = latest.approved - completed - rejected,
+        approved = latest.approved - completed - rejected - invalidated,
+        ignored = latest.ignored + retired,
+        missing = remainingMissing,
+        rules = latest.rules - invalidated - applied,
         merged = latest.merged - rejected,
       )
     }
@@ -186,11 +240,28 @@ internal class MediaScanner(
     forceReParse: Boolean,
     fileNameTitles: Boolean,
     previousBooks: PreviousBooks?,
+    rule: ImportRule?,
+    missing: MutableList<MissingAudio>,
   ): Boolean {
     val file = book.file
     val id = BookId(file.uri)
-    val parsed = chapterParser.parse(file, forceReParse, fileNameTitles)
+    val skipped = if (rule?.action == OverlapAction.NewTracks) rule.overlap.tracks.values.toSet() else emptySet()
+    val parsed = chapterParser.parse(file, forceReParse, fileNameTitles, skipped)
     val chapters = parsed.chapters
+    val existing = contentRepo.get(id)
+    if (existing?.isActive == true) {
+      val lost = existing.chapters - chapters.mapTo(mutableSetOf()) { it.id }
+      if (lost.isNotEmpty()) {
+        missing += existing.missingAudio(lost)
+        // A provider can drop just the playing track while listing its siblings normally.
+        // Never overwrite the saved playback position with the first track in that case.
+        if (existing.currentChapter in lost &&
+          (existing.positionInChapter > 0 || existing.lastPlayedAt != java.time.Instant.EPOCH)
+        ) {
+          return false
+        }
+      }
+    }
     if (chapters.isEmpty() || (file is MergedBookFile && chapters.size != file.children.size)) return false
     val chapterIds = chapters.map { it.id }
     if (!chapterIds.fitIntoOneBook()) {
@@ -198,11 +269,18 @@ internal class MediaScanner(
       return false
     }
     // Providers can return an empty subtree during a disconnect, even while adjacent folders still list.
-    val existing = contentRepo.get(id)
     if (existing != null && !chapterIds.toHashSet().containsAll(existing.chapters) &&
       file.walk().any { it.isDirectory && (!it.childrenListed || it.children.isEmpty()) }
     ) {
       return false
+    }
+    val transfer = if (rule?.action == OverlapAction.Link) {
+      val oldId = rule.overlap.previousId ?: return false
+      val old = contentRepo.get(BookId(oldId)) ?: return false
+      if (old.id == id || parsed.chapters.size != file.audioFileCount()) return false
+      rule.overlap.validatedMove(old, chapters, chapterRepo) ?: return false
+    } else {
+      null
     }
 
     var completed = false
@@ -211,6 +289,7 @@ internal class MediaScanner(
       // with that decision, so neither a restart nor a concurrent removal can resurrect a hidden book.
       excludedBooksStore.updateData { excluded ->
         if (id.value in excluded) return@updateData excluded
+        if (transfer?.sameBook?.id?.value in excluded) return@updateData excluded
         val refreshTags = forceReParse || parsed.firstChapterMetadata != null || existing?.chapters?.firstOrNull() != chapterIds.first()
         val content = bookParser.parseAndStore(chapters, file, parsed.firstChapterMetadata, refreshTags, fileNameTitles)
         contentRepo.update(content.id) { current ->
@@ -224,6 +303,7 @@ internal class MediaScanner(
           ).also { validateIntegrity(it, chapters) }
         }
         if (previousBooks != null) progressCarryOver.carryOver(id, previousBooks)
+        if (transfer != null) progressCarryOver.link(id, transfer)
         completed = true
         excluded
       }

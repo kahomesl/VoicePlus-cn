@@ -28,6 +28,8 @@ import voice.features.playbackScreen.BookPlayViewState
 @Composable
 internal fun CoverRow(
   bookId: BookId,
+  captions: CaptionTrack?,
+  onCaptionClick: () -> Unit,
   sharedTransitionScope: SharedTransitionScope?,
   state: BookPlayViewState,
   accent: Color,
@@ -81,7 +83,9 @@ internal fun CoverRow(
           }
         }
       }
-      CaptionStrip(state.audioFile, state.filePositionMs, Modifier.fillMaxWidth().height(captionHeight))
+      if (captions != null) {
+        CaptionStrip(captions, state.filePositionMs, onCaptionClick, Modifier.fillMaxWidth().height(captionHeight))
+      }
     }
   }
 }

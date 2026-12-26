@@ -7,6 +7,7 @@ import app.cash.molecule.RecompositionMode
 import app.cash.molecule.launchMolecule
 import app.cash.turbine.test
 import io.kotest.matchers.shouldBe
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -18,6 +19,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import voice.core.common.DispatcherProvider
+import voice.core.data.BookContent
+import voice.core.data.ChapterId
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.FolderType
 import voice.core.documentfile.FileBasedDocumentFactory
@@ -34,11 +37,16 @@ class SelectFolderTypeViewModelTest {
   @Test
   fun `starts with the guess and adds the folder in the selected mode`() = runTest {
     val audiobookFolder = temporaryFolder.newFolder("audiobooks")
-    with(temporaryFolder) {
+    val known = with(temporaryFolder) {
       newFile("audiobooks/FirstBook.m4b")
       newFolder("audiobooks/SecondBook")
       newFile("audiobooks/SecondBook/1.mp3")
       newFile("audiobooks/SecondBook/2.mp3")
+    }
+    val chapter = ChapterId(known.toUri())
+    val existing = mockk<BookContent> {
+      every { isActive } returns true
+      every { chapters } returns listOf(chapter)
     }
     val audiobookFolders = mockk<AudiobookFolders>(relaxed = true)
     val navigator = mockk<Navigator>(relaxed = true)
@@ -47,6 +55,7 @@ class SelectFolderTypeViewModelTest {
       documentFileFactory = FileBasedDocumentFactory,
       excludedBooksStore = mockk { every { data } returns flowOf(emptySet()) },
       audiobookFolders = audiobookFolders,
+      library = mockk { coEvery { all() } returns listOf(existing) },
       navigator = navigator,
       uri = audiobookFolder.toUri(),
       documentFile = DocumentFile.fromFile(audiobookFolder),
@@ -59,6 +68,7 @@ class SelectFolderTypeViewModelTest {
       var state = awaitItem()
       while (state.loading || state.folderName.isEmpty()) state = awaitItem()
       state.folderName shouldBe "audiobooks"
+      state.existingTracks shouldBe 1
       state.guessedMode shouldBe FolderMode.Audiobooks
       state.selectedMode shouldBe FolderMode.Audiobooks
       state.books.map { it.name }.sorted() shouldBe listOf("FirstBook", "SecondBook")

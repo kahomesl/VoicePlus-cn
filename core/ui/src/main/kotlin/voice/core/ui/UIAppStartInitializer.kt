@@ -15,8 +15,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
 import voice.core.data.ThemeColor
 import voice.core.data.ThemeMode
+import voice.core.data.guardOffline
 import voice.core.data.store.ThemeColorStore
 import voice.core.data.store.ThemeModeStore
 import voice.core.initializer.AppInitializer
@@ -33,6 +35,7 @@ class UIAppStartInitializer(
   override fun onAppStart(application: Application) {
     Coil.setImageLoader(
       ImageLoader.Builder(application)
+        .callFactory { OkHttpClient.Builder().guardOffline().build() }
         .addLastModifiedToFileCacheKey(false)
         .build(),
     )

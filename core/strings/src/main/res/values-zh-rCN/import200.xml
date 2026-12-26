@@ -1,0 +1,15 @@
+<resources>
+    <string name="scan_picker_existing">其中 %1$d 个音频已在书库。添加后可在书库核对重叠作品，再决定是否合并。</string>
+    <string name="scan_review_summary">新增 %1$d · 待核对 %2$d · 缺失 %3$d</string>
+    <string name="scan_review_title">书库变化</string>
+    <string name="scan_review_missing">部分音频暂时无法读取，收听记录已保留。请重新选择原来的文件夹、音频文件或移动后的位置。</string>
+    <string name="scan_review_locate">重新选择音频位置</string>
+    <string name="scan_missing_file">%1$s · 缺少 %2$d 个音频 · %3$s</string>
+    <string name="scan_match_moved">可能是《%1$s》移动或改名后的文件。请确认版本一致再关联。</string>
+    <string name="scan_match_existing">与《%1$s》重叠 %2$d 个音频，新增 %3$d 个</string>
+    <string name="scan_resume_position">续听位置　%1$s · %2$s</string>
+    <string name="scan_link">关联新位置，保留进度和书签</string>
+    <string name="scan_merge_existing">合为一本，继承原进度和书签</string>
+    <string name="scan_only_new">仅将新增的 %1$d 个音频另存为一本</string>
+    <string name="scan_keep_both">两本都保留，分别记录进度</string>
+</resources>

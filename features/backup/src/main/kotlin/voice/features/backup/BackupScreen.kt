@@ -46,7 +46,9 @@ import voice.core.common.rootGraphAs
 import voice.core.data.store.snapshot.BackupEntry
 import voice.core.data.store.snapshot.BackupStatus
 import voice.core.data.store.snapshot.BackupStatusKind
+import voice.core.data.store.snapshot.RestorePreview
 import voice.core.logging.api.Logger
+import voice.core.ui.GlassSheet
 import voice.core.ui.GlassTopAppBar
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
@@ -84,7 +86,9 @@ fun BackupScreen() {
     onChooseFolder = viewModel::onFolderChosen,
     onClearFolder = viewModel::clearFolder,
     onBackupNow = viewModel::backupNow,
-    onRestore = viewModel::restore,
+    onRestore = viewModel::preview,
+    onConfirmRestore = viewModel::confirmRestore,
+    onCancelRestore = viewModel::cancelRestore,
     onDeleteSave = viewModel::deleteSave,
   )
 }
@@ -97,9 +101,12 @@ internal fun BackupScreen(
   onClearFolder: () -> Unit,
   onBackupNow: () -> Unit,
   onRestore: (BackupEntry) -> Unit,
+  onConfirmRestore: (Map<String, String>) -> Unit,
+  onCancelRestore: () -> Unit,
   onDeleteSave: (BackupEntry) -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  viewState.preview?.let { RestorePreviewSheet(it, onCancelRestore, onConfirmRestore) }
   val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
     if (uri != null) onChooseFolder(uri)
   }
@@ -266,6 +273,76 @@ internal fun BackupScreen(
 }
 
 @Composable
+private fun RestorePreviewSheet(
+  preview: RestorePreview,
+  cancel: () -> Unit,
+  restore: (Map<String, String>) -> Unit,
+) {
+  var links by remember(preview) { mutableStateOf(emptyMap<String, String>()) }
+  GlassSheet(onDismissRequest = cancel) { close ->
+    Column(
+      Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 16.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Text(stringResource(StringsR.string.backup_preview_title), style = MaterialTheme.typography.headlineSmall)
+      LazyColumn(
+        modifier = Modifier.weight(1f, fill = false),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        item {
+          Text(preview.entry.displayName, style = MaterialTheme.typography.bodySmall)
+          Text(
+            stringResource(
+              StringsR.string.backup_preview_counts,
+              preview.matched + links.size,
+              preview.unmatched.size - links.size,
+              preview.bookmarks,
+              preview.sessions,
+            ),
+            style = MaterialTheme.typography.titleMedium,
+          )
+        }
+        if (preview.containsPlayback) {
+          item { Text(stringResource(StringsR.string.backup_preview_playback)) }
+        }
+        item { Text(stringResource(StringsR.string.backup_preview_files)) }
+        if (preview.saveCurrent) {
+          item { Text(stringResource(StringsR.string.backup_preview_safety)) }
+        }
+        if (preview.unmatched.isNotEmpty()) {
+          item { Text(stringResource(StringsR.string.backup_preview_missing)) }
+        }
+        items(preview.unmatched) { issue ->
+          Column {
+            Text(issue.title, style = MaterialTheme.typography.titleSmall)
+            Text(issue.reason.restoreReasonLabel(), style = MaterialTheme.typography.bodySmall)
+            issue.candidates.forEach { (id, path) ->
+              val active = links[issue.sourceId] == id
+              TextButton(
+                enabled = active || id !in links.values,
+                onClick = {
+                  links = if (active) links - issue.sourceId else links + (issue.sourceId to id)
+                },
+              ) {
+                Text(stringResource(if (active) StringsR.string.backup_unlink else StringsR.string.backup_link, path))
+              }
+            }
+          }
+        }
+      }
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedButton(modifier = Modifier.weight(1f), onClick = close) {
+          Text(stringResource(StringsR.string.dialog_cancel))
+        }
+        Button(modifier = Modifier.weight(1f), onClick = { restore(links) }) {
+          Text(stringResource(StringsR.string.backup_restore_action))
+        }
+      }
+    }
+  }
+}
+
+@Composable
 private fun SaveRow(
   save: BackupEntry,
   busy: Boolean,
@@ -285,7 +362,7 @@ private fun SaveRow(
           color = MaterialTheme.colorScheme.surfaceVariant,
         ) {
           Text(
-            text = stringResource(StringsR.string.backup_save_manual),
+            text = stringResource(if (save.beforeRestore) StringsR.string.backup_before_restore else StringsR.string.backup_save_manual),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
@@ -323,6 +400,8 @@ private fun BackupStatus.message(): String {
     BackupStatusKind.RestorePartial -> {
       pluralStringResource(StringsR.plurals.backup_status_restore_partial, restoredCount, restoredCount, unmatchedCount)
     }
+    BackupStatusKind.RestoreSafetyFailed -> stringResource(StringsR.string.backup_safety_failed)
+    BackupStatusKind.RestoreChanged -> stringResource(StringsR.string.backup_preview_changed)
     BackupStatusKind.RestoreNoMatch -> pluralStringResource(StringsR.plurals.backup_status_restore_no_match, unmatchedCount, unmatchedCount)
     BackupStatusKind.RefusedNewerBackup -> stringResource(StringsR.string.backup_restore_refused_newer)
     BackupStatusKind.PermissionDenied -> stringResource(StringsR.string.backup_status_permission_denied)

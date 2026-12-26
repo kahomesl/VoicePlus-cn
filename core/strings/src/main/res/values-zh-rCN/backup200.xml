@@ -1,0 +1,13 @@
+<resources>
+  <string name="backup_preview_title">恢复预览</string>
+  <string name="backup_preview_counts">已匹配 %1$d 本 · 未匹配 %2$d 本\n备份含 %3$d 个书签和 %4$d 条收听记录。</string>
+  <string name="backup_preview_playback">包含音效、待播队列和字幕设置。换机后可能需要重新授权字幕文件。</string>
+  <string name="backup_preview_files">不包含音频和 LRC 文件。恢复会合并收听记录，保留本机较新的播放进度。</string>
+  <string name="backup_preview_safety">恢复前会先在备份文件夹保存并校验一份手动备份。需要找回原数据时，可选“恢复前”副本再次合并。</string>
+  <string name="backup_preview_missing">缺少的书可先重新导入。目录变化时，可在下方选择新路径。仅关联同一录音版本。</string>
+  <string name="backup_before_restore">恢复前</string>
+  <string name="backup_link">关联到 %1$s</string>
+  <string name="backup_unlink">✓ %1$s · 取消关联</string>
+  <string name="backup_safety_failed">无法保存或核验恢复前副本，已取消恢复。请检查剩余空间和目录权限。</string>
+  <string name="backup_preview_changed">书库或备份已发生变化，请重新预览后恢复。</string>
+</resources>

@@ -19,6 +19,7 @@ import voice.core.data.ChapterId
 import voice.core.data.repo.BookContentRepoImpl
 import voice.core.data.repo.internals.AppDb
 import voice.core.data.repo.internals.MemoryDataStore
+import java.io.ByteArrayOutputStream
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -49,7 +50,6 @@ class SnapshotWriterTest {
     contentRepo = contentRepo,
     bookmarkDao = db.bookmarkDao(),
     bookCharacterDao = db.bookCharacterDao(),
-    chapterDao = db.chapterDao(),
     chapterNameOverrideDao = db.chapterNameOverrideDao(),
     listeningSessionDao = db.listeningSessionDao(),
     listeningEventDao = db.listeningEventDao(),
@@ -60,6 +60,7 @@ class SnapshotWriterTest {
     restoreGate = RestoreGate(),
     clock = clock,
     appDb = db,
+    capture = SnapshotCapture(db, testSettingsSnapshotter(), excluded, clock, testPlaybackBackupStore()),
   )
 
   private fun book(
@@ -142,6 +143,26 @@ class SnapshotWriterTest {
   }
 
   @Test
+  fun manualArchiveIncludesAllEventsBeyondTheAutomaticSnapshotLimit() = runTest {
+    val title = book("b1", active = true)
+    contentRepo.put(title)
+    repeat(501) { index ->
+      db.listeningEventDao().insert(
+        ListeningEventDto("b1", 1, title.currentChapter.value, 0L, atEpochMillis = index.toLong()).toListeningEvent(),
+      )
+    }
+    val capture = SnapshotCapture(db, testSettingsSnapshotter(), excluded, clock, testPlaybackBackupStore())
+    capture.read(listOf(title)).events.size shouldBe 500
+    val manual = capture.read()
+    val out = ByteArrayOutputStream()
+    val directory = ApplicationProvider.getApplicationContext<Context>().filesDir
+    PortableBackupArchive.write(snapshotTestJson, manual, directory, out)
+    val read = PortableBackupArchive.read(snapshotTestJson, out.toByteArray().inputStream(), null) as ExternalBackupBundleDecodeResult.Valid
+    read.snapshot.events.size shouldBe 501
+    read.snapshot.events shouldBe manual.events
+  }
+
+  @Test
   fun `declines to record a suspicious mass deactivation`() = runTest {
     val w = writer()
     contentRepo.put(book("b1", true))
@@ -193,7 +214,12 @@ private val noopBackupStub = object : BackupRepository {
   override suspend fun deleteBackup(entry: BackupEntry) = false
   override suspend fun exportNow() = BackupExportResult.SkippedNoFolder
   override suspend fun exportAfterSnapshot() = BackupExportResult.SkippedNoFolder
-  override suspend fun importAndRestore(entry: BackupEntry?) = Unit
+  override suspend fun previewRestore(entry: BackupEntry): RestorePreview? = null
+  override suspend fun importAndRestore(
+    entry: BackupEntry?,
+    preview: RestorePreview?,
+    confirmed: Map<String, String>,
+  ) = Unit
 }
 
 private class RecordingBackup(lastBackup: Instant?) : BackupRepository by noopBackupStub {

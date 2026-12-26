@@ -32,7 +32,7 @@ class BookMoverImplTest {
     .build()
   private val currentBook = MemoryDataStore<BookId?>(null)
   private val upNext = MemoryDataStore(emptyList<BookId>())
-  private val mover = BookMoverImpl(db, db.bookMoveDao(), currentBook, upNext)
+  private val mover = BookMoverImpl(db, db.bookMoveDao(), currentBook, upNext, ApplicationProvider.getApplicationContext())
 
   private val old = BookId("old")
   private val new = BookId("new")
@@ -42,6 +42,28 @@ class BookMoverImplTest {
   private val chapters = oldChapters.zip(newChapters).toMap()
 
   @After fun close() = db.close()
+
+  @Test
+  fun movedBindingsFollowTheAudioAndKeepDestinationEditsOnReplay() = runTest {
+    book(old, oldChapters)
+    book(new, newChapters)
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val audio = context.getSharedPreferences("playback_sound_profiles", Context.MODE_PRIVATE)
+    audio.edit().putBoolean("override/old", true).putString("book/old", "profile").apply()
+    val captions = voice.core.data.CaptionPreferences(context)
+    val binding = voice.core.data.CaptionBinding("content://files/123", 550)
+    captions.save(oldChapters[0], binding)
+    mover.move(listOf(old), new, chapters, old, listOf(old))
+    captions.read(newChapters[0]) shouldBe binding
+    audio.getBoolean("override/new", false) shouldBe true
+    audio.getString("book/new", null) shouldBe "profile"
+    audio.edit().putString("book/new", "edited").apply()
+    val adjusted = binding.copy(offsetMs = 950)
+    captions.save(newChapters[0], adjusted)
+    mover.move(listOf(old), new, chapters, old, listOf(old))
+    captions.read(newChapters[0]) shouldBe adjusted
+    audio.getString("book/new", null) shouldBe "edited"
+  }
 
   private suspend fun book(
     id: BookId,

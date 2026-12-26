@@ -60,6 +60,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import voice.core.common.rootGraphAs
 import voice.core.data.BookId
+import voice.core.data.OfflineMode
 import voice.core.ui.GeneratedCover
 import voice.core.ui.libraryAccent
 import voice.core.ui.libraryGlass
@@ -175,6 +176,10 @@ internal fun LvHost(query: String?) {
     val job = jobs[book.id]
     when (job?.state) {
       null, LvState.PAUSED, LvState.ERROR -> {
+        if (OfflineMode.enabled.value) {
+          Toast.makeText(context, StringsR.string.offline_mode_blocked, Toast.LENGTH_SHORT).show()
+          return
+        }
         if (Build.VERSION.SDK_INT >= 33 && jobs.isEmpty() &&
           context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -293,6 +298,7 @@ private fun LvQueue(
   val scope = rememberCoroutineScope()
   val resources = LocalResources.current
   var updating by remember { mutableStateOf(false) }
+  val offline by OfflineMode.enabled.collectAsStateWithLifecycle()
   Column(Modifier.fillMaxSize().libraryMist().safeDrawingPadding().padding(horizontal = 16.dp)) {
     Row(
       Modifier.fillMaxWidth().padding(vertical = 12.dp),
@@ -311,7 +317,9 @@ private fun LvQueue(
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Text("LibriVox · " + stringResource(StringsR.string.lv_catalog), Modifier.weight(1f))
-          if (updating) {
+          if (offline) {
+            Text(stringResource(StringsR.string.offline_mode_title), style = MaterialTheme.typography.labelLarge)
+          } else if (updating) {
             CircularProgressIndicator(Modifier.size(24.dp))
           } else {
             TextButton(

@@ -63,6 +63,9 @@ internal object LvTransfers {
     root = File(app.noBackupFilesDir, "lv-transfers")
     preferences = app.getSharedPreferences("lv-transfers", Context.MODE_PRIVATE)
     scope.launch {
+      voice.core.data.OfflineMode.enabled.collect { if (it) pauseAll() }
+    }
+    scope.launch {
       try {
         items.value = withContext(Dispatchers.IO) {
           preferences.all.values.mapNotNull { raw ->
@@ -82,6 +85,7 @@ internal object LvTransfers {
     initialize(context)
     scope.launch {
       loaded.await()
+      if (voice.core.data.OfflineMode.enabled.value) return@launch
       val old = items.value[book.id]
       if (old != null && old.state != LvState.ERROR && old.state != LvState.PAUSED) return@launch
       val task = old?.copy(state = LvState.DOWNLOADING, error = 0) ?: LvJob(state = LvState.DOWNLOADING, percent = 0, book = book)
@@ -156,6 +160,7 @@ internal object LvTransfers {
 
   internal suspend fun drain(progress: (LvJob) -> Unit) = coroutineScope {
     loaded.await()
+    if (voice.core.data.OfflineMode.enabled.value) pauseAll()
     while (true) {
       ensureActive()
       val next = items.value.values.firstOrNull { it.state == LvState.DOWNLOADING } ?: break

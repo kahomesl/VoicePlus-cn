@@ -11,6 +11,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.converter.scalars.ScalarsConverterFactory
 import retrofit2.create
+import voice.core.data.guardOffline
 import voice.core.featureflag.FeatureFlag
 import voice.core.featureflag.UserAgentFeatureFlagQualifier
 
@@ -23,6 +24,7 @@ interface CoverModule {
     @UserAgentFeatureFlagQualifier
     userAgent: FeatureFlag<String>,
   ): OkHttpClient = OkHttpClient.Builder()
+    .guardOffline()
     .addInterceptor { chain ->
       chain.proceed(
         chain.request()

@@ -42,6 +42,7 @@ internal data class BackupState(
   // Cleared by a fully-matched restore, or overridden by an explicit "Back up now".
   val restorePending: Boolean = false,
   val includesCoverImages: Boolean = false,
+  val beforeRestoreUri: String? = null,
 )
 
 /** The automatic saves kept in the folder. Older autos are pruned; manual saves never are. */
@@ -59,6 +60,7 @@ public class BackupRepositoryImpl internal constructor(
   private val backupRestorer: BackupRestorer,
   private val settingsSnapshotter: SettingsSnapshotter,
   private val bookContentDao: BookContentDao,
+  private val capture: SnapshotCapture,
 ) : BackupRepository {
 
   // Serialize import/export so a restore cannot interleave with a backup write.
@@ -126,7 +128,8 @@ public class BackupRepositoryImpl internal constructor(
   override suspend fun listBackups(): List<BackupEntry> {
     val folder = activeFolder() ?: return emptyList()
     return withContext(Dispatchers.IO) {
-      runCatching { listEntries(folder) }.getOrElse {
+      val before = stateStore.data.first().beforeRestoreUri
+      runCatching { listEntries(folder).map { it.copy(beforeRestore = it.uri.toString() == before) } }.getOrElse {
         Logger.w(it, "Could not list backup folder")
         emptyList()
       }
@@ -179,7 +182,11 @@ public class BackupRepositoryImpl internal constructor(
           }
           return@withLock BackupExportResult.SkippedNoFolder
         }
-        val snapshot = ring.best() ?: return@withLock BackupExportResult.SkippedNoSnapshot
+        val snapshot = if (manual) {
+          withContext(Dispatchers.IO) { capture.read() }.takeIf { it.activeCount > 0 }
+        } else {
+          ring.best()
+        } ?: return@withLock BackupExportResult.SkippedNoSnapshot
         withContext(Dispatchers.IO) {
           val coverDirectory = File(context.filesDir, "bookCovers")
           val portableSnapshot = PortableBackupArchive.withAvailableCovers(snapshot, coverDirectory)
@@ -189,25 +196,7 @@ public class BackupRepositoryImpl internal constructor(
           if (!manual && state.includesCoverImages && stateStore.data.first().lastBackupFingerprint == fingerprint) {
             return@withContext BackupExportResult.SkippedUnchanged
           }
-          // Always a NEW file: a crashed or interrupted write can only ever add a bad file, never
-          // damage an existing good one. The random suffix prevents same-timestamp collisions.
-          val requestedName = BackupFileNames.fileName(manual, Instant.now())
-          val documentUri = createDocument(folder, requestedName)
-            ?: return@withContext BackupExportResult.Failed
-          try {
-            if (documentDisplayName(documentUri) != requestedName) error("Backup provider renamed the destination")
-            val output = context.contentResolver.openOutputStream(documentUri, "wt") ?: error("Backup destination unavailable")
-            val exported = output.use {
-              PortableBackupArchive.write(json, portableSnapshot, coverDirectory, it)
-            }
-            val verified = readEntry(documentUri)
-            if (verified !is ExternalReadResult.Valid || verified.snapshot != exported) {
-              error("Backup read-back failed")
-            }
-          } catch (error: Exception) {
-            discardBadWrite(documentUri)
-            throw error
-          }
+          writeVerified(folder, portableSnapshot, manual)
           pruneAutoBackups(folder)
           stateStore.updateData {
             it.copy(lastBackupMillis = System.currentTimeMillis(), lastBackupFingerprint = fingerprint, includesCoverImages = true)
@@ -224,6 +213,98 @@ public class BackupRepositoryImpl internal constructor(
     }
   }
 
+  @IgnorableReturnValue
+  private fun writeVerified(
+    folder: Uri,
+    portableSnapshot: LibrarySnapshot,
+    manual: Boolean,
+  ): Uri {
+    val coverDirectory = File(context.filesDir, "bookCovers")
+    // Always a NEW file: a crashed or interrupted write can only ever add a bad file, never
+    // damage an existing good one. The random suffix prevents same-timestamp collisions.
+    val requestedName = BackupFileNames.fileName(manual, Instant.now())
+    val documentUri = createDocument(folder, requestedName)
+      ?: error("Cannot create backup")
+    try {
+      if (documentDisplayName(documentUri) != requestedName) error("Backup provider renamed the destination")
+      val output = context.contentResolver.openOutputStream(documentUri, "wt") ?: error("Backup destination unavailable")
+      val exported = output.use {
+        PortableBackupArchive.write(json, portableSnapshot, coverDirectory, it)
+      }
+      val verified = readEntry(documentUri)
+      if (verified !is ExternalReadResult.Valid || verified.snapshot != exported) {
+        error("Backup read-back failed")
+      }
+    } catch (error: Exception) {
+      discardBadWrite(documentUri)
+      throw error
+    }
+    return documentUri
+  }
+
+  override suspend fun previewRestore(entry: BackupEntry): RestorePreview? = mutex.withLock {
+    busyState.value = true
+    try {
+      withContext(Dispatchers.IO) {
+        when (val read = readEntry(entry.uri)) {
+          is ExternalReadResult.Valid -> buildPreview(entry, read.snapshot)
+          else -> {
+            statusState.value = BackupStatus(
+              if (read == ExternalReadResult.RefusedNewer) BackupStatusKind.RefusedNewerBackup else BackupStatusKind.BackupUnreadable,
+            )
+            null
+          }
+        }
+      }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Logger.w(e, "Cannot preview backup")
+      statusState.value = BackupStatus(BackupStatusKind.BackupUnreadable)
+      null
+    } finally {
+      busyState.value = false
+    }
+  }
+
+  private suspend fun buildPreview(
+    entry: BackupEntry,
+    snapshot: LibrarySnapshot,
+  ): RestorePreview {
+    val live = bookContentDao.all()
+    val result = if (backupRestorer.canApplyDirect(snapshot)) null else osWipeRestorer.preview(snapshot, live)
+    val names = snapshot.books.associate { it.id to it.name }
+    return RestorePreview(
+      entry = entry,
+      matched = result?.matched?.size ?: snapshot.activeCount,
+      bookmarks = snapshot.bookmarks.size,
+      sessions = snapshot.sessions.size,
+      unmatched = result?.unmatched.orEmpty().map {
+        RestoreIssue(it.sourceId, names[it.sourceId] ?: it.folderName, it.reason.name, it.alternatives)
+      },
+      containsPlayback = snapshot.playback != null,
+      saveCurrent = live.isNotEmpty(),
+      fingerprint = ExternalBackupBundleCodec.meaningfulFingerprint(json, snapshot),
+    )
+  }
+
+  // Persist the pending flag before touching the library. If Android kills the process, the
+  // old files remain protected from pruning and the listener can retry or use the safety copy.
+  private suspend fun protectCurrentLibrary(folder: Uri): Boolean = withContext(Dispatchers.IO) {
+    try {
+      val current = capture.read()
+      val safety = if (current.books.isNotEmpty()) writeVerified(folder, current, manual = true) else null
+      stateStore.updateData { it.copy(restorePending = true, beforeRestoreUri = safety?.toString() ?: it.beforeRestoreUri) }
+      true
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Logger.w(e, "Pre-restore save failed")
+      statusState.value = BackupStatus(BackupStatusKind.RestoreSafetyFailed)
+      false
+    }
+  }
+
   private fun pruneAutoBackups(folder: Uri) {
     pruneCandidates(listEntries(folder), keep = KEEP_AUTO_BACKUPS).forEach { entry ->
       if (deleteDocument(entry.uri)) {
@@ -232,7 +313,11 @@ public class BackupRepositoryImpl internal constructor(
     }
   }
 
-  override suspend fun importAndRestore(entry: BackupEntry?) {
+  override suspend fun importAndRestore(
+    entry: BackupEntry?,
+    preview: RestorePreview?,
+    confirmed: Map<String, String>,
+  ) {
     mutex.withLock {
       busyState.value = true
       var importedCovers: Map<String, File> = emptyMap()
@@ -262,6 +347,17 @@ public class BackupRepositoryImpl internal constructor(
           }
         }
 
+        if (preview != null) {
+          val latest = withContext(Dispatchers.IO) { buildPreview(preview.entry, snapshot) }
+          val valid = confirmed.values.toSet().size == confirmed.size && confirmed.all { (source, target) ->
+            latest.unmatched.any { it.sourceId == source && target in it.candidates }
+          }
+          if (latest != preview || preview.entry != entry || !valid) {
+            statusState.value = BackupStatus(BackupStatusKind.RestoreChanged)
+            return@withLock
+          }
+        }
+        if (!protectCurrentLibrary(folder)) return@withLock
         if (backupRestorer.canApplyDirect(snapshot)) {
           // Same device, ids alive: apply additively without the scan + re-key machinery.
           // applyDirect owns the whole commit (rows, then hidden set + settings on success).
@@ -272,9 +368,14 @@ public class BackupRepositoryImpl internal constructor(
         } else {
           // The re-key scan derives names, so the one scan-affecting setting must precede it;
           // everything else is applied only after the restore succeeds.
+          val previous = settingsSnapshotter.capture()
           settingsSnapshotter.applyScanAffecting(snapshot.settings)
-          val result = osWipeRestorer.run(snapshot, importedCovers)
-          settingsSnapshotter.apply(snapshot.settings)
+          val result = try {
+            osWipeRestorer.run(snapshot, importedCovers, confirmed)
+          } finally {
+            withContext(NonCancellable) { settingsSnapshotter.applyScanAffecting(previous) }
+          }
+          if (result.matched.isNotEmpty()) settingsSnapshotter.apply(snapshot.settings)
           // While books remain unmatched, their data lives ONLY in the backup files: suppress
           // automatic exports so a partial-library save can't shadow (and eventually prune) them.
           stateStore.updateData { it.copy(restorePending = result.unmatched.isNotEmpty()) }
@@ -284,7 +385,7 @@ public class BackupRepositoryImpl internal constructor(
       } catch (e: CancellationException) {
         throw e
       } catch (t: Throwable) {
-        Logger.w(t, "External backup import failed; library is unaffected")
+        Logger.w(t, "External backup import failed; original files are retained")
         statusState.value = BackupStatus(BackupStatusKind.BackupUnreadable)
       } finally {
         // Never leave images from an unmatched/failed import behind, or delete a committed cover.

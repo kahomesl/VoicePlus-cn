@@ -16,6 +16,16 @@ import java.nio.ByteOrder
 
 @RunWith(AndroidJUnit4::class)
 class SoundEffectStoreTest {
+  @Test fun restoreRefreshesTheCurrentlySelectedBook() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val store = SoundEffectStore(context)
+    val book = BookId("restored")
+    store.select(book, 0f)
+    val restored = SoundProfile(enabled = true, boost = 7.5f)
+    SoundEffectStore(context).save(book, restored)
+    assertEquals(restored, store.playing.value)
+  }
+
   @Test fun publishesDragImmediatelyAndOnlyPersistsTheLastStep() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val store = SoundEffectStore(context)

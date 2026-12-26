@@ -29,6 +29,7 @@ open class App : Application() {
 
   override fun onCreate() {
     super.onCreate()
+    voice.core.data.OfflineMode.initialize(this)
     preserveSystemLanguage()
 
     rootGraph = createGraph()

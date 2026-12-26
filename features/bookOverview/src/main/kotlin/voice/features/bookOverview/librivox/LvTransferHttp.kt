@@ -12,6 +12,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import voice.core.data.guardOffline
 import java.io.EOFException
 import java.io.File
 import java.io.FileInputStream
@@ -25,6 +26,7 @@ import kotlin.coroutines.coroutineContext
 
 private val audioClient by lazy {
   OkHttpClient.Builder()
+    .guardOffline()
     .followRedirects(false)
     .followSslRedirects(false)
     .build()

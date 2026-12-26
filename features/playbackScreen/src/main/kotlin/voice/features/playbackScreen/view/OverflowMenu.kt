@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.Subtitles
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.DropdownMenu
@@ -35,6 +36,7 @@ internal fun OverflowMenu(
   onActionClick: (PlaybackToolbarAction) -> Unit,
   onQuickBookmarkClick: (() -> Unit)?,
   onCustomizeToolbarClick: () -> Unit,
+  onCaptionClick: () -> Unit,
 ) {
   Box {
     var expanded by remember { mutableStateOf(false) }
@@ -87,6 +89,14 @@ internal fun OverflowMenu(
         text = {
           Text(text = stringResource(id = StringsR.string.sound_effects))
         },
+      )
+      DropdownMenuItem(
+        onClick = {
+          expanded = false
+          onCaptionClick()
+        },
+        leadingIcon = { Icon(Icons.Outlined.Subtitles, contentDescription = null) },
+        text = { Text(stringResource(StringsR.string.caption_reader)) },
       )
       overflowActions.forEach { action ->
         DropdownMenuItem(

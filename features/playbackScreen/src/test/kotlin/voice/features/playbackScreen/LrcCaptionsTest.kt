@@ -6,6 +6,32 @@ import org.junit.Test
 import java.nio.charset.Charset
 
 class LrcCaptionsTest {
+  @Test fun calibrationUsesFileTimeAndDoesNotDoubleApplyTheLrcOffsetOrMarkStart() {
+    val lines = parseLrc("[offset:+100]\n[12:30.1]second chapter")
+    val cue = lines.single()
+    assertEquals(750_500L, cue.fileTime(500))
+    assertEquals(749_500L, cue.fileTime(-500))
+    assertEquals(-1, lines.captionIndexAt(750_499, 500))
+    assertEquals(0, lines.captionIndexAt(750_500, 500))
+    assertEquals(0L, CaptionCue(100, "start").fileTime(-500))
+  }
+
+  @Test fun textSearchKeepsDistinctTimesAndIgnoresClearingTags() {
+    val lines = parseLrc("[00:00][00:10]渡口\n[00:01]\n[00:02]The RIVER")
+    assertEquals(listOf(0, 2, 3), lines.captionMatches(" "))
+    assertEquals(listOf(0, 3), lines.captionMatches(" 渡口 "))
+    assertEquals(listOf(2), lines.captionMatches("river"))
+    assertEquals(emptyList<Int>(), lines.captionMatches("missing"))
+  }
+
+  @Test fun chapterSearchRetainsOriginalNumberAndMatchesUneditedNames() {
+    val item = BookPlayDialogViewState.SelectChapterDialog.ItemViewState(7, "渡口", false, "20:00", "At the river")
+    assertEquals(true, item.matches("07"))
+    assertEquals(true, item.matches("RIVER"))
+    assertEquals(true, item.matches("渡"))
+    assertEquals(false, item.matches("8"))
+  }
+
   @Test fun repeatedTagsOffsetsAndSeekingUseFileTime() {
     val lyrics = parseLrc(
       """

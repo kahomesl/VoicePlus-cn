@@ -12,6 +12,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
+import voice.core.data.guardOffline
 import java.io.File
 import java.io.IOException
 import java.lang.ref.WeakReference
@@ -102,6 +103,7 @@ private fun JSONArray.objects(): List<JSONObject> = List(length()) { getJSONObje
 
 private val client by lazy {
   OkHttpClient.Builder()
+    .guardOffline()
     .callTimeout(35, TimeUnit.SECONDS)
     .followRedirects(false)
     .build()

@@ -1,19 +1,22 @@
 # VoicePlus 简体中文版
 
-**[直接下载 VoicePlus 1.35.2 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.35.2/VoicePlus-cn-1.35.2-release.apk)** · Android 9 及以上 · [本次更新](https://github.com/kahomesl/VoicePlus-cn/releases/tag/cn-1.35.2) · [历史版本](https://github.com/kahomesl/VoicePlus-cn/releases)
+**[直接下载 VoicePlus 2.0.0 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-2.0.0/VoicePlus-cn-2.0.0-release.apk)** · Android 9 及以上 · [本次更新](https://github.com/kahomesl/VoicePlus-cn/releases/tag/cn-2.0.0) · [历史版本](https://github.com/kahomesl/VoicePlus-cn/releases)
 
 <img src="fastlane/metadata/android/en-US/images/icon.png" alt="戴着耳机的眠猫，VoicePlus 桌面图标" width="88" align="right">
 
-**从本仓库 1.35.1 升级**　打开「设置 → 关于 → 检查更新」，也可以直接下载上面的 APK，在系统安装界面点「更新」。无需卸载或重新导入，原有书库、进度、书签和收听记录都会保留。
+**从本仓库 1.35.2 升级**　直接下载上面的 APK，或在「设置 → 关于 → 检查更新」中下载，按系统提示覆盖安装。请保留原应用和书籍目录，无需卸载或重新导入。升级前建议先在「备份与恢复」中手动备份一次。
 
 VoicePlus 是一款免费开源的 Android 本地有声书播放器，无需账号，没有广告或内购。你可以完全离线收听自己的有声书，也可以从 LibriVox 下载志愿者朗读的作品。
 
-### 1.35.2 更新内容
+### 2.0.0 更新内容
 
-- **播放与字幕**　拖动进度条时如果自动换章，松手后会继续播放新章，不再误跳。切换字幕时保持封面位置更稳定，长篇有声书的章节目录也减少了重复计算。
-- **书库与搜索**　长按续听卡片后拖回原位，不再误弹菜单。快速修改搜索词时，旧结果不会覆盖新结果。
-- **收听统计**　点开「已听完」的「全部」时，按需加载当前屏幕附近的作品，减少大书库的等待。
-- **音效与交互**　均衡器拖动时实时预听，松手后保存。优化迷你播放栏、播放控制键、设置开关和面板收起时的动画。
+- **书库**　先看扫描结果，再决定怎么导入。已有单个音频时，再添加父目录可核对重叠章节，选择补充新章节、保留两版，或在确认匹配后合并。文件移动后可重新关联。
+- **字幕与章节**　在播放页打开「字幕与听读」，可手动选择 LRC、校准时间、搜索字幕、点句跳转、长按添加书签。长篇作品的目录支持搜索章节。
+- **备份与换机**　恢复前可预览匹配情况，确认后先保存并校验一份本机备份。新版备份增加音效、自定义均衡器、待播队列和字幕设置，兼容旧版备份。
+- **完全离线模式**　打开后暂停 LibriVox 下载，关闭在线封面、书目更新和应用检查更新。本地书籍、字幕和内置书目仍可用。默认保留原来的联网方式。
+- **收听统计**　减少重复遍历书库的次数，区分不同存储来源的同路径音频。
+
+**换机提示**　请另外复制音频和 LRC 文件。新设备上先导入书籍，再预览备份，核对录音版本后确认恢复。手动字幕可能需要重新授权。恢复会合并书签与收听记录，保留本机较新的进度。「恢复前」副本可用于再次合并，不能一键撤销全部改动。
 
 ### 使用 LibriVox 和切换语言
 
@@ -34,39 +37,45 @@ VoicePlus 是一款免费开源的 Android 本地有声书播放器，无需账�
 
 ## 应用截图
 
-以下截图来自 Android 15 模拟器上的 **1.35.2 正式版**，由本仓库的 1.35.1 直接覆盖升级。书籍、字幕和收听记录均为演示内容，点击图片可查看原图。
+以下是用 **2.0.0 正式版** 在 Android 13、17 模拟器上从 1.35.2 覆盖升级后的实际画面。书库、字幕和收听记录使用演示数据。点击图片可查看原图。
 
 <p align="center">
-  <a href="docs/screenshots/zh-CN/library.png"><img src="docs/screenshots/zh-CN/library.png" width="32%" alt="书库、续听卡和底部迷你播放栏"></a>
-  <a href="docs/screenshots/zh-CN/playback.png"><img src="docs/screenshots/zh-CN/playback.png" width="32%" alt="竖版封面、同步字幕与章节控制"></a>
-  <a href="docs/screenshots/zh-CN/effects-presets.png"><img src="docs/screenshots/zh-CN/effects-presets.png" width="32%" alt="音效预设与十段均衡器"></a>
+  <a href="docs/screenshots/zh-CN/library.png"><img src="docs/screenshots/zh-CN/library.png" width="32%" alt="书库和迷你播放栏"></a>
+  <a href="docs/screenshots/zh-CN/playback.png"><img src="docs/screenshots/zh-CN/playback.png" width="32%" alt="竖版封面与同步字幕"></a>
+  <a href="docs/screenshots/zh-CN/reader.png"><img src="docs/screenshots/zh-CN/reader.png" width="32%" alt="字幕与听读"></a>
 </p>
+
 <p align="center">
-  <a href="docs/screenshots/zh-CN/listening-statistics.png"><img src="docs/screenshots/zh-CN/listening-statistics.png" width="32%" alt="收听统计和近七天趋势"></a>
-  <a href="docs/screenshots/zh-CN/listening-list.png"><img src="docs/screenshots/zh-CN/listening-list.png" width="32%" alt="按年份展开已听完作品"></a>
-  <a href="docs/screenshots/zh-CN/app-updates.png"><img src="docs/screenshots/zh-CN/app-updates.png" width="32%" alt="设置中的检查更新和 1.35.2 版本号"></a>
+  <a href="docs/screenshots/zh-CN/caption-source.png"><img src="docs/screenshots/zh-CN/caption-source.png" width="32%" alt="字幕来源与时间校准"></a>
+  <a href="docs/screenshots/zh-CN/chapters.png"><img src="docs/screenshots/zh-CN/chapters.png" width="32%" alt="章节搜索"></a>
+  <a href="docs/screenshots/zh-CN/bookmarks.png"><img src="docs/screenshots/zh-CN/bookmarks.png" width="32%" alt="书签和章节位置"></a>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/zh-CN/listening-statistics.png"><img src="docs/screenshots/zh-CN/listening-statistics.png" width="32%" alt="收听统计"></a>
+  <a href="docs/screenshots/zh-CN/listening-list.png"><img src="docs/screenshots/zh-CN/listening-list.png" width="32%" alt="按年查看已听完作品"></a>
+  <a href="docs/screenshots/zh-CN/listening-detail.png"><img src="docs/screenshots/zh-CN/listening-detail.png" width="32%" alt="单书详情和评分"></a>
 </p>
 
 <details>
-<summary>展开查看深色模式、月度与年度趋势、单书统计、书签、设置和 LibriVox</summary>
+<summary>展开查看设置、深色模式、收听趋势、音效和 LibriVox</summary>
 
 <p align="center">
-  <a href="docs/screenshots/zh-CN/listening-dark.png"><img src="docs/screenshots/zh-CN/listening-dark.png" width="32%" alt="深色模式下的收听统计"></a>
-  <a href="docs/screenshots/zh-CN/listening-month.png"><img src="docs/screenshots/zh-CN/listening-month.png" width="32%" alt="最近 30 天的收听时长"></a>
-  <a href="docs/screenshots/zh-CN/listening-year.png"><img src="docs/screenshots/zh-CN/listening-year.png" width="32%" alt="最近 12 个月的收听时长"></a>
+  <a href="docs/screenshots/zh-CN/library-settings.png"><img src="docs/screenshots/zh-CN/library-settings.png" width="32%" alt="完全离线模式"></a>
+  <a href="docs/screenshots/zh-CN/app-language.png"><img src="docs/screenshots/zh-CN/app-language.png" width="32%" alt="应用语言"></a>
+  <a href="docs/screenshots/zh-CN/app-updates.png"><img src="docs/screenshots/zh-CN/app-updates.png" width="32%" alt="设置与 2.0.0 版本号"></a>
 </p>
+
 <p align="center">
-  <a href="docs/screenshots/zh-CN/listening-records.png"><img src="docs/screenshots/zh-CN/listening-records.png" width="32%" alt="已听完书架、书库完成比例和个人纪录"></a>
-  <a href="docs/screenshots/zh-CN/listening-detail.png"><img src="docs/screenshots/zh-CN/listening-detail.png" width="32%" alt="单书收听详情和评分"></a>
-  <a href="docs/screenshots/zh-CN/bookmarks.png"><img src="docs/screenshots/zh-CN/bookmarks.png" width="32%" alt="当前作品的书签与章节位置"></a>
+  <a href="docs/screenshots/zh-CN/listening-dark.png"><img src="docs/screenshots/zh-CN/listening-dark.png" width="32%" alt="深色主题"></a>
+  <a href="docs/screenshots/zh-CN/listening-month.png"><img src="docs/screenshots/zh-CN/listening-month.png" width="32%" alt="最近 30 天趋势"></a>
+  <a href="docs/screenshots/zh-CN/listening-year.png"><img src="docs/screenshots/zh-CN/listening-year.png" width="32%" alt="最近 12 个月趋势"></a>
 </p>
+
 <p align="center">
-  <a href="docs/screenshots/zh-CN/library-settings.png"><img src="docs/screenshots/zh-CN/library-settings.png" width="32%" alt="收听统计入口与书库设置"></a>
-  <a href="docs/screenshots/zh-CN/app-language.png"><img src="docs/screenshots/zh-CN/app-language.png" width="32%" alt="界面语言选择"></a>
-</p>
-<p align="center">
-  <a href="docs/screenshots/zh-CN/librivox-search.png"><img src="docs/screenshots/zh-CN/librivox-search.png" width="32%" alt="LibriVox 分类和搜索"></a>
-  <a href="docs/screenshots/zh-CN/librivox-languages.png"><img src="docs/screenshots/zh-CN/librivox-languages.png" width="32%" alt="按朗读语言筛选作品"></a>
+  <a href="docs/screenshots/zh-CN/effects-presets.png"><img src="docs/screenshots/zh-CN/effects-presets.png" width="32%" alt="音效与均衡器"></a>
+  <a href="docs/screenshots/zh-CN/librivox-search.png"><img src="docs/screenshots/zh-CN/librivox-search.png" width="32%" alt="离线浏览 LibriVox"></a>
+  <a href="docs/screenshots/zh-CN/librivox-languages.png"><img src="docs/screenshots/zh-CN/librivox-languages.png" width="32%" alt="按录音语言筛选"></a>
 </p>
 
 </details>
@@ -95,7 +104,7 @@ VoicePlus 是一款免费开源的 Android 本地有声书播放器，无需账�
 
 书库采用 4:5 海报封面。没有封面时，应用会在本机生成海报。系列会将前几张海报错落叠放，最多展示三张，点开即可浏览全部作品。原来使用「书本」视图的用户升级后会自动使用「海报」，仍可在「设置 → 外观」选择列表或网格。
 
-将字幕与对应的音频放在同一个文件夹，使用相同的文件名，例如 `第一章.mp3` 和 `第一章.lrc`。在 VoicePlus 中添加这个文件夹，进入播放器即可看到当前字幕。显示空间充足时，还能看到前后两句。每个音频文件的时间戳从零开始，例如 `[00:12.50]清晨，我们沿江出发。`。单独授权一个音频文件时，Android 可能不允许读取旁边的字幕，请改为授权所在文件夹。
+将字幕与对应的音频放在同一个文件夹，使用相同的文件名，例如 `第一章.mp3` 和 `第一章.lrc`。在 VoicePlus 中添加这个文件夹，进入播放器即可看到当前字幕。显示空间充足时，还能看到前后两句。每个音频文件的时间戳从零开始，例如 `[00:12.50]清晨，我们沿江出发。`。如果只导入了音频，或想换用另一份字幕，在播放页点「更多 → 字幕与听读 → 字幕来源与时间校准 → 选择本地 LRC 文件」。无需重新导入书籍。
 
 ## 从源码构建
 

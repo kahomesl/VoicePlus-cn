@@ -38,6 +38,9 @@ public interface BackupRepository {
   /** The saves found in the backup folder, newest first. Empty without a folder. */
   public suspend fun listBackups(): List<BackupEntry>
 
+  /** Reads the archive against the current library without altering either. */
+  public suspend fun previewRestore(entry: BackupEntry): RestorePreview?
+
   /** Delete one save file. */
   @IgnorableReturnValue
   public suspend fun deleteBackup(entry: BackupEntry): Boolean
@@ -54,7 +57,11 @@ public interface BackupRepository {
    * Restore from [entry], or from the newest readable save when null. Outcomes are reported
    * through [status] and [lastRestore].
    */
-  public suspend fun importAndRestore(entry: BackupEntry? = null)
+  public suspend fun importAndRestore(
+    entry: BackupEntry? = null,
+    preview: RestorePreview? = null,
+    confirmed: Map<String, String> = emptyMap(),
+  )
 }
 
 /** One save file in the backup folder. [savedAt] is parsed from the file name; null for legacy fixed-name bundles. */
@@ -64,6 +71,25 @@ public data class BackupEntry(
   val savedAt: Instant?,
   val manual: Boolean,
   val legacy: Boolean,
+  val beforeRestore: Boolean = false,
+)
+
+public data class RestorePreview(
+  val entry: BackupEntry,
+  val matched: Int,
+  val bookmarks: Int,
+  val sessions: Int,
+  val unmatched: List<RestoreIssue>,
+  val containsPlayback: Boolean,
+  val saveCurrent: Boolean,
+  val fingerprint: Long,
+)
+
+public data class RestoreIssue(
+  val sourceId: String,
+  val title: String,
+  val reason: String,
+  val candidates: Map<String, String>,
 )
 
 public data class BackupStatus(
@@ -81,6 +107,8 @@ public enum class BackupStatusKind {
   RestoreComplete,
   RestorePartial,
   RestoreNoMatch,
+  RestoreSafetyFailed,
+  RestoreChanged,
   RefusedNewerBackup,
   PermissionDenied,
 }

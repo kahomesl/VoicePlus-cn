@@ -38,6 +38,7 @@ internal class ChapterParser(
     documentFile: CachedDocumentFile,
     forceReParse: Boolean = false,
     fileNameTitles: Boolean = false,
+    skipped: Set<String> = emptySet(),
   ): ChapterParseResult {
     val result = mutableListOf<Chapter>()
     val analyzedMetadata = mutableMapOf<ChapterId, Metadata>()
@@ -61,6 +62,7 @@ internal class ChapterParser(
 
     suspend fun parseChapters(file: CachedDocumentFile) {
       if (file.isAudioFile()) {
+        if (file.uri.toString() in skipped) return
         val id = ChapterId(file.uri)
         // When re-parsing (e.g. after toggling "use folder names"), re-derive and overwrite the
         // chapter instead of reusing the cached one. If a file is momentarily unreadable, analyze

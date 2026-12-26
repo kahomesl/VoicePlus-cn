@@ -18,6 +18,7 @@ import voice.core.data.repo.internals.dao.ListeningEventDao
 import voice.core.data.repo.internals.dao.ListeningSessionDao
 import voice.core.data.repo.internals.transaction
 import voice.core.data.store.ExcludedBooksStore
+import voice.core.data.store.snapshot.rekey.RestoreReKeyer
 import voice.core.logging.api.Logger
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
@@ -37,6 +38,7 @@ internal class BackupRestorer(
   private val appDb: RoomDatabase,
   private val contentRepo: BookContentRepo,
   private val settingsSnapshotter: SettingsSnapshotter,
+  private val playback: PlaybackBackupStore,
   private val restoreGate: RestoreGate,
   private val organisationDao: LibraryOrganisationDao,
 ) {
@@ -100,8 +102,21 @@ internal class BackupRestorer(
     if (active.isEmpty()) return false
     val live = bookContentDao.all()
     val liveActiveIds = live.filter { it.isActive }.mapTo(mutableSetOf()) { it.id.value }
-    val liveIds = live.mapTo(mutableSetOf()) { it.id.value }
-    return liveActiveIds.containsAll(active) && liveIds.containsAll(snapshot.hiddenBooks)
+    val liveById = live.associateBy { it.id.value }
+    if (!liveActiveIds.containsAll(active) || !liveById.keys.containsAll(snapshot.hiddenBooks)) return false
+    // A folder or a single file can be replaced in place. Matching names and URIs alone
+    // must not move bookmarks onto unrelated audio. Allow newly appended tracks.
+    val savedDurations = snapshot.chapters.associate { it.id to it.duration }
+    val liveDurations = chapterDao.all().associate { it.id.value to it.duration }
+    return snapshot.books.all { saved ->
+      val current = liveById[saved.id] ?: return@all true
+      val tracks = current.chapters.mapTo(mutableSetOf()) { it.value }
+      saved.chapters.all { track ->
+        val old = savedDurations[track] ?: 0L
+        val now = liveDurations[track] ?: 0L
+        track in tracks && (old <= 0L || now <= 0L || RestoreReKeyer.durationsAgree(old, now))
+      }
+    }
   }
 
   private suspend fun apply(
@@ -155,7 +170,9 @@ internal class BackupRestorer(
         bookContentDao.insert(snap.preserveNewerPlaybackFrom(liveRow))
         written++
       }
-      bookmarks.forEach { bookmarkDao.addBookmark(it) }
+      // A live bookmark may have been edited since this backup.
+      val existingBookmarks = bookmarkDao.all().mapTo(mutableSetOf()) { it.id }
+      bookmarks.filter { existingBookmarks.add(it.id) }.forEach { bookmarkDao.addBookmark(it) }
       overrides.forEach { chapterNameOverrideDao.insert(it) }
       sessions.forEach { session ->
         if (seenSessionKeys.add(session.naturalKey())) listeningSessionDao.insert(session.copy(id = 0))
@@ -167,6 +184,11 @@ internal class BackupRestorer(
       bookCharacterDao.followSeries(placementsBefore)
       bookCharacterDao.insertRestored(characters)
     }
+    val mapped = books.associate { (id, _) -> id to id }
+    val tracks = books.flatMap { (id, snap) -> liveById[id]?.chapters ?: snap.chapters }.associate { it.value to it.value }
+    // Do not clear bindings for audio imported after this snapshot.
+    val fromBackup = snapshot.books.flatMap { it.chapters }.toSet()
+    playback.restore(snapshot.playback, mapped, tracks.filterKeys { it in fromBackup })
     return written
   }
 }

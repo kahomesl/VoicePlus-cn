@@ -6,6 +6,7 @@ internal data class SelectFolderTypeViewState(
   val guessedMode: FolderMode?,
   // the books each mode would lead to, null while the folder is looked through
   val booksByMode: Map<FolderMode, List<Book>>?,
+  val existingTracks: Int = 0,
 ) {
 
   val loading: Boolean get() = booksByMode == null

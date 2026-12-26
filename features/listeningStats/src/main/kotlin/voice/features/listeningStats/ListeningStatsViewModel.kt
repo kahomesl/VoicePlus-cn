@@ -199,9 +199,12 @@ internal fun computeStats(
   val longestDayMs = longestEntry?.value ?: 0L
   val longestDayLabel = longestEntry?.key?.format(dateFormatter)
 
-  val monthTotals = dailyTotals.entries
-    .groupBy({ YearMonth.from(it.key) }, { it.value })
-    .mapValues { (_, totals) -> totals.sum() }
+  val monthTotals = linkedMapOf<YearMonth, Long>()
+  val weekdayTotals = linkedMapOf<java.time.DayOfWeek, Long>()
+  dailyTotals.forEach { (date, ms) ->
+    monthTotals.merge(YearMonth.from(date), ms, Long::plus)
+    weekdayTotals.merge(date.dayOfWeek, ms, Long::plus)
+  }
 
   // Biggest month, over the whole history — it's a lifetime record, not a chart bucket.
   val biggestMonth = monthTotals.maxByOrNull { it.value }
@@ -211,9 +214,7 @@ internal fun computeStats(
 
   val (currentStreak, longestStreak) = computeStreaks(dailyTotals.keys, today)
 
-  val bestDayOfWeek = dailyTotals.entries
-    .groupBy({ it.key.dayOfWeek }, { it.value })
-    .mapValues { (_, totals) -> totals.sum() }
+  val bestDayOfWeek = weekdayTotals
     .maxByOrNull { it.value }
     ?.key
     ?.getDisplayName(TextStyle.FULL, locale)
@@ -383,19 +384,26 @@ private fun legacyCompletionSessions(
  */
 private class BookAttribution(private val books: List<LibraryBookInfo>) {
   private val liveIds = books.mapTo(hashSetOf()) { it.id }
-  private val pathById = books.mapNotNull { book ->
-    book.id.value.contentDocumentPath()?.let { book.id to it }
+
+  // Most libraries have no orphan sessions. Build the path index only when one is encountered.
+  private val byPath by lazy(LazyThreadSafetyMode.NONE) {
+    buildMap {
+      books.forEach { book ->
+        book.id.value.contentDocumentPath()?.let { putIfAbsent(it, book.id) }
+      }
+    }
   }
   private val cache = HashMap<BookId, BookId>()
 
   fun attribute(sessionBookId: BookId): BookId = cache.getOrPut(sessionBookId) {
     if (sessionBookId in liveIds) return@getOrPut sessionBookId
     val sessionPath = sessionBookId.value.contentDocumentPath() ?: return@getOrPut sessionBookId
-    pathById
-      .filter { (_, path) -> sessionPath == path || sessionPath.startsWith("$path/") }
-      .maxByOrNull { (_, path) -> path.length }
-      ?.first
-      ?: sessionBookId
+    var path = sessionPath
+    while (path.isNotEmpty()) {
+      byPath[path]?.let { return@getOrPut it }
+      path = path.substringBeforeLast('/', "")
+    }
+    sessionBookId
   }
 }
 
@@ -403,7 +411,8 @@ private class BookAttribution(private val books: List<LibraryBookInfo>) {
 private fun String.contentDocumentPath(): String? {
   val encoded = substringAfter("/document/", "").substringBefore('?').takeIf { it.isNotEmpty() } ?: return null
   // URLDecoder decodes a literal '+' as a space; document ids keep '+' literal, so protect it.
-  return runCatching { URLDecoder.decode(encoded.replace("+", "%2B"), "UTF-8") }.getOrNull()
+  val provider = substringAfter("://", "").substringBefore('/')
+  return runCatching { provider + "/" + URLDecoder.decode(encoded.replace("+", "%2B"), "UTF-8") }.getOrNull()
 }
 
 /**
@@ -416,15 +425,21 @@ internal fun dailyTotals(
   zone: ZoneId,
 ): Map<LocalDate, Long> = buildMap {
   sessions.forEach { session ->
-    session.dailyShares(zone).forEach { (date, ms) ->
-      merge(date, ms, Long::plus)
+    val start = session.startedAt.atZone(zone).toLocalDate()
+    val end = session.endedAt.atZone(zone).toLocalDate()
+    if (start == end || session.endedAt <= session.startedAt) {
+      merge(start, session.durationMs, Long::plus)
+    } else {
+      session.dailyShares(zone, start, end).forEach { (date, ms) -> merge(date, ms, Long::plus) }
     }
   }
 }
 
-private fun ListeningSession.dailyShares(zone: ZoneId): Map<LocalDate, Long> {
-  val startDate = startedAt.atZone(zone).toLocalDate()
-  val endDate = endedAt.atZone(zone).toLocalDate()
+private fun ListeningSession.dailyShares(
+  zone: ZoneId,
+  startDate: LocalDate,
+  endDate: LocalDate,
+): Map<LocalDate, Long> {
   val spanMs = endedAt.toEpochMilli() - startedAt.toEpochMilli()
   // Same-day, or a duration that doesn't match the recorded span (finalized/interrupted sessions):
   // don't invent a distribution, bill it where it started.

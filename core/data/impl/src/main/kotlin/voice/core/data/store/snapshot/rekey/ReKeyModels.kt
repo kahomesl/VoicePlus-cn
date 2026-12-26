@@ -77,6 +77,8 @@ internal enum class UnmatchedReason {
 }
 
 internal data class UnmatchedBook(
+  val sourceId: String,
+  val alternatives: Map<String, String> = emptyMap(),
   val relPath: String,
   val folderName: String,
   val reason: UnmatchedReason,
@@ -90,6 +92,7 @@ internal data class MatchedBook(
   // The snapshot-side (pre-wipe) book id, so callers can translate id-keyed state — e.g. the
   // hidden-books set — onto the new id.
   val sourceId: String,
+  val chapterIds: Map<String, String>,
   val content: BookContent,
   val bookmarks: List<Bookmark>,
   val overrides: List<ChapterNameOverride>,

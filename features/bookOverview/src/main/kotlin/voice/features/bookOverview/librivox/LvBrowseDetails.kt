@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +55,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import kotlinx.coroutines.CancellationException
+import voice.core.data.OfflineMode
 import voice.core.ui.GeneratedCover
 import voice.core.ui.formatShortTime
 import voice.core.ui.formatTime
@@ -76,8 +78,13 @@ internal fun LvDetails(
   var loading by remember(book.id) { mutableStateOf(false) }
   var failed by remember(book.id) { mutableStateOf(false) }
   var attempt by remember(book.id) { mutableIntStateOf(0) }
-  LaunchedEffect(book.id, attempt) {
+  val offline by OfflineMode.enabled.collectAsState()
+  LaunchedEffect(book.id, attempt, offline) {
     if (resolved.chapters.isNotEmpty() && resolved.chapters.all { it.url.isNotBlank() }) return@LaunchedEffect
+    if (offline) {
+      failed = true
+      return@LaunchedEffect
+    }
     loading = true
     failed = false
     try {
@@ -125,7 +132,11 @@ internal fun LvDetails(
           }
           if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = libraryAccent())
           if (failed) {
-            val message = if (chapters.isEmpty()) StringsR.string.lv_browse_offline else StringsR.string.lv_browse_cached
+            val message = when {
+              offline -> StringsR.string.offline_mode_blocked
+              chapters.isEmpty() -> StringsR.string.lv_browse_offline
+              else -> StringsR.string.lv_browse_cached
+            }
             Row(
               modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
               verticalAlignment = Alignment.CenterVertically,
@@ -136,11 +147,13 @@ internal fun LvDetails(
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
               )
-              Text(
-                stringResource(StringsR.string.lv_browse_retry),
-                modifier = Modifier.libraryGlass(CircleShape).clickable { attempt++ }.padding(horizontal = 19.dp, vertical = 13.dp),
-                color = libraryAccent(),
-              )
+              if (!offline) {
+                Text(
+                  stringResource(StringsR.string.lv_browse_retry),
+                  modifier = Modifier.libraryGlass(CircleShape).clickable { attempt++ }.padding(horizontal = 19.dp, vertical = 13.dp),
+                  color = libraryAccent(),
+                )
+              }
             }
           }
         }

@@ -34,6 +34,12 @@ External folder backups include edited book titles and cover images, alongside l
 
 ---
 
+## Offline mode and portable backups
+
+Offline mode pauses LibriVox transfers and blocks the player's online cover, catalog and app update requests. You can still use local files and the bundled catalog. Android system backups and document providers you choose have their own network settings.
+
+Portable backups can contain your listening history, bookmarks, queue, audio settings and subtitle file references and timing offsets. They do not include the recordings or subtitle files. Before applying a restore, VoicePlus writes and checks a safety copy in your selected backup folder. Choose a local folder if you want these files to stay on your device.
+
 ## Other data that leaves your device
 
 You can listen to your own audiobooks offline. In addition to the optional backup described above, three features can make network requests when you use them.

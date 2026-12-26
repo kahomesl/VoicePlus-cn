@@ -1,0 +1,15 @@
+<resources>
+    <string name="scan_picker_existing">Audio files already in your library: %1$d. Review overlapping books in the library before combining them.</string>
+    <string name="scan_review_summary">New %1$d · Review %2$d · Missing %3$d</string>
+    <string name="scan_review_title">Library changes</string>
+    <string name="scan_review_missing">Some audio files are unavailable. Your listening data is saved. Select the original folder or file again, or choose its new location.</string>
+    <string name="scan_review_locate">Find missing audio</string>
+    <string name="scan_missing_file">%1$s · Missing %2$d · %3$s</string>
+    <string name="scan_match_moved">Possible match with “%1$s”. Check that this is the same edition before linking.</string>
+    <string name="scan_match_existing">Already in “%1$s” · Shared %2$d · New %3$d</string>
+    <string name="scan_resume_position">Resume at %1$s · %2$s</string>
+    <string name="scan_link">Link this location and keep my progress</string>
+    <string name="scan_merge_existing">Combine into one book with progress and bookmarks</string>
+    <string name="scan_only_new">Add only new tracks as one book (%1$d)</string>
+    <string name="scan_keep_both">Keep both books with separate progress</string>
+</resources>

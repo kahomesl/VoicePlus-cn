@@ -1,5 +1,6 @@
 package voice.core.data.store.snapshot
 
+import androidx.test.core.app.ApplicationProvider
 import kotlinx.serialization.json.Json
 import voice.core.data.GridMode
 import voice.core.data.MediaButtonClickAction
@@ -39,4 +40,9 @@ internal fun testSettingsSnapshotter(): SettingsSnapshotter = SettingsSnapshotte
   experimentalPersistence = MemoryDataStore(false),
   ignoreFileTags = MemoryDataStore(false),
   json = snapshotTestJson,
+)
+
+internal fun testPlaybackBackupStore(): PlaybackBackupStore = PlaybackBackupStore(
+  ApplicationProvider.getApplicationContext(),
+  MemoryDataStore(emptyList()),
 )

@@ -1,0 +1,13 @@
+<resources>
+  <string name="backup_preview_title">Review restore</string>
+  <string name="backup_preview_counts">Matched %1$d · Unmatched %2$d\nBookmarks %3$d · Listening sessions %4$d</string>
+  <string name="backup_preview_playback">Includes sound profiles, Up Next and subtitle settings. You may need to grant access to subtitles again.</string>
+  <string name="backup_preview_files">Audio and LRC files are not included. Restore merges listening history and keeps newer local progress.</string>
+  <string name="backup_preview_safety">A verified manual copy will be saved in your backup folder first. Open the “Before restore” copy to merge your previous data again.</string>
+  <string name="backup_preview_missing">Import missing books first or choose the matching path below. Only link the same recording.</string>
+  <string name="backup_before_restore">Before restore</string>
+  <string name="backup_link">Link to %1$s</string>
+  <string name="backup_unlink">✓ %1$s · Unlink</string>
+  <string name="backup_safety_failed">Could not verify a safety copy. Restore was cancelled. Check available storage and folder access.</string>
+  <string name="backup_preview_changed">The library or backup changed. Review the backup again.</string>
+</resources>

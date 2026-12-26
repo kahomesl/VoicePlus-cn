@@ -1,0 +1,5 @@
+<resources>
+    <string name="offline_mode_title">完全离线模式</string>
+    <string name="offline_mode_summary">暂停 LibriVox 下载，关闭在线封面、书目更新和应用检查更新。仍可播放本地书籍、浏览内置书目。</string>
+    <string name="offline_mode_blocked">已开启完全离线模式，可在设置中关闭。</string>
+</resources>

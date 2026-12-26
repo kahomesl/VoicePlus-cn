@@ -39,6 +39,7 @@ data class BookPlayViewState(
   val chapterCount: Int = 1,
   val audioFile: ChapterId? = null,
   val filePositionMs: Long = 0,
+  val fileDurationMs: Long = 0,
   val markStartMs: Long = 0,
 ) {
 
@@ -87,7 +88,13 @@ internal sealed interface BookPlayDialogViewState {
       val name: String,
       val active: Boolean,
       val time: String,
-    )
+      val originalName: String = name,
+    ) {
+      fun matches(query: String): Boolean {
+        val term = query.trim()
+        return number == term.toIntOrNull() || name.contains(term, ignoreCase = true) || originalName.contains(term, ignoreCase = true)
+      }
+    }
   }
 
   @JvmInline

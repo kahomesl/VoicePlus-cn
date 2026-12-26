@@ -86,6 +86,8 @@ fun BookPlayScreen(
     onSeek = { position ->
       if (audioFile != null) viewModel.seekTo(audioFile, markStartMs, position)
     },
+    onCaptionSeek = viewModel::seekCaption,
+    onCaptionBookmark = viewModel::bookmarkCaption,
     onBookmarkClick = viewModel::onBookmarkClick,
     onBookmarkLongClick = viewModel::onBookmarkLongClick,
     onSkipSilenceClick = viewModel::toggleSkipSilence,

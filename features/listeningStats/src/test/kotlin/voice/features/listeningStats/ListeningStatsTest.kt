@@ -434,6 +434,26 @@ class ListeningStatsTest {
   }
 
   @Test
+  fun `same document path on another provider must not inherit a session`() {
+    val book = book("content://local/document/primary%3ABooks%2FStory", isCompleted = true)
+    val foreign = session(today, 10, 20, bookId = BookId("content://remote/document/primary%3ABooks%2FStory%2Fone.mp3"))
+    val result = stats(listOf(foreign), listOf(book))
+    result.totalLifetimeMs shouldBe 1_200_000L
+    result.finishedBooks.single().listenedMs shouldBe 0L
+  }
+
+  @Test
+  fun `a thousand relocated tracks retain their own listening minutes`() {
+    val books = List(1_000) { book("content://local/document/primary%3A$it", isCompleted = true) }
+    val sessions = List(1_000) {
+      session(today, 10, 1, bookId = BookId("content://local/document/primary%3A$it%2Ftrack.m4b"))
+    }
+    val result = stats(sessions, books)
+    result.finishedBooks.count { it.listenedMs == 60_000L } shouldBe 1_000
+    result.totalLifetimeMs shouldBe 60_000_000L
+  }
+
+  @Test
   fun `orphan sessions are attributed to the deepest library book containing their document path`() {
     // The scanner has since re-keyed the file into a folder book; sessions recorded against the old
     // file-level id must follow the content, and the nested Book 3 folder must beat the parent folder.

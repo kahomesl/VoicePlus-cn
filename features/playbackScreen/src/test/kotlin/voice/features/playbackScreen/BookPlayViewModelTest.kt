@@ -248,6 +248,30 @@ class BookPlayViewModelTest {
   }
 
   @Test
+  fun subtitleSeekUsesAbsoluteFileTimeAndLeavesPlaybackModeAlone() {
+    every { player.setPosition(any(), any(), any(), any()) } just Runs
+    val file = book.currentChapter.id
+    viewModel.seekCaption(file, 120_000, 43_500)
+    verify { player.setPosition(43_500, file, scrub = ScrubOrigin(book.id, 120_000)) }
+    verify(exactly = 0) { player.playPauseForBook(any()) }
+  }
+
+  @Test
+  fun subtitleBookmarkTargetsSelectedLineWithoutSeekingOrUsingLivePosition() = scope.runTest {
+    val file = book.currentChapter.id
+    viewModel.bookmarkCaption(file, 20_500, "清晨") shouldBe true
+    advanceUntilIdle()
+    coVerify {
+      bookmarkRepository.addBookmarkAtBookPosition(
+        match { it.content.positionInChapter == 20_500L && it.currentChapter.id == file },
+        "清晨",
+        false,
+      )
+    }
+    verify(exactly = 0) { player.setPosition(any(), any(), any(), any()) }
+  }
+
+  @Test
   fun deactivateSleepTimer() = scope.runTest {
     viewModel.toggleSleepTimer()
     viewModel.onAcceptSleepTime(10)

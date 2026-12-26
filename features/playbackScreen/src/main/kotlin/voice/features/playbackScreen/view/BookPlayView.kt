@@ -7,7 +7,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -16,6 +20,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import voice.core.data.BookId
+import voice.core.data.ChapterId
 import voice.core.data.PlaybackToolbarAction
 import voice.core.ui.VoiceTheme
 import voice.core.ui.generatedCoverColor
@@ -54,6 +59,8 @@ internal fun BookPlayView(
   onChapterTimeClick: () -> Unit,
   snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
   onEditChapterNamesClick: (() -> Unit)? = null,
+  onCaptionSeek: (ChapterId, Long, Long) -> Unit = { _, _, _ -> },
+  onCaptionBookmark: suspend (ChapterId, Long, String) -> Boolean = { _, _, _ -> false },
 ) {
   val (pinnedActions, overflowActions) = partitionToolbarActions(
     pinnedActions = viewState.toolbarActions,
@@ -95,6 +102,8 @@ internal fun BookPlayView(
   }
   val clock = rememberAnimationClock(viewState.playing)
   val backdrop = rememberGlassBackdrop()
+  var reading by rememberSaveable(bookId.value) { mutableStateOf(false) }
+  val captions = viewState.audioFile?.let { rememberCaptionTrack(it) }
   MaterialTheme(colorScheme = scheme) {
     Box {
       AuroraBackground(
@@ -116,6 +125,7 @@ internal fun BookPlayView(
               onActionClick = onActionClick,
               onQuickBookmarkClick = onBookmarkLongClick.takeIf { PlaybackToolbarAction.BOOKMARKS in overflowActions },
               onCustomizeToolbarClick = onCustomizeToolbarClick,
+              onCaptionClick = { reading = true },
             )
           }
         },
@@ -126,6 +136,8 @@ internal fun BookPlayView(
           bookId = bookId,
           sharedTransitionScope = sharedTransitionScope,
           contentPadding = padding,
+          captions = captions,
+          onCaptionClick = { reading = true },
           viewState = viewState,
           onPlayClick = onPlayClick,
           onRewindClick = onRewindClick,
@@ -148,6 +160,16 @@ internal fun BookPlayView(
           )
         }
       }
+    }
+    if (reading && captions != null) {
+      CaptionReader(
+        track = captions,
+        state = viewState,
+        onClose = { reading = false },
+        onPlay = onPlayClick,
+        onSeek = onCaptionSeek,
+        onBookmark = onCaptionBookmark,
+      )
     }
   }
 }

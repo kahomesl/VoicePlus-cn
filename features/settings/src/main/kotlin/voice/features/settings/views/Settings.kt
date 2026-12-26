@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.CloudDownload
+import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Lock
@@ -33,6 +34,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -56,6 +59,7 @@ import voice.core.common.rootGraphAs
 import voice.core.data.GridMode
 import voice.core.data.LockscreenSecondaryTextMode
 import voice.core.data.LockscreenSliderMode
+import voice.core.data.OfflineMode
 import voice.core.ui.GlassAlertDialog
 import voice.core.ui.GlassTopAppBar
 import voice.core.ui.VoiceTheme
@@ -89,6 +93,8 @@ private fun Settings(
 ) {
   val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
   var showUpdate by remember { mutableStateOf(false) }
+  val context = LocalContext.current
+  val offline by OfflineMode.enabled.collectAsState()
   var showAppearanceSettings by rememberSaveable { mutableStateOf(false) }
   Scaffold(
     modifier = Modifier.libraryMist().nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -161,6 +167,15 @@ private fun Settings(
                 if (viewState.scanningLibrary) StringsR.string.library_scan_running else StringsR.string.library_scan_summary,
               ),
               modifier = Modifier.clickable(enabled = !viewState.scanningLibrary, onClick = listener::rescanLibrary),
+            )
+            SettingsDivider()
+            SettingsToggle(
+              icon = Icons.Outlined.CloudOff,
+              tint = Color(0xFF008F89),
+              title = stringResource(StringsR.string.offline_mode_title),
+              summary = stringResource(StringsR.string.offline_mode_summary),
+              checked = offline,
+              onCheckedChange = { OfflineMode.set(context, it) },
             )
             SettingsDivider()
             SettingsRow(
@@ -287,9 +302,9 @@ private fun Settings(
               icon = Icons.Outlined.CloudDownload,
               tint = Color(0xFF2485F5),
               title = stringResource(StringsR.string.update_check),
-              summary = stringResource(StringsR.string.update_source),
-              modifier = Modifier.clickable { showUpdate = true },
-              showChevron = true,
+              summary = stringResource(if (offline) StringsR.string.offline_mode_blocked else StringsR.string.update_source),
+              modifier = Modifier.clickable(enabled = !offline) { showUpdate = true },
+              showChevron = !offline,
             )
             SettingsDivider()
             AppVersion(

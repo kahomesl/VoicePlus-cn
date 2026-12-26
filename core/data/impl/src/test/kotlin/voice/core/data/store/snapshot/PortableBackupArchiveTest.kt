@@ -102,6 +102,24 @@ class PortableBackupArchiveTest {
     }
   }
 
+  @Test fun rejectsAnOtherwiseValidSnapshotOverTheUncompressedSizeLimit() {
+    val source = snapshot().let { it.copy(books = listOf(it.books.single().copy(coverPath = null))) }
+    val bytes = ByteArrayOutputStream()
+    ZipOutputStream(bytes).use { zip ->
+      zip.putNextEntry(ZipEntry("snapshot.json"))
+      zip.write(ExternalBackupBundleCodec.encode(json, source).encodeToByteArray())
+      val spaces = ByteArray(64 * 1024) { 32 }
+      repeat(1024) { zip.write(spaces) }
+      zip.closeEntry()
+      zip.putNextEntry(ZipEntry("covers.json"))
+      zip.write("""{"version":1,"covers":{}}""".encodeToByteArray())
+      zip.closeEntry()
+    }
+    val folder = temporary.newFolder()
+    PortableBackupArchive.read(json, bytes.toByteArray().inputStream(), folder) shouldBe ExternalBackupBundleDecodeResult.Corrupt
+    folder.listFiles()!!.toList() shouldBe emptyList()
+  }
+
   @Test fun `book without a cover round trips without inventing artwork`() {
     val snapshot = snapshot().let { it.copy(books = listOf(it.books.single().copy(coverPath = null))) }
     val covers = temporary.newFolder()

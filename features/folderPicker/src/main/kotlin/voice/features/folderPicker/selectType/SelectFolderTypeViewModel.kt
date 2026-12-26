@@ -3,6 +3,7 @@ package voice.features.folderPicker.selectType
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.core.net.toUri
 import androidx.datastore.core.DataStore
 import androidx.documentfile.provider.DocumentFile
 import dev.zacsweers.metro.Assisted
@@ -13,9 +14,13 @@ import kotlinx.coroutines.launch
 import voice.core.common.DispatcherProvider
 import voice.core.common.RetainedViewModel
 import voice.core.data.folders.AudiobookFolders
+import voice.core.data.isAudioFile
+import voice.core.data.repo.BookContentRepo
 import voice.core.data.store.ExcludedBooksStore
 import voice.core.documentfile.CachedDocumentFileFactory
 import voice.core.documentfile.nameWithoutExtension
+import voice.core.documentfile.walk
+import voice.core.scanner.documentKey
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -27,6 +32,7 @@ class SelectFolderTypeViewModel(
   @ExcludedBooksStore
   excludedBooksStore: DataStore<Set<String>>,
   private val audiobookFolders: AudiobookFolders,
+  library: BookContentRepo,
   private val navigator: Navigator,
   @Assisted
   private val uri: Uri,
@@ -48,9 +54,12 @@ class SelectFolderTypeViewModel(
       val folder = documentFileFactory.create(documentFile.uri)
       folderName.value = folder.nameWithoutExtension()
       val excludedIds = excludedBooksStore.data.first()
+      val known = library.all().asSequence().filter { it.isActive }
+        .flatMap { it.chapters }.map { it.value.toUri().documentKey() }.toSet()
       val loaded = Structure(
         guess = folder.guessFolderMode(),
         booksByMode = FolderMode.entries.associateWith { folder.books(it, excludedIds) },
+        existingTracks = if (known.isEmpty()) 0 else folder.walk().count { it.isAudioFile() && it.uri.documentKey() in known },
       )
       if (selectedMode.value == null) selectedMode.value = loaded.guess
       structure.value = loaded
@@ -88,12 +97,14 @@ class SelectFolderTypeViewModel(
       selectedMode = selectedMode.value ?: FolderMode.SingleBook,
       guessedMode = structure?.guess,
       booksByMode = structure?.booksByMode,
+      existingTracks = structure?.existingTracks ?: 0,
     )
   }
 
   private class Structure(
     val guess: FolderMode,
     val booksByMode: Map<FolderMode, List<SelectFolderTypeViewState.Book>>,
+    val existingTracks: Int,
   )
 
   @AssistedFactory

@@ -239,6 +239,14 @@ private fun ReviewHeader(viewState: SelectFolderTypeViewState) {
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
+      if (viewState.existingTracks > 0) {
+        Text(
+          stringResource(StringsR.string.scan_picker_existing, viewState.existingTracks),
+          modifier = Modifier.padding(top = 8.dp),
+          style = MaterialTheme.typography.bodyMedium,
+          color = libraryAccent(),
+        )
+      }
     }
   }
 }

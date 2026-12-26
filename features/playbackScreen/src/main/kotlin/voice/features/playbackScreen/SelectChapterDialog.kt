@@ -19,6 +19,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import voice.core.ui.GlassSheet
 import voice.core.ui.libraryAccent
 import voice.core.ui.libraryGlass
+import voice.features.playbackScreen.view.ReaderSearch
 import voice.core.strings.R as StringsR
 
 @Composable
@@ -48,7 +55,11 @@ internal fun SelectChapterDialog(
     content = {
       val accent = libraryAccent()
       val numberStyle = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
-      val selectedIndex = dialogState.items.indexOfFirst { it.active }
+      var query by rememberSaveable { mutableStateOf("") }
+      val selectedIndex = remember(dialogState) { dialogState.items.indexOfFirst { it.active } }
+      val matches = remember(dialogState, query) {
+        if (query.isBlank()) dialogState.items else dialogState.items.filter { it.matches(query) }
+      }
       // -1 because we want to show the previous chapter on the screen
       val initialFirstVisibleItemIndex = (selectedIndex - 1).coerceAtLeast(0)
       Row(
@@ -71,12 +82,22 @@ internal fun SelectChapterDialog(
           )
         }
       }
+      ReaderSearch(
+        query,
+        stringResource(StringsR.string.chapter_search_hint),
+        onChange = { query = it },
+        modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
+      )
+      val listState = key(query) { rememberLazyListState(if (query.isBlank()) initialFirstVisibleItemIndex else 0) }
       LazyColumn(
         modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp).libraryGlass(RoundedCornerShape(24.dp)),
         contentPadding = PaddingValues(6.dp),
-        state = rememberLazyListState(initialFirstVisibleItemIndex = initialFirstVisibleItemIndex),
+        state = listState,
         content = {
-          items(dialogState.items) { chapter ->
+          if (matches.isEmpty()) {
+            item { Text(stringResource(StringsR.string.caption_no_results), Modifier.padding(16.dp)) }
+          }
+          items(matches, key = { it.number }) { chapter ->
             val isCurrentChapter = chapter.active
             val description = stringResource(StringsR.string.playback_current_chapter)
             val backgroundColor = if (chapter.active) {

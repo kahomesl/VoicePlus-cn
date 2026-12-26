@@ -13,6 +13,7 @@ import voice.core.data.store.snapshot.BackupEntry
 import voice.core.data.store.snapshot.BackupRepository
 import voice.core.data.store.snapshot.BackupStatus
 import voice.core.data.store.snapshot.LibrarySnapshotService
+import voice.core.data.store.snapshot.RestorePreview
 import voice.core.data.store.snapshot.RestoreSummary
 import voice.core.playback.CurrentBookResolver
 import voice.navigation.Navigator
@@ -25,6 +26,7 @@ class BackupViewModel(
   private val currentBookResolver: CurrentBookResolver,
   private val navigator: Navigator,
 ) : RetainedViewModel() {
+  private val pendingRestore = MutableStateFlow<RestorePreview?>(null)
   private val saves = MutableStateFlow<List<BackupEntry>>(emptyList())
 
   @Composable
@@ -42,6 +44,7 @@ class BackupViewModel(
       status = status,
       busy = busy,
       saves = savesList,
+      preview = pendingRestore.collectAsState().value,
     )
   }
 
@@ -78,8 +81,22 @@ class BackupViewModel(
     }
   }
 
-  fun restore(entry: BackupEntry) {
-    scope.launch { backupRepository.importAndRestore(entry) }
+  fun preview(entry: BackupEntry) {
+    scope.launch { pendingRestore.value = backupRepository.previewRestore(entry) }
+  }
+
+  fun cancelRestore() {
+    pendingRestore.value = null
+  }
+
+  fun confirmRestore(confirmed: Map<String, String>) {
+    val preview = pendingRestore.value ?: return
+    pendingRestore.value = null
+    scope.launch {
+      currentBookResolver.persistCurrentPosition()
+      backupRepository.importAndRestore(preview.entry, preview, confirmed)
+      reloadSaves()
+    }
   }
 
   fun deleteSave(entry: BackupEntry) {
@@ -101,4 +118,5 @@ data class BackupViewState(
   val status: BackupStatus?,
   val busy: Boolean,
   val saves: List<BackupEntry>,
+  val preview: RestorePreview?,
 )
