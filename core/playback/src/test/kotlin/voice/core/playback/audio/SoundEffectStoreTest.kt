@@ -16,6 +16,51 @@ import java.nio.ByteOrder
 
 @RunWith(AndroidJUnit4::class)
 class SoundEffectStoreTest {
+  @Test fun publishesDragImmediatelyAndOnlyPersistsTheLastStep() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val store = SoundEffectStore(context)
+    val book = BookId("drag")
+    val initial = SoundProfile(enabled = true, preset = SoundPreset.Custom)
+    store.select(book, 0f)
+    store.save(book, initial)
+    val disk = SoundEffectStore(context)
+    for (gain in 1..12) {
+      val changed = initial.withBand(0, gain)
+      store.preview(book, changed)
+      assertEquals(changed, store.playing.value)
+      assertEquals(changed, store.profile(book, 0f))
+      assertEquals(initial, disk.profile(book, 0f))
+    }
+    store.flush()
+    store.flush()
+    assertEquals(initial.withBand(0, 12), disk.profile(book, 0f))
+  }
+
+  @Test fun pendingEditsStayInTheirOriginalProfileWhenSwitchingBookOrScope() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val book = BookId("separate")
+    val other = BookId("other")
+    val store = SoundEffectStore(context)
+    store.select(book, 0f)
+    val global = SoundProfile(enabled = true, boost = 1.5f)
+    store.preview(book, global)
+    store.setIndependent(book, true, 0f)
+    assertEquals(global, store.profile(book, 0f))
+    val individual = global.copy(boost = 6f)
+    store.preview(book, individual)
+    store.select(other, 0f)
+    assertEquals(global, store.playing.value)
+    val disk = SoundEffectStore(context)
+    assertEquals(individual, disk.profile(book, 0f))
+    assertEquals(global, disk.profile(other, 0f))
+    store.select(book, 0f)
+    store.preview(book, individual.copy(boost = 2f))
+    store.setIndependent(book, false, 0f)
+    store.setIndependent(book, true, 0f)
+    assertEquals(2f, disk.profile(book, 0f).boost)
+    assertEquals(global, disk.profile(other, 0f))
+  }
+
   @Test fun switchesBooksAndRetainsCustomCurvesAcrossRestarts() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val store = SoundEffectStore(context)

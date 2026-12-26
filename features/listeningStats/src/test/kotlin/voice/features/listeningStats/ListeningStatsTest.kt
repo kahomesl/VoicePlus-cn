@@ -77,6 +77,20 @@ class ListeningStatsTest {
   )
 
   @Test
+  fun `expanding 207 titles preserves recency and keeps undated books last across cover styles`() {
+    val books = (0 until 207).map { book("content://book/$it", isCompleted = true) }
+    val sessions = books.dropLast(1).mapIndexed { index, book ->
+      session(today.minusDays(index * 2L), 15, 30, bookId = book.id, endReason = ListeningSessionEndReason.EndOfBook.id)
+    }
+    val state = stats(sessions.reversed(), books.reversed())
+    state.finishedByYear.keys.toList() shouldBe listOf(2026, 2025, null)
+    state.finishedByYear.values.flatten().map { it.bookId } shouldBe books.map { it.id }
+    state.copy(bookJackets = true).finishedByYear[null]?.single()?.bookId shouldBe books.last().id
+    state.booksCompleted shouldBe 207
+    stats(emptyList(), books).finishedByYear[null]?.size shouldBe 207
+  }
+
+  @Test
   fun `a streak that ended yesterday is still the current streak`() {
     // The user listened for five days straight but has not pressed play yet today. Before the fix
     // the count-back started at today, found nothing, and reported no streak at all every morning.

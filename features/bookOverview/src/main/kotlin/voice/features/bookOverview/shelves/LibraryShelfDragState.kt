@@ -50,7 +50,8 @@ internal fun rememberLibraryShelfDragState(
  * Coordinates a lifted library entry with the visible shelf headings and entries that can receive it.
  * Over another shelf it moves there, if that is a real shelf rather than Current or Up next; over an
  * entry of its own shelf, where that shelf keeps a manual order, it takes that entry's place. Books from
- * Current or Up next only reorder there. Entries are tracked by key, as one book can show in several sections.
+ * Up next only reorder there. Current supports a hold menu without lifting. Entries are tracked by key,
+ * as one book can show in several sections.
  */
 internal class LibraryShelfDragState(
   private val scope: CoroutineScope,
@@ -117,6 +118,8 @@ internal class LibraryShelfDragState(
     shelfId: String,
     pointerInRoot: Offset,
   ) {
+    haptic()
+    if (shelfId == CURRENT) return
     settleJob?.cancel()
     returning = null
     dragged = key
@@ -126,7 +129,7 @@ internal class LibraryShelfDragState(
     pointer = pointerInRoot
     offset = Offset.Zero
     hoveredShelf = null
-    haptic()
+    hoveredEntry = null
   }
 
   fun drag(delta: Offset) {
@@ -180,6 +183,7 @@ internal class LibraryShelfDragState(
 
   private fun returnToOrigin(key: String) {
     val distance = offset
+    if (distance == Offset.Zero) return clear()
     dragged = null
     hoveredShelf = null
     hoveredEntry = null

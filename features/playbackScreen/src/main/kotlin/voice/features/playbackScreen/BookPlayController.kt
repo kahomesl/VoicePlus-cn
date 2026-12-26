@@ -74,6 +74,8 @@ fun BookPlayScreen(
       }
     }
   }
+  val audioFile = viewState.audioFile
+  val markStartMs = viewState.markStartMs
   BookPlayView(
     bookId = bookId,
     sharedTransitionScope = sharedTransitionScope,
@@ -81,7 +83,9 @@ fun BookPlayScreen(
     onPlayClick = viewModel::playPause,
     onFastForwardClick = viewModel::fastForward,
     onRewindClick = viewModel::rewind,
-    onSeek = viewModel::seekTo,
+    onSeek = { position ->
+      if (audioFile != null) viewModel.seekTo(audioFile, markStartMs, position)
+    },
     onBookmarkClick = viewModel::onBookmarkClick,
     onBookmarkLongClick = viewModel::onBookmarkLongClick,
     onSkipSilenceClick = viewModel::toggleSkipSilence,

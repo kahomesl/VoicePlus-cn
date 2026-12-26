@@ -1,6 +1,8 @@
 package voice.features.settings.views
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -149,11 +152,18 @@ internal fun SettingsToggle(
   infoLabel: String? = null,
   onInfo: (() -> Unit)? = null,
 ) {
+  val press = remember { MutableInteractionSource() }
   SettingsRow(
     icon = icon,
     tint = tint,
     title = title,
-    modifier = modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+    modifier = modifier.toggleable(
+      value = checked,
+      role = Role.Switch,
+      onValueChange = onCheckedChange,
+      interactionSource = press,
+      indication = LocalIndication.current,
+    ),
     summary = summary,
   ) {
     if (onInfo != null) {
@@ -161,7 +171,7 @@ internal fun SettingsToggle(
         Icon(Icons.Outlined.Info, infoLabel, Modifier.size(21.dp), tint = libraryAccent())
       }
     }
-    GlassSwitch(checked = checked, onCheckedChange = null)
+    GlassSwitch(checked = checked, onCheckedChange = null, interactionSource = press)
   }
 }
 

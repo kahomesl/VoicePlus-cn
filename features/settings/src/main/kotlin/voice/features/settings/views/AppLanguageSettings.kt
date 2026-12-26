@@ -14,7 +14,6 @@ import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,10 +65,7 @@ internal fun AppLanguageSettings() {
     showChevron = true,
   )
   if (open) {
-    GlassSheet(
-      onDismissRequest = { open = false },
-      sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    ) {
+    GlassSheet(onDismissRequest = { open = false }) { close ->
       Column(
         Modifier
           .verticalScroll(rememberScrollState())
@@ -83,7 +79,7 @@ internal fun AppLanguageSettings() {
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
           )
-          TextButton(onClick = { open = false }) {
+          TextButton(onClick = close) {
             Text(stringResource(StringsR.string.app_language_done))
           }
         }

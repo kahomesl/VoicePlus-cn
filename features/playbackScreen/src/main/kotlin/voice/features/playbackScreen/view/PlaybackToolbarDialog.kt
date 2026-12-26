@@ -1,5 +1,7 @@
 package voice.features.playbackScreen.view
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -53,11 +56,14 @@ internal fun PlaybackToolbarDialog(
         PlaybackToolbarAction.entries.forEach { action ->
           val checked = action in pinnedActions
           val enabled = checked || !atCapacity
+          val press = remember { MutableInteractionSource() }
           Row(
             Modifier
               .fillMaxWidth().heightIn(min = 50.dp)
               .toggleable(
                 value = checked,
+                interactionSource = press,
+                indication = LocalIndication.current,
                 enabled = enabled,
                 onValueChange = { onActionToggle(action, it) },
                 role = Role.Switch,
@@ -75,7 +81,7 @@ internal fun PlaybackToolbarDialog(
               text = stringResource(action.labelRes),
               color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            GlassSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
+            GlassSwitch(checked = checked, onCheckedChange = null, enabled = enabled, interactionSource = press)
           }
         }
       }

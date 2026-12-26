@@ -23,14 +23,24 @@ class SoundEffectStore(context: Context) {
   private var playingBook: BookId? = null
   private var legacyBoost = 0f
 
+  // A drag publishes the latest immutable value immediately. Only the final value goes to disk.
+  private data class Pending(
+    val key: String,
+    val value: SoundProfile,
+  )
+  private var pending: Pending? = null
+
+  private fun profileKey(book: BookId) = if (independent(book)) "book/${book.value}" else "global"
+
   fun independent(book: BookId): Boolean = prefs.getBoolean("override/${book.value}", false)
 
   private fun read(key: String): SoundProfile? {
+    pending?.takeIf { it.key == key }?.let { return it.value }
     val encoded = prefs.getString(key, null) ?: return null
     return runCatching { Json.decodeFromString<SoundProfile>(encoded) }.getOrNull()
   }
 
-  fun profile(
+  @Synchronized fun profile(
     book: BookId,
     fallback: Float,
   ): SoundProfile {
@@ -43,6 +53,7 @@ class SoundEffectStore(context: Context) {
     enabled: Boolean,
     fallback: Float,
   ) {
+    flush()
     prefs.edit {
       if (enabled && !prefs.contains("book/${book.value}")) {
         putString("book/${book.value}", Json.encodeToString(profile(book, fallback)))
@@ -52,13 +63,29 @@ class SoundEffectStore(context: Context) {
     changed()
   }
 
+  @Synchronized fun preview(
+    book: BookId,
+    profile: SoundProfile,
+  ) {
+    val key = profileKey(book)
+    if (pending?.key != key) flush()
+    if (pending?.value == profile) return
+    pending = Pending(key, profile)
+    changed()
+  }
+
+  @Synchronized fun flush() {
+    val update = pending ?: return
+    prefs.edit { putString(update.key, Json.encodeToString(update.value)) }
+    pending = null
+  }
+
   @Synchronized fun save(
     book: BookId,
     profile: SoundProfile,
   ) {
-    val key = if (independent(book)) "book/${book.value}" else "global"
-    prefs.edit { putString(key, Json.encodeToString(profile)) }
-    changed()
+    preview(book, profile)
+    flush()
   }
 
   @Synchronized fun select(
@@ -66,6 +93,7 @@ class SoundEffectStore(context: Context) {
     fallback: Float,
   ) {
     if (book == playingBook && fallback == legacyBoost) return
+    flush()
     playingBook = book
     legacyBoost = fallback
     refresh()

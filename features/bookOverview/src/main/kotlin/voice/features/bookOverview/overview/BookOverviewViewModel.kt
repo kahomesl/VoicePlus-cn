@@ -4,7 +4,6 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -23,6 +22,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import voice.core.common.DispatcherProvider
 import voice.core.common.RetainedViewModel
 import voice.core.common.comparator.sortedNaturally
@@ -143,7 +143,11 @@ class BookOverviewViewModel(
       GridMode.FOLLOW_DEVICE -> BookOverviewLayoutMode.Books
     }
 
-    val bookSearchViewState = bookSearchViewState(layoutMode, booksPerRow)
+    val sortedBooks = remember(books) {
+      books.groupBy { it.category }
+        .mapValues { (category, group) -> group.sortedWith(category.comparator) }
+        .toSortedMap()
+    }
     val names = currentBookId?.let { id ->
       key(id) {
         remember(id) { chapterNames.overridesForBook(id).map { it.byMarkKey() } }.collectAsState(emptyMap()).value
@@ -163,25 +167,18 @@ class BookOverviewViewModel(
       booksPerRow = booksPerRow,
       organisation = organisation,
       upNext = upNext,
-      books = books
-        .groupBy {
-          it.category
+      books = sortedBooks.mapValues { (_, group) ->
+        group.associate { book ->
+          book.id to key(book.id) {
+            book.itemViewState(
+              currentBookId = currentBookId,
+              finishedAt = finishedAt[book.id],
+              names = names,
+              livePlaybackState = { livePlaybackState.value },
+            )
+          }
         }
-        .mapValues { (category, books) ->
-          books
-            .sortedWith(category.comparator)
-            .associate { book ->
-              book.id to key(book.id) {
-                book.itemViewState(
-                  currentBookId = currentBookId,
-                  finishedAt = finishedAt[book.id],
-                  names = names,
-                  livePlaybackState = { livePlaybackState.value },
-                )
-              }
-            }
-        }
-        .toSortedMap(),
+      },
       currentBookId = currentBookId,
       tintPlayerFromCover = remember { coverGlowStore.data }.collectAsState(initial = false).value,
       playButtonState = if (playState == PlayStateManager.PlayState.Playing) {
@@ -197,57 +194,45 @@ class BookOverviewViewModel(
       showSearchIcon = books.isNotEmpty(),
       isLoading = scannerActive,
       searchActive = searchActive,
-      searchViewState = bookSearchViewState,
       showStoragePermissionBugCard = hasStoragePermissionBug,
       showFolderPickerIcon = !folderPickerInSettingsFeatureFlag.get(),
     )
   }
 
+  // Read the query inside the search pane so typing never rebuilds the library underneath it.
   @Composable
-  private fun bookSearchViewState(
+  internal fun bookSearchViewState(
     layoutMode: BookOverviewLayoutMode,
     booksPerRow: Int,
   ): BookSearchViewState {
-    return if (searchActive) {
-      val recentBookSearch = remember {
-        recentBookSearchDao.recentBookSearches()
-      }.collectAsState(initial = emptyList()).value.reversed()
-      var searchBooks by remember {
-        mutableStateOf(emptyList<BookOverviewItemViewState>())
+    val text = query
+    val recent = remember {
+      recentBookSearchDao.recentBookSearches()
+    }.collectAsState(initial = emptyList())
+    val authors = produceState<List<String>>(initialValue = emptyList()) {
+      value = withContext(dispatcherProvider.io) {
+        contentRepo.all().filter { it.isActive }.mapNotNull { it.author }.toSet().sortedNaturally()
       }
-      LaunchedEffect(query) {
-        searchBooks = search.search(query).map { it.toItemViewState() }
-      }
-      val suggestedAuthors: List<String> by produceState(initialValue = emptyList()) {
-        value = contentRepo.all()
-          .filter { it.isActive }
-          .mapNotNull { it.author }
-          .toSet()
-          .sortedNaturally()
-      }
-
-      val bookSearchViewState = if (query.isNotBlank()) {
-        BookSearchViewState.SearchResults(
-          query = query,
-          books = searchBooks,
-          layoutMode = layoutMode,
-          booksPerRow = booksPerRow,
-        )
-      } else {
-        BookSearchViewState.EmptySearch(
-          recentQueries = recentBookSearch,
-          suggestedAuthors = suggestedAuthors,
-          query = query,
-        )
-      }
-      bookSearchViewState
-    } else {
-      BookSearchViewState.EmptySearch(
-        recentQueries = emptyList(),
-        suggestedAuthors = emptyList(),
-        query = query,
-      )
     }
+    if (text.isBlank()) {
+      return BookSearchViewState.EmptySearch(authors.value, recent.value.asReversed(), text)
+    }
+
+    // Give each query its own result slot. A late result can only update its old slot.
+    val matches by key(text) {
+      produceState<List<BookOverviewItemViewState>?>(initialValue = null) {
+        value = withContext(dispatcherProvider.io) {
+          search.search(text).map { it.toItemViewState() }
+        }
+      }
+    }
+    return BookSearchViewState.SearchResults(
+      query = text,
+      books = matches.orEmpty(),
+      searching = matches == null,
+      layoutMode = layoutMode,
+      booksPerRow = booksPerRow,
+    )
   }
 
   fun onSettingsClick() {
@@ -336,7 +321,7 @@ private fun Book.itemViewState(
   livePlaybackState: () -> LivePlaybackState?,
 ): State<BookOverviewItemViewState> {
   if (id != currentBookId) {
-    return rememberUpdatedState(toItemViewState(finishedAt))
+    return rememberUpdatedState(remember(this, finishedAt) { toItemViewState(finishedAt) })
   }
   val currentPlaybackState by rememberUpdatedState(livePlaybackState)
   return remember(this, currentBookId, finishedAt, names) {

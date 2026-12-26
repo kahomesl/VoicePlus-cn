@@ -25,9 +25,11 @@ import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.ListeningEventType
+import voice.core.data.markForPosition
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
@@ -80,11 +82,14 @@ class PlayerController(
     time: Long,
     id: ChapterId,
     tag: ListeningEventType? = null,
+    scrub: ScrubOrigin? = null,
   ) = executeAfterPrepare { controller ->
     val bookId = currentBookStoreId.data.first() ?: return@executeAfterPrepare
     val book = bookRepository.get(bookId) ?: return@executeAfterPrepare
     val index = book.chapters.indexOfFirst { it.id == id }
     if (index != -1) {
+      // Check after all suspending lookups. A chapter may have ended before Compose saw it.
+      if (scrub != null && !scrub.matches(book, index, controller.livePlaybackStateSnapshot())) return@executeAfterPrepare
       if (tag != null) {
         // Must precede the seek so the recorder labels the discontinuity (same binder FIFO).
         controller.sendCustomCommand(CustomCommand.TagNextSeek(tag.id))
@@ -276,6 +281,23 @@ class PlayerController(
       Logger.w(e, "Error while connecting to media controller")
       null
     }
+  }
+}
+
+/** Identifies the original timeline together with the seek's target file. */
+data class ScrubOrigin(
+  val bookId: BookId,
+  val markStartMs: Long,
+) {
+  internal fun matches(
+    book: Book,
+    index: Int,
+    live: LivePlaybackState?,
+  ): Boolean {
+    if (book.id != bookId || (live != null && live.bookId != bookId)) return false
+    val file = book.chapters[index]
+    if (file.id != (live?.chapterId ?: book.content.currentChapter)) return false
+    return file.markForPosition(live?.positionMs ?: book.content.positionInChapter).startMs == markStartMs
   }
 }
 

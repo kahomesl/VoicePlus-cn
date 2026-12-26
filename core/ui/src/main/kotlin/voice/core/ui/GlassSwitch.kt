@@ -31,9 +31,9 @@ fun GlassSwitch(
   onCheckedChange: ((Boolean) -> Unit)?,
   modifier: Modifier = Modifier,
   enabled: Boolean = true,
+  interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
-  val source = remember { MutableInteractionSource() }
-  val pressed by source.collectIsPressedAsState()
+  val pressed by interactionSource.collectIsPressedAsState()
   val colors = MaterialTheme.colorScheme
   val track by animateColorAsState(if (checked) Color(0xFF2ABC66) else colors.onSurface.copy(alpha = 0.17f))
   val width by animateDpAsState(if (pressed) 31.dp else 26.dp, spring(stiffness = 700f))
@@ -41,7 +41,7 @@ fun GlassSwitch(
   val input = if (onCheckedChange != null) {
     Modifier.toggleable(
       value = checked,
-      interactionSource = source,
+      interactionSource = interactionSource,
       indication = null,
       enabled = enabled,
       role = Role.Switch,

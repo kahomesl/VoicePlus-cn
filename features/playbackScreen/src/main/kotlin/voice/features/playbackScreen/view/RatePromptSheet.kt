@@ -9,7 +9,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,7 +27,7 @@ internal fun RatePromptSheet(
   onRate: (Int) -> Unit,
   onDismiss: () -> Unit,
 ) {
-  GlassSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+  GlassSheet(onDismissRequest = onDismiss) { close ->
     Column(
       Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 16.dp).navigationBarsPadding(),
       horizontalAlignment = Alignment.CenterHorizontally,
@@ -41,7 +40,7 @@ internal fun RatePromptSheet(
       )
       Text(stringResource(StringsR.string.rating_prompt_body), style = MaterialTheme.typography.bodyMedium)
       RatingStars(rating = null, onRate = { it?.let(onRate) }, starSize = 40.dp)
-      TextButton(onClick = onDismiss) { Text(stringResource(StringsR.string.rating_prompt_not_now)) }
+      TextButton(onClick = close) { Text(stringResource(StringsR.string.rating_prompt_not_now)) }
     }
   }
 }

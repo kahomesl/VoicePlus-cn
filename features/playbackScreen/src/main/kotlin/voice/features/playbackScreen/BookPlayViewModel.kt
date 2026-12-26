@@ -21,13 +21,13 @@ import voice.core.common.RetainedViewModel
 import voice.core.common.resolveChapterName
 import voice.core.data.Book
 import voice.core.data.BookId
+import voice.core.data.ChapterId
 import voice.core.data.GridMode
 import voice.core.data.ListeningEventType
 import voice.core.data.PlaybackToolbarAction
 import voice.core.data.byMarkKey
 import voice.core.data.durationMs
 import voice.core.data.isBooks
-import voice.core.data.markForPosition
 import voice.core.data.repo.BookCharacterRepo
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
@@ -43,9 +43,9 @@ import voice.core.data.store.SleepTimerPreferenceStore
 import voice.core.logging.api.Logger
 import voice.core.playback.CurrentBookResolver
 import voice.core.playback.PlayerController
+import voice.core.playback.ScrubOrigin
 import voice.core.playback.misc.Decibel
 import voice.core.playback.misc.VolumeGain
-import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.sleeptimer.SleepTimer
 import voice.core.sleeptimer.SleepTimerMode
@@ -112,12 +112,21 @@ class BookPlayViewModel(
       playStateManager.flow
     }.collectAsState()
 
-    val book = if (livePlaybackState != null) {
-      persistedBook.overlay(livePlaybackState)
-    } else {
-      persistedBook
+    // Only the playhead changes on a tick. Keep the immutable book and reuse its file offsets.
+    val content = persistedBook.content
+    val chapters = persistedBook.chapters
+    val liveIndex = remember(content.chapters, livePlaybackState?.chapterId) {
+      livePlaybackState?.chapterId?.let(content.chapters::indexOf) ?: -1
     }
-    val isPlaying = livePlaybackState?.isPlaying ?: (managerPlayState == PlayStateManager.PlayState.Playing)
+    val live = livePlaybackState?.takeIf { it.bookId == bookId && liveIndex >= 0 }
+    val chapterIndex = if (live == null) content.currentChapterIndex else liveIndex
+    val chapter = chapters[chapterIndex]
+    val filePosition = live?.positionMs ?: content.positionInChapter
+    val fileStart = remember(chapters, chapterIndex) {
+      chapters.subList(0, chapterIndex).sumOf { it.duration }
+    }
+    val position = fileStart + filePosition
+    val isPlaying = live?.isPlaying ?: (managerPlayState == PlayStateManager.PlayState.Playing)
 
     val characterCount by remember { characterRepo.characterCount(bookId) }.collectAsState(initial = 0)
     // Held until the store answers so a customised toolbar never flashes the default set first.
@@ -128,48 +137,48 @@ class BookPlayViewModel(
     val coverGlow = remember { coverGlowStore.data }.collectAsState(initial = null).value ?: return null
     val chapterCountdown = remember { chapterCountdownStore.data }.collectAsState(initial = null).value ?: return null
 
-    val currentMark = book.currentChapter.markForPosition(book.content.positionInChapter)
-    val positionInCurrentMark = if (isPlaying && currentMark.durationMs > 0) {
-      val relativePosition = book.content.positionInChapter - currentMark.startMs
-      relativePosition.coerceIn(0L, currentMark.durationMs)
-    } else {
-      book.content.positionInChapter - currentMark.startMs
-    }
+    // Marks are sorted, contiguous and begin at zero. The file end belongs to the last mark.
+    val found = chapter.chapterMarks.binarySearchBy(filePosition) { it.startMs }
+    val markIndex = if (found >= 0) found else (-found - 2).coerceAtLeast(0)
+    val currentMark = chapter.chapterMarks[markIndex]
+    val relative = filePosition - currentMark.startMs
+    val positionInCurrentMark = if (isPlaying) relative.coerceIn(0L, currentMark.durationMs) else relative
 
     val sleepTime = remember { sleepTimer.state }.collectAsState().value
-    val chapterCounts = remember(book.chapters) { book.chapters.runningFold(0) { count, chapter -> count + chapter.chapterMarks.size } }
+    val chapterCounts = remember(chapters) { chapters.runningFold(0) { count, file -> count + file.chapterMarks.size } }
     val chapterCount = chapterCounts.last()
     val hasMoreThanOneChapter = chapterCount > 1
 
     val overrides by remember(persistedBook.content.id) {
       chapterNameOverrideRepo.overridesForBook(persistedBook.content.id)
     }.collectAsState(emptyList())
-    val overrideMap = overrides.byMarkKey()
-    val offset = persistedBook.content.chapterNameOffset
-    val currentOverride = overrideMap[Pair(book.currentChapter.id.value, currentMark.startMs)]
-    val chapterName = resolveChapterName(currentMark.name ?: "", offset, currentOverride)
+    val overrideMap = remember(overrides) { overrides.byMarkKey() }
+    val chapterName = remember(chapter.id, currentMark, content.chapterNameOffset, overrideMap) {
+      resolveChapterName(currentMark.name ?: "", content.chapterNameOffset, overrideMap[chapter.id.value to currentMark.startMs])
+    }
 
     return BookPlayViewState(
       sleepTimerState = sleepTime.toViewState(),
       playing = isPlaying,
-      title = book.content.name,
-      author = book.content.author?.takeIf { it.isNotBlank() },
+      title = content.name,
+      author = content.author?.takeIf { it.isNotBlank() },
       chapterCount = chapterCount,
-      chapterNumber = chapterCounts[book.content.currentChapterIndex] + book.currentChapter.chapterMarks.indexOf(currentMark) + 1,
+      chapterNumber = chapterCounts[chapterIndex] + markIndex + 1,
       showPreviousNextButtons = hasMoreThanOneChapter,
       chapterName = chapterName.takeIf { hasMoreThanOneChapter },
       duration = currentMark.durationMs.milliseconds,
       playedTime = positionInCurrentMark.milliseconds,
-      audioFile = book.currentChapter.id,
-      filePositionMs = book.content.positionInChapter,
-      playbackSpeed = book.content.playbackSpeed,
-      bookProgress = (book.position.toFloat() / book.duration).coerceIn(0F, 1F),
-      bookTimeLeft = (book.duration - book.position).coerceAtLeast(0).milliseconds,
-      cover = book.content.cover?.let(::ImmutableFile),
+      audioFile = chapter.id,
+      filePositionMs = filePosition,
+      markStartMs = currentMark.startMs,
+      playbackSpeed = live?.playbackSpeed ?: content.playbackSpeed,
+      bookProgress = (position.toFloat() / persistedBook.duration).coerceIn(0F, 1F),
+      bookTimeLeft = (persistedBook.duration - position).coerceAtLeast(0).milliseconds,
+      cover = content.cover?.let(::ImmutableFile),
       bookJacket = gridMode.isBooks,
       coverGlow = coverGlow,
       chapterCountdown = chapterCountdown,
-      skipSilence = book.content.skipSilence,
+      skipSilence = content.skipSilence,
       characterCount = characterCount,
       // Gate on chapter MARKS (what the editor actually lists), not raw markData — otherwise the
       // entry is hidden for the common one-file-per-chapter book whose files carry no embedded marks.
@@ -369,20 +378,24 @@ class BookPlayViewModel(
       val offset = book.content.chapterNameOffset
       val overrideList = chapterNameOverrideRepo.overridesForBook(book.content.id).first()
       val overrideMap = overrideList.byMarkKey()
-      _dialogState.value = BookPlayDialogViewState.SelectChapterDialog(
-        items = book.chapters.flatMapIndexed { chapterIndex, chapter ->
-          chapter.chapterMarks.mapIndexed { markIndex, chapterMark ->
-            val previousChapters = book.chapters.take(chapterIndex)
-            val override = overrideMap[Pair(chapter.id.value, chapterMark.startMs)]
-            BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
-              number = previousChapters.sumOf { it.chapterMarks.count() } + markIndex + 1,
-              name = resolveChapterName(chapterMark.name ?: "", offset, override),
-              active = chapterMark == book.currentMark && chapter == book.currentChapter,
-              time = formatTime(previousChapters.sumOf { it.duration } + chapterMark.startMs),
+      val items = buildList {
+        var fileStart = 0L
+        for (chapter in book.chapters) {
+          for (mark in chapter.chapterMarks) {
+            val override = overrideMap[chapter.id.value to mark.startMs]
+            add(
+              BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
+                number = size + 1,
+                name = resolveChapterName(mark.name ?: "", offset, override),
+                active = chapter.id == book.currentChapter.id && mark == book.currentMark,
+                time = formatTime(fileStart + mark.startMs),
+              ),
             )
           }
-        },
-      )
+          fileStart += chapter.duration
+        }
+      }
+      _dialogState.value = BookPlayDialogViewState.SelectChapterDialog(items)
     }
   }
 
@@ -460,13 +473,12 @@ class BookPlayViewModel(
     }
   }
 
-  fun seekTo(position: Duration) {
-    scope.launch {
-      val book = currentBook() ?: return@launch
-      val currentChapter = book.currentChapter
-      val currentMark = currentChapter.markForPosition(book.content.positionInChapter)
-      player.setPosition(currentMark.startMs + position.inWholeMilliseconds, currentChapter.id)
-    }
+  fun seekTo(
+    audioFile: ChapterId,
+    markStartMs: Long,
+    position: Duration,
+  ) {
+    player.setPosition(markStartMs + position.inWholeMilliseconds, audioFile, scrub = ScrubOrigin(bookId, markStartMs))
   }
 
   fun toggleSleepTimer() {

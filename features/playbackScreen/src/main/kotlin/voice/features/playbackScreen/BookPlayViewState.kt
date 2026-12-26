@@ -39,6 +39,7 @@ data class BookPlayViewState(
   val chapterCount: Int = 1,
   val audioFile: ChapterId? = null,
   val filePositionMs: Long = 0,
+  val markStartMs: Long = 0,
 ) {
 
   sealed interface SleepTimerViewState {

@@ -6,15 +6,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import voice.core.strings.R
+import voice.core.ui.TransportIconButton
 
 @Composable
 internal fun SkipButton(
@@ -22,13 +20,9 @@ internal fun SkipButton(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val haptics = LocalHapticFeedback.current
-  IconButton(
+  TransportIconButton(
     modifier = modifier.aspectRatio(1f, matchHeightConstraintsFirst = true),
-    onClick = {
-      haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-      onClick()
-    },
+    onClick = onClick,
   ) {
     Icon(
       modifier = Modifier.size(32.dp).graphicsLayer { scaleX = if (forward) -1f else 1f },

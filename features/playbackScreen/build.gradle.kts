@@ -18,6 +18,7 @@ dependencies {
   implementation(projects.features.upNext)
 
   implementation(libs.coil)
+  implementation(libs.lifecycle.compose)
   implementation(libs.androidxCore)
   implementation(libs.navigation3.ui)
 

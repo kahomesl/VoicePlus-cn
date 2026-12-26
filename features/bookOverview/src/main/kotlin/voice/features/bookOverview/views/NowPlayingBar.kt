@@ -7,14 +7,11 @@ import android.media.MediaRouter2
 import android.media.RouteDiscoveryPreference
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,9 +44,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -57,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.backdrops.LayerBackdrop
+import voice.core.ui.TransportIconButton
 import voice.core.ui.glassSurface
 import voice.core.ui.libraryAccent
 import voice.core.ui.rememberCoverColor
@@ -121,23 +119,18 @@ internal fun NowPlayingBar(
         IconButton(onClick = onOpenQueue) {
           Icon(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(StringsR.string.up_next), tint = ink)
         }
-        val playInteraction = remember { MutableInteractionSource() }
-        val pressed by playInteraction.collectIsPressedAsState()
-        val scale by animateFloatAsState(
-          if (pressed) .86f else 1f,
-          spring(dampingRatio = .70f, stiffness = 480f),
-          label = "Mini player press",
-        )
-        IconButton(onClick = onPlayPause, interactionSource = playInteraction) {
-          Icon(
-            if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-            stringResource(if (playing) StringsR.string.pause else StringsR.string.play),
-            Modifier.graphicsLayer {
-              scaleX = scale
-              scaleY = scale
-            }.background(ink, CircleShape).padding(7.dp).size(26.dp),
-            tint = surface,
-          )
+        TransportIconButton(
+          onClick = onPlayPause,
+          feedback = if (playing) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
+        ) {
+          Crossfade(playing, animationSpec = tween(130), label = "miniTransportGlyph") { active ->
+            Icon(
+              if (active) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+              stringResource(if (active) StringsR.string.pause else StringsR.string.play),
+              Modifier.background(ink, CircleShape).padding(7.dp).size(26.dp),
+              tint = surface,
+            )
+          }
         }
       }
       LinearProgressIndicator(

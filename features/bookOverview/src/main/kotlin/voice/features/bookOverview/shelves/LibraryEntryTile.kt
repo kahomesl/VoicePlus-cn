@@ -13,11 +13,13 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -74,6 +76,7 @@ internal fun LibraryEntryTile(
     entry.seriesName != null -> onSeriesLongClick?.let { { it(entry.allBooks.first().value.id) } }
     else -> onBookLongClick?.let { { it(entry.books.single().value.id) } }
   }
+  val menu = rememberUpdatedState(holdMenu)
   val touchSlop = LocalViewConfiguration.current.touchSlop
   val dragModifier = if (dragState == null) {
     Modifier
@@ -83,26 +86,32 @@ internal fun LibraryEntryTile(
         placed[0] = it
         dragState.registerEntry(entry.key, entry.sectionId, entry.itemId, bounds)
       }
-      .pointerInput(entry.key, dragState, holdMenu) {
+      .pointerInput(entry.key, dragState, touchSlop, ids) {
         awaitEachGesture {
           val down = awaitFirstDown(requireUnconsumed = false)
           val press = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
           val pointer = placed[0]?.takeIf { it.isAttached }?.localToRoot(press.position) ?: return@awaitEachGesture
           dragState.start(entry.key, entry.itemId, ids, entry.sectionId, pointer)
-          // After the hold this gesture owns the finger: it reads events before the row does and consumes
-          // them, so the row never turns the release into a tap.
-          while (true) {
-            val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == press.id } ?: break
-            val delta = change.positionChange()
-            change.consume()
-            if (!change.pressed) break
-            dragState.drag(delta)
-          }
-          if (dragState.offset.getDistance() < touchSlop) {
-            dragState.cancel()
-            holdMenu?.invoke()
-          } else {
-            dragState.drop()
+          // Crossing touch slop cancels the menu for this entire gesture, even if the
+          // finger comes back to its starting point. Never treat cancellation as a drop.
+          var moved = false
+          try {
+            while (true) {
+              val event = awaitPointerEvent(PointerEventPass.Initial)
+              val change = event.changes.firstOrNull { it.id == press.id } ?: break
+              val released = change.changedToUp()
+              val delta = change.positionChange()
+              moved = moved || (change.position - press.position).getDistanceSquared() >= touchSlop * touchSlop
+              change.consume()
+              if (!change.pressed) {
+                if (released && !moved) menu.value?.invoke()
+                if (released && moved && dragState.dragged == entry.key) dragState.drop()
+                break
+              }
+              if (dragState.dragged == entry.key) dragState.drag(delta)
+            }
+          } finally {
+            if (dragState.dragged == entry.key) dragState.cancel()
           }
         }
       }

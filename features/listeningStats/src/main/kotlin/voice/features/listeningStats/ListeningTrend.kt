@@ -32,11 +32,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
@@ -68,10 +71,12 @@ internal fun ListeningTrend(
   var range by rememberSaveable { mutableIntStateOf(0) }
   val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
   val monthly = range == 2
-  val points = when (range) {
-    0 -> state.dailyData.takeLast(7)
-    1 -> state.dailyData
-    else -> state.monthlyData
+  val points = remember(range, state.dailyData, state.monthlyData) {
+    when (range) {
+      0 -> state.dailyData.takeLast(7)
+      1 -> state.dailyData
+      else -> state.monthlyData
+    }
   }
   if (points.isEmpty()) return
   var selection by rememberSaveable(range) { mutableIntStateOf(points.lastIndex) }
@@ -132,20 +137,19 @@ internal fun ListeningTrend(
       Text(formatDuration(points[selected].valueMs), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
       Text(dates[selected], style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
     }
-    val peak = points.maxOf { it.valueMs }.coerceAtLeast(1L)
+    val peak = remember(points) { points.maxOf { it.valueMs }.coerceAtLeast(1L) }
     val guides = colors.onSurface.copy(alpha = .11f)
-    val fill = lerp(accent, Color(0xFF52CCFF), .40f)
-    val gradient = Brush.verticalGradient(listOf(fill, accent))
-    val quiet = Brush.verticalGradient(listOf(fill.copy(alpha = .35f), accent.copy(alpha = .45f)))
     Row(
       Modifier
         .fillMaxWidth()
         .height(102.dp)
-        .drawBehind {
+        .drawWithCache {
           val dots = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx()))
-          repeat(4) { row ->
-            val y = size.height * row / 3f
-            drawLine(guides, Offset(0f, y), Offset(size.width, y), .8.dp.toPx(), pathEffect = dots)
+          onDrawBehind {
+            repeat(4) { row ->
+              val y = size.height * row / 3f
+              drawLine(guides, Offset(0f, y), Offset(size.width, y), .8.dp.toPx(), pathEffect = dots)
+            }
           }
         }
         .pointerInput(points.size, rtl) {
@@ -157,36 +161,24 @@ internal fun ListeningTrend(
         },
     ) {
       points.forEachIndexed { i, point ->
-        val active = i == selected
-        val label = stringResource(StringsR.string.listening_stats_selected_period, dates[i], formatDuration(point.valueMs))
-        val fraction by animateFloatAsState((point.valueMs.toFloat() / peak).coerceIn(.04f, 1f), label = "Listening time")
-        Box(
-          Modifier
-            .weight(1f)
-            .fillMaxHeight()
-            .clip(RoundedCornerShape(8.dp))
-            .selectable(active, role = Role.Button) { selection = i }
-            .semantics { contentDescription = label },
-          contentAlignment = Alignment.BottomCenter,
-        ) {
-          if (point.valueMs == 0L) {
-            Box(Modifier.size(5.dp).background(if (active) accent else colors.outlineVariant, CircleShape))
-          } else {
-            Box(
-              Modifier
-                .fillMaxWidth(if (range == 0) .48f else .65f)
-                .fillMaxHeight(fraction)
-                .background(if (active) gradient else quiet, RoundedCornerShape(6.dp)),
-            )
-          }
-        }
+        TrendBar(
+          date = dates[i],
+          millis = point.valueMs,
+          peak = peak,
+          active = i == selected,
+          weekly = range == 0,
+          onSelect = { selection = i },
+          modifier = Modifier.weight(1f),
+        )
       }
     }
     Row(Modifier.fillMaxWidth().padding(top = 9.dp).clearAndSetSemantics {}) {
-      val labels = when (range) {
-        0 -> points.map { it.label }
-        1 -> (0 until 6).map { state.asOf.minusDays((27 - it * 5).toLong()).dayOfMonth.toString() }
-        else -> points.indices.map { state.asOf.minusMonths((points.lastIndex - it).toLong()).monthValue.toString() }
+      val labels = remember(range, state.asOf, points) {
+        when (range) {
+          0 -> points.map { it.label }
+          1 -> (0 until 6).map { state.asOf.minusDays((27 - it * 5).toLong()).dayOfMonth.toString() }
+          else -> points.indices.map { state.asOf.minusMonths((points.lastIndex - it).toLong()).monthValue.toString() }
+        }
       }
       labels.forEachIndexed { index, label ->
         val active = selected == if (range == 1) index * 5 + 2 else index
@@ -200,6 +192,47 @@ internal fun ListeningTrend(
           maxLines = 1,
         )
       }
+    }
+  }
+}
+
+@Composable
+private fun TrendBar(
+  date: String,
+  millis: Long,
+  peak: Long,
+  active: Boolean,
+  weekly: Boolean,
+  onSelect: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val accent = libraryAccent()
+  val label = stringResource(StringsR.string.listening_stats_selected_period, date, formatDuration(millis))
+  val fraction by animateFloatAsState((millis.toFloat() / peak).coerceIn(.04f, 1f), label = "Listening time")
+  Box(
+    modifier
+      .fillMaxHeight()
+      .clip(RoundedCornerShape(8.dp))
+      .selectable(active, role = Role.Button, onClick = onSelect)
+      .semantics { contentDescription = label },
+    contentAlignment = Alignment.BottomCenter,
+  ) {
+    if (millis == 0L) {
+      Box(Modifier.size(5.dp).background(if (active) accent else MaterialTheme.colorScheme.outlineVariant, CircleShape))
+    } else {
+      val gradient = remember(accent, active) {
+        val fill = lerp(accent, Color(0xFF52CCFF), .40f)
+        Brush.verticalGradient(if (active) listOf(fill, accent) else listOf(fill.copy(alpha = .35f), accent.copy(alpha = .45f)))
+      }
+      // Keep the touch target fixed. Only redraw the bar while heights animate between ranges.
+      Box(
+        Modifier.fillMaxWidth(if (weekly) .48f else .65f).fillMaxHeight().drawBehind {
+          val top = size.height * (1f - fraction.coerceIn(0f, 1f))
+          inset(left = 0f, top = top, right = 0f, bottom = 0f) {
+            drawRoundRect(gradient, cornerRadius = CornerRadius(6.dp.toPx()))
+          }
+        },
+      )
     }
   }
 }

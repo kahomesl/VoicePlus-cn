@@ -104,7 +104,10 @@ internal fun ColumnScope.BookOverviewSearchBar(
       if (online) {
         LvHost(query)
       } else {
-        if (searchViewState is BookSearchViewState.SearchResults && searchViewState.books.isEmpty() && query.isNotBlank()) {
+        if (
+          searchViewState is BookSearchViewState.SearchResults && !searchViewState.searching &&
+          searchViewState.books.isEmpty() && query.isNotBlank()
+        ) {
           TextButton(onClick = {
             publicQuery = query
             switch(true)

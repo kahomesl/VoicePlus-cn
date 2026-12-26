@@ -79,10 +79,10 @@ internal fun CurrentListeningStrip(
   val state = rememberLazyListState()
   BoxWithConstraints(Modifier.fillMaxWidth()) {
     val cardWidth = if (entries.size == 1) maxWidth else (maxWidth * .88f).coerceAtMost(360.dp)
-    LazyRow(
-      state = state,
-      horizontalArrangement = Arrangement.spacedBy(10.dp),
-      modifier = Modifier.fillMaxWidth().testTag("current-listening-strip")
+    val edges = if (entries.size <= 1) {
+      Modifier
+    } else {
+      Modifier
         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithContent {
           drawContent()
@@ -104,7 +104,12 @@ internal fun CurrentListeningStrip(
               blendMode = BlendMode.DstIn,
             )
           }
-        },
+        }
+    }
+    LazyRow(
+      state = state,
+      horizontalArrangement = Arrangement.spacedBy(10.dp),
+      modifier = Modifier.fillMaxWidth().testTag("current-listening-strip").then(edges),
     ) {
       items(entries, key = { it.key }) { entry ->
         val depth = if (entries.size > 1 && ValueAnimator.areAnimatorsEnabled()) {

@@ -10,7 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import voice.core.strings.R
+import voice.core.ui.TransportIconButton
 
 @Composable
 internal fun PlaybackRow(
@@ -43,7 +43,7 @@ internal fun PlaybackRow(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       if (showChapters) {
-        IconButton(onClick = onPrevious, modifier = Modifier.size(sideSize).testTag("previous_chapter")) {
+        TransportIconButton(onClick = onPrevious, modifier = Modifier.size(sideSize).testTag("previous_chapter")) {
           Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.previous_track), Modifier.size(25.dp), tint = secondary)
         }
       }
@@ -51,7 +51,7 @@ internal fun PlaybackRow(
       FullscreenPlayButton(playing = playing, backdrop = backdrop, onClick = onPlayClick, size = playSize)
       SkipButton(forward = true, onClick = onFastForwardClick, modifier = Modifier.size(sideSize).testTag("fast_forward"))
       if (showChapters) {
-        IconButton(onClick = onNext, modifier = Modifier.size(sideSize)) {
+        TransportIconButton(onClick = onNext, modifier = Modifier.size(sideSize)) {
           Icon(Icons.Rounded.SkipNext, stringResource(R.string.next_track), Modifier.size(25.dp), tint = secondary)
         }
       }

@@ -43,6 +43,7 @@ import voice.core.data.sleeptimer.SleepTimerPreference
 import voice.core.playback.CurrentBookResolver
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
+import voice.core.playback.ScrubOrigin
 import voice.core.playback.misc.Decibel
 import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
@@ -329,21 +330,18 @@ class BookPlayViewModelTest {
   }
 
   @Test
-  fun `scrubbing uses the live resolved chapter mark`() = scope.runTest {
-    val liveBook = book.copy(
-      content = book.content.copy(positionInChapter = 4.5.minutes.inWholeMilliseconds),
-    )
-    coEvery { currentBookResolver.book(book.id) } returns liveBook
-    every { player.setPosition(any(), any(), any()) } just Runs
+  fun `scrubbing commits the displayed file and mark even when persistence lags`() {
+    val file = book.chapters.first().id
+    val start = 4.minutes.inWholeMilliseconds
+    every { player.setPosition(any(), any(), any(), any()) } just Runs
 
-    viewModel.seekTo(30.seconds)
-    yield()
+    viewModel.seekTo(file, start, 30.seconds)
 
     verify(exactly = 1) {
       player.setPosition(
         time = 4.5.minutes.inWholeMilliseconds,
-        id = liveBook.currentChapter.id,
-        tag = null,
+        id = file,
+        scrub = ScrubOrigin(book.id, start),
       )
     }
   }
@@ -408,6 +406,16 @@ class BookPlayViewModelTest {
       state.playedTime shouldBe 45.seconds
       state.audioFile shouldBe persistedBook.chapters.first().id
       state.filePositionMs shouldBe (4.minutes + 45.seconds).inWholeMilliseconds
+      state.markStartMs shouldBe 4.minutes.inWholeMilliseconds
+      state.bookTimeLeft shouldBe 315.seconds
+
+      // At the exact mark boundary the chapter identity must change, even within one file.
+      livePlaybackFlow.value = livePlaybackFlow.value!!.copy(positionMs = 2.minutes.inWholeMilliseconds)
+      awaitItem()!!.apply {
+        chapterNumber shouldBe 2
+        markStartMs shouldBe 2.minutes.inWholeMilliseconds
+        playedTime shouldBe 0.seconds
+      }
     }
   }
 

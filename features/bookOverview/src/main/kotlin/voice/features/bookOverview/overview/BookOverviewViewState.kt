@@ -15,7 +15,7 @@ data class BookOverviewViewState(
   val showSearchIcon: Boolean,
   val isLoading: Boolean,
   val searchActive: Boolean,
-  val searchViewState: BookSearchViewState,
+  val searchViewState: BookSearchViewState = BookSearchViewState.EmptySearch(emptyList(), emptyList(), ""),
   val showStoragePermissionBugCard: Boolean,
   val showFolderPickerIcon: Boolean,
   val tintPlayerFromCover: Boolean = false,
@@ -35,11 +35,6 @@ data class BookOverviewViewState(
       // the first data isn't there yet; isLoading means a scan runs, and this state is told apart by identity
       isLoading = false,
       searchActive = false,
-      searchViewState = BookSearchViewState.EmptySearch(
-        suggestedAuthors = emptyList(),
-        recentQueries = emptyList(),
-        query = "",
-      ),
       showStoragePermissionBugCard = false,
       showFolderPickerIcon = true,
     )

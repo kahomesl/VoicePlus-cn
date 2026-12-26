@@ -423,6 +423,7 @@ fun BookOverviewScreen(
       onPlayButtonClick = bookOverviewViewModel::playPause,
       onSearchActiveChange = bookOverviewViewModel::onSearchActiveChange,
       onSearchQueryChange = bookOverviewViewModel::onSearchQueryChange,
+      searchState = { bookOverviewViewModel.bookSearchViewState(viewState.layoutMode, viewState.booksPerRow) },
       onSearchBookClick = { bookId ->
         activeCoverKey = "search:${bookId.value}"
         scrollState.capture(viewState.layoutMode, listState, gridState)
@@ -578,6 +579,7 @@ internal fun BookOverview(
   dragState: LibraryShelfDragState? = null,
   onOrganise: (Set<BookId>) -> Unit = {},
   onUpNextClick: () -> Unit = {},
+  searchState: @Composable () -> BookSearchViewState = { viewState.searchViewState },
 ) {
   val backdrop = rememberGlassBackdrop()
   val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -622,7 +624,7 @@ internal fun BookOverview(
       } else {
         BookOverviewTopBar(
           sharedTransitionScope = sharedTransitionScope,
-          viewState = viewState,
+          viewState = viewState.copy(searchViewState = searchState()),
           onBookFolderClick = onBookFolderClick,
           onSettingsClick = onSettingsClick,
           onActiveChange = onSearchActiveChange,

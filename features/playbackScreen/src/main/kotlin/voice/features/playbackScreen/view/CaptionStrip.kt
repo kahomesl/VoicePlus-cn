@@ -54,13 +54,18 @@ internal fun CaptionStrip(
 ) {
   if (audioFile == null) return
   val context = LocalContext.current.applicationContext
+  // Keep the last settled height across file changes, but never show the previous file's words.
+  var reserveSpace by remember { mutableStateOf(false) }
   key(audioFile) {
     var cues by remember { mutableStateOf(emptyList<CaptionCue>()) }
-    LaunchedEffect(context) { cues = loadLocalCaptions(context, audioFile) }
+    LaunchedEffect(context) {
+      cues = loadLocalCaptions(context, audioFile)
+      reserveSpace = cues.isNotEmpty()
+    }
     val active = cues.captionIndexAt(positionMs)
     // A timed gap clears the text without changing the jacket size or moving the controls.
     if (active < 0) {
-      if (cues.isNotEmpty()) Box(modifier)
+      if (reserveSpace) Box(modifier)
     } else {
       val animate = animationsEnabled()
       AnimatedContent(

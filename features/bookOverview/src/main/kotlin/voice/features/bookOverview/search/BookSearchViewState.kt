@@ -13,6 +13,7 @@ sealed interface BookSearchViewState {
     val layoutMode: BookOverviewLayoutMode,
     override val query: String,
     val booksPerRow: Int = 2,
+    val searching: Boolean = false,
   ) : BookSearchViewState
 
   data class EmptySearch(

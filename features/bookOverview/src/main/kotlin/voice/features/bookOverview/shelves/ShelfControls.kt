@@ -69,9 +69,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -85,6 +87,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -110,6 +113,7 @@ internal val SearchRowHeight = 54.dp
 @Composable
 private fun BarButton(
   onClick: () -> Unit,
+  enabled: Boolean = true,
   content: @Composable () -> Unit,
 ) {
   val source = remember { MutableInteractionSource() }
@@ -119,7 +123,12 @@ private fun BarButton(
     spring(dampingRatio = .72f, stiffness = 550f),
     label = "Toolbar press",
   )
-  IconButton(onClick = onClick, interactionSource = source) {
+  IconButton(
+    onClick = onClick,
+    enabled = enabled,
+    interactionSource = source,
+    modifier = if (enabled) Modifier else Modifier.clearAndSetSemantics {},
+  ) {
     Box(
       Modifier.size(42.dp).graphicsLayer {
         scaleX = scale
@@ -145,11 +154,15 @@ internal fun ShelfLibraryBar(
   var menu by remember { mutableStateOf(false) }
   Column {
     if (!model.selecting && !model.organising) {
-      val compact = fold >= .65f
+      // Overlap the two visual states, with only one set of controls receiving input.
+      val compactAlpha = ((fold - .40f) / .32f).coerceIn(0f, 1f)
+      val compact = fold >= .5f
+      val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+      val titleSize = remember { TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 36.sp) }
       val accent = libraryAccent()
       val searchLabel = stringResource(StringsR.string.library_search)
-      val filter: @Composable () -> Unit = {
-        BarButton(onClick = { model.dialog = ShelfDialog.Filter }) {
+      val filter: @Composable (Boolean) -> Unit = { enabled ->
+        BarButton(onClick = { model.dialog = ShelfDialog.Filter }, enabled = enabled) {
           Icon(
             Icons.Outlined.Tune,
             stringResource(StringsR.string.library_filter),
@@ -168,18 +181,27 @@ internal fun ShelfLibraryBar(
         ) {
           Text(
             stringResource(StringsR.string.library_title),
-            modifier = Modifier.weight(1f).semantics { heading() },
+            modifier = Modifier.weight(1f).semantics { heading() }.graphicsLayer {
+              transformOrigin = TransformOrigin(if (rtl) 1f else 0f, .5f)
+              scaleX = 1f - fold * (10f / 36f)
+              scaleY = scaleX
+            },
             style = MaterialTheme.typography.headlineLarge.copy(letterSpacing = (-1.1).sp),
-            autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = (36 - 10 * fold).sp),
+            autoSize = titleSize,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
           )
-          if (compact) {
-            BarButton(onClick = onSearch) {
-              Icon(Icons.Outlined.Search, searchLabel)
+          if (compactAlpha > 0f) {
+            Row(
+              Modifier.graphicsLayer { alpha = compactAlpha },
+              horizontalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+              BarButton(onClick = onSearch, enabled = compact) {
+                Icon(Icons.Outlined.Search, searchLabel)
+              }
+              filter(compact)
             }
-            filter()
           }
           BarButton(onClick = onSettings) {
             Icon(Icons.Outlined.Settings, stringResource(StringsR.string.action_settings))
@@ -188,7 +210,7 @@ internal fun ShelfLibraryBar(
             Icon(Icons.Outlined.Add, stringResource(StringsR.string.library_add_audiobooks), Modifier.size(28.dp), tint = accent)
           }
         }
-        if (compact) {
+        if (fold >= .65f) {
           Spacer(Modifier.height(SearchRowHeight * (1f - fold)))
         } else {
           Row(
@@ -205,7 +227,8 @@ internal fun ShelfLibraryBar(
           ) {
             Row(
               Modifier.weight(1f).libraryGlass(CircleShape)
-                .clickable(role = Role.Button, onClick = onSearch)
+                .then(if (compact) Modifier.clearAndSetSemantics {} else Modifier)
+                .clickable(enabled = !compact, role = Role.Button, onClick = onSearch)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
               horizontalArrangement = Arrangement.spacedBy(8.dp),
               verticalAlignment = Alignment.CenterVertically,
@@ -220,7 +243,7 @@ internal fun ShelfLibraryBar(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
             }
-            filter()
+            filter(!compact)
           }
         }
       }

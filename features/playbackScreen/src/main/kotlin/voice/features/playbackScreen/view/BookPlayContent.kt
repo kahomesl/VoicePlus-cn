@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -64,14 +65,17 @@ internal fun BookPlayContent(
       viewState.chapterName?.let { name ->
         ChapterRow(name, viewState.chapterNumber, viewState.chapterCount, onCurrentChapterClick)
       }
-      SliderRow(
-        duration = viewState.duration,
-        playedTime = viewState.playedTime,
-        playbackSpeed = viewState.playbackSpeed,
-        onSeek = onSeek,
-        showRemaining = viewState.chapterCountdown,
-        onTimeClick = onChapterTimeClick,
-      )
+      // Changing file or embedded chapter cancels the pointer gesture and the post-seek hold.
+      key(bookId, viewState.audioFile, viewState.markStartMs) {
+        SliderRow(
+          duration = viewState.duration,
+          playedTime = viewState.playedTime,
+          playbackSpeed = viewState.playbackSpeed,
+          onSeek = onSeek,
+          showRemaining = viewState.chapterCountdown,
+          onTimeClick = onChapterTimeClick,
+        )
+      }
       PlaybackRow(
         playing = viewState.playing,
         backdrop = backdrop,

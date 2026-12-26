@@ -1,18 +1,19 @@
 # VoicePlus 简体中文版
 
-**[直接下载 VoicePlus 1.35.1 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.35.1/VoicePlus-cn-1.35.1-release.apk)** · Android 9 及以上 · [本次更新](https://github.com/kahomesl/VoicePlus-cn/releases/tag/cn-1.35.1) · [历史版本](https://github.com/kahomesl/VoicePlus-cn/releases)
+**[直接下载 VoicePlus 1.35.2 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-1.35.2/VoicePlus-cn-1.35.2-release.apk)** · Android 9 及以上 · [本次更新](https://github.com/kahomesl/VoicePlus-cn/releases/tag/cn-1.35.2) · [历史版本](https://github.com/kahomesl/VoicePlus-cn/releases)
 
 <img src="fastlane/metadata/android/en-US/images/icon.png" alt="戴着耳机的眠猫，VoicePlus 桌面图标" width="88" align="right">
 
-**从本仓库 1.35.0 升级**　打开「设置 → 关于 → 检查更新」，也可以直接下载上面的 APK，在系统安装界面点「更新」。无需卸载或重新导入，原有书库、进度、书签和收听记录都会保留。
+**从本仓库 1.35.1 升级**　打开「设置 → 关于 → 检查更新」，也可以直接下载上面的 APK，在系统安装界面点「更新」。无需卸载或重新导入，原有书库、进度、书签和收听记录都会保留。
 
 VoicePlus 是一款免费开源的 Android 本地有声书播放器，无需账号，没有广告或内购。你可以完全离线收听自己的有声书，也可以从 LibriVox 下载志愿者朗读的作品。
 
-### 1.35.1 更新内容
+### 1.35.2 更新内容
 
-- **收听统计**　在「设置 → 收听统计」查看累计时长和今天、本周、本月的收听情况。页面适配浅色、深色和大字号。
-- **收听趋势**　切换最近 7 天、30 天或 12 个月，轻点柱子或左右滑动即可查看对应日期的收听时长。
-- **已听完**　横滑书架查看封面、听完日期和评分，点封面查看单书统计。点「全部」可按年份浏览。原有的计时规则和历史记录保持不变。
+- **播放与字幕**　拖动进度条时如果自动换章，松手后会继续播放新章，不再误跳。切换字幕时保持封面位置更稳定，长篇有声书的章节目录也减少了重复计算。
+- **书库与搜索**　长按续听卡片后拖回原位，不再误弹菜单。快速修改搜索词时，旧结果不会覆盖新结果。
+- **收听统计**　点开「已听完」的「全部」时，按需加载当前屏幕附近的作品，减少大书库的等待。
+- **音效与交互**　均衡器拖动时实时预听，松手后保存。优化迷你播放栏、播放控制键、设置开关和面板收起时的动画。
 
 ### 使用 LibriVox 和切换语言
 
@@ -33,36 +34,39 @@ VoicePlus 是一款免费开源的 Android 本地有声书播放器，无需账�
 
 ## 应用截图
 
-以下画面截自 Android 15 模拟器上从 1.35.0 覆盖安装的 **1.35.1 正式版**。书库和收听记录使用演示数据，点击图片可查看原图。
+以下截图来自 Android 15 模拟器上的 **1.35.2 正式版**，由本仓库的 1.35.1 直接覆盖升级。书籍、字幕和收听记录均为演示内容，点击图片可查看原图。
 
 <p align="center">
-  <a href="docs/screenshots/zh-CN/listening-statistics.png"><img src="docs/screenshots/zh-CN/listening-statistics.png" width="32%" alt="收听统计与近七天趋势"></a>
-  <a href="docs/screenshots/zh-CN/listening-dark.png"><img src="docs/screenshots/zh-CN/listening-dark.png" width="32%" alt="深色模式下的收听统计"></a>
-  <a href="docs/screenshots/zh-CN/listening-detail.png"><img src="docs/screenshots/zh-CN/listening-detail.png" width="32%" alt="单书收听时长、评分和每日收听情况"></a>
+  <a href="docs/screenshots/zh-CN/library.png"><img src="docs/screenshots/zh-CN/library.png" width="32%" alt="书库、续听卡和底部迷你播放栏"></a>
+  <a href="docs/screenshots/zh-CN/playback.png"><img src="docs/screenshots/zh-CN/playback.png" width="32%" alt="竖版封面、同步字幕与章节控制"></a>
+  <a href="docs/screenshots/zh-CN/effects-presets.png"><img src="docs/screenshots/zh-CN/effects-presets.png" width="32%" alt="音效预设与十段均衡器"></a>
 </p>
 <p align="center">
-  <a href="docs/screenshots/zh-CN/library.png"><img src="docs/screenshots/zh-CN/library.png" width="32%" alt="书库、续听卡与已听完的作品"></a>
-  <a href="docs/screenshots/zh-CN/playback.png"><img src="docs/screenshots/zh-CN/playback.png" width="32%" alt="竖版封面和播放控制"></a>
-  <a href="docs/screenshots/zh-CN/app-updates.png"><img src="docs/screenshots/zh-CN/app-updates.png" width="32%" alt="设置中的检查更新和 1.35.1 版本号"></a>
+  <a href="docs/screenshots/zh-CN/listening-statistics.png"><img src="docs/screenshots/zh-CN/listening-statistics.png" width="32%" alt="收听统计和近七天趋势"></a>
+  <a href="docs/screenshots/zh-CN/listening-list.png"><img src="docs/screenshots/zh-CN/listening-list.png" width="32%" alt="按年份展开已听完作品"></a>
+  <a href="docs/screenshots/zh-CN/app-updates.png"><img src="docs/screenshots/zh-CN/app-updates.png" width="32%" alt="设置中的检查更新和 1.35.2 版本号"></a>
 </p>
 
 <details>
-<summary>展开查看 30 天与 12 个月趋势、个人纪录、书签、音效、LibriVox 和语言设置</summary>
+<summary>展开查看深色模式、月度与年度趋势、单书统计、书签、设置和 LibriVox</summary>
 
 <p align="center">
-  <a href="docs/screenshots/zh-CN/listening-month.png"><img src="docs/screenshots/zh-CN/listening-month.png" width="32%" alt="最近 30 天的逐日收听时长"></a>
-  <a href="docs/screenshots/zh-CN/listening-year.png"><img src="docs/screenshots/zh-CN/listening-year.png" width="32%" alt="最近 12 个月的每月收听时长"></a>
-  <a href="docs/screenshots/zh-CN/listening-records.png"><img src="docs/screenshots/zh-CN/listening-records.png" width="32%" alt="已听完书架、书库完成比例和个人纪录"></a>
+  <a href="docs/screenshots/zh-CN/listening-dark.png"><img src="docs/screenshots/zh-CN/listening-dark.png" width="32%" alt="深色模式下的收听统计"></a>
+  <a href="docs/screenshots/zh-CN/listening-month.png"><img src="docs/screenshots/zh-CN/listening-month.png" width="32%" alt="最近 30 天的收听时长"></a>
+  <a href="docs/screenshots/zh-CN/listening-year.png"><img src="docs/screenshots/zh-CN/listening-year.png" width="32%" alt="最近 12 个月的收听时长"></a>
 </p>
 <p align="center">
-  <a href="docs/screenshots/zh-CN/bookmarks.png"><img src="docs/screenshots/zh-CN/bookmarks.png" width="32%" alt="书签与时间位置"></a>
-  <a href="docs/screenshots/zh-CN/effects-presets.png"><img src="docs/screenshots/zh-CN/effects-presets.png" width="32%" alt="音效设置与十段均衡器"></a>
-  <a href="docs/screenshots/zh-CN/library-settings.png"><img src="docs/screenshots/zh-CN/library-settings.png" width="32%" alt="收听统计入口、书库与扫描设置"></a>
+  <a href="docs/screenshots/zh-CN/listening-records.png"><img src="docs/screenshots/zh-CN/listening-records.png" width="32%" alt="已听完书架、书库完成比例和个人纪录"></a>
+  <a href="docs/screenshots/zh-CN/listening-detail.png"><img src="docs/screenshots/zh-CN/listening-detail.png" width="32%" alt="单书收听详情和评分"></a>
+  <a href="docs/screenshots/zh-CN/bookmarks.png"><img src="docs/screenshots/zh-CN/bookmarks.png" width="32%" alt="当前作品的书签与章节位置"></a>
+</p>
+<p align="center">
+  <a href="docs/screenshots/zh-CN/library-settings.png"><img src="docs/screenshots/zh-CN/library-settings.png" width="32%" alt="收听统计入口与书库设置"></a>
+  <a href="docs/screenshots/zh-CN/app-language.png"><img src="docs/screenshots/zh-CN/app-language.png" width="32%" alt="界面语言选择"></a>
 </p>
 <p align="center">
   <a href="docs/screenshots/zh-CN/librivox-search.png"><img src="docs/screenshots/zh-CN/librivox-search.png" width="32%" alt="LibriVox 分类和搜索"></a>
-  <a href="docs/screenshots/zh-CN/librivox-languages.png"><img src="docs/screenshots/zh-CN/librivox-languages.png" width="32%" alt="按朗读语言筛选"></a>
-  <a href="docs/screenshots/zh-CN/app-language.png"><img src="docs/screenshots/zh-CN/app-language.png" width="32%" alt="选择简体中文、英文或跟随系统"></a>
+  <a href="docs/screenshots/zh-CN/librivox-languages.png"><img src="docs/screenshots/zh-CN/librivox-languages.png" width="32%" alt="按朗读语言筛选作品"></a>
 </p>
 
 </details>

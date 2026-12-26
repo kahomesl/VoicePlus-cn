@@ -1,7 +1,9 @@
 package voice.features.playbackScreen
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,8 +28,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -43,6 +45,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import voice.core.data.BookId
 import voice.core.playback.audio.SoundEffectStore
 import voice.core.playback.audio.SoundPreset
@@ -63,14 +67,23 @@ internal fun SoundEffectsPanel(
   store: SoundEffectStore,
   dismiss: () -> Unit,
 ) {
+  DisposableEffect(store, book) {
+    onDispose { store.flush() }
+  }
+  LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { store.flush() }
   val revision by store.revision.collectAsState()
   val profile = remember(book, fallback, revision) { store.profile(book, fallback) }
   fun edit(change: (SoundProfile) -> SoundProfile) {
     store.save(book, change(store.profile(book, fallback)))
   }
+  fun preview(change: (SoundProfile) -> SoundProfile) {
+    val previous = store.profile(book, fallback)
+    val updated = change(previous)
+    if (updated != previous) store.preview(book, updated)
+  }
   val colors = MaterialTheme.colorScheme
   val accent = libraryAccent()
-  GlassSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+  GlassSheet(onDismissRequest = dismiss) { close ->
     Row(
       Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, bottom = 8.dp),
       verticalAlignment = Alignment.CenterVertically,
@@ -84,7 +97,7 @@ internal fun SoundEffectsPanel(
       TextButton(onClick = { store.save(book, SoundProfile()) }) {
         Text(stringResource(StringsR.string.sound_reset), color = accent)
       }
-      IconButton(onClick = dismiss) {
+      IconButton(onClick = close) {
         Icon(
           Icons.Outlined.Close,
           stringResource(StringsR.string.close),
@@ -119,7 +132,8 @@ internal fun SoundEffectsPanel(
           valueRange = 0f..18f,
           steps = 35,
           accent = accent,
-          onValueChange = { value -> edit { it.copy(boost = (value * 2).roundToInt() / 2f) } },
+          onValueChange = { value -> preview { it.copy(boost = (value * 2).roundToInt() / 2f) } },
+          onValueChangeFinished = store::flush,
           modifier = Modifier.semantics { contentDescription = boost },
         )
         HorizontalDivider(thickness = .5.dp, color = divider)
@@ -134,7 +148,8 @@ internal fun SoundEffectsPanel(
               steps = 23,
               enabled = profile.canEditBands,
               accent = accent,
-              onValueChange = { value -> edit { it.withBand(index, value.roundToInt()) } },
+              onValueChange = { value -> preview { it.withBand(index, value.roundToInt()) } },
+              onValueChangeFinished = store::flush,
               modifier = Modifier.weight(1f).semantics { contentDescription = label },
             )
             Text(
@@ -157,12 +172,19 @@ private fun SwitchRow(
   checked: Boolean,
   change: (Boolean) -> Unit,
 ) {
+  val press = remember { MutableInteractionSource() }
   Row(
-    Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Switch, onValueChange = change),
+    Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+      value = checked,
+      role = Role.Switch,
+      onValueChange = change,
+      interactionSource = press,
+      indication = LocalIndication.current,
+    ),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Text(label, Modifier.weight(1f))
-    GlassSwitch(checked, onCheckedChange = null)
+    GlassSwitch(checked, onCheckedChange = null, interactionSource = press)
   }
 }
 

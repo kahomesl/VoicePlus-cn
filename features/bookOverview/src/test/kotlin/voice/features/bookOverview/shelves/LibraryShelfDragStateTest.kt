@@ -8,6 +8,27 @@ import org.junit.Test
 import voice.core.data.BookId
 
 class LibraryShelfDragStateTest {
+  @Test fun `current listening entries give hold feedback without becoming draggable`() = runTest {
+    var haptics = 0
+    val drag = LibraryShelfDragState(this, { _, _ -> error("Unexpected drop") }) { haptics++ }
+    drag.registerShelf("shelf") { Rect(0f, 100f, 100f, 200f) }
+    drag.start("current:one", "book:one", setOf(BookId("one")), CURRENT, Offset(50f, 25f))
+    drag.drag(Offset(0f, 125f))
+    drag.dragged shouldBe null
+    drag.hoveredShelf shouldBe null
+    drag.visualOffset("current:one") shouldBe Offset.Zero
+    drag.drop()
+    haptics shouldBe 1
+  }
+
+  @Test fun `cancelled stationary holds do not start a return animation`() = runTest {
+    val drag = LibraryShelfDragState(this, { _, _ -> error("Unexpected drop") }) {}
+    drag.start("one", "book:one", setOf(BookId("one")), "shelf", Offset.Zero)
+    drag.cancel()
+    drag.dragged shouldBe null
+    drag.returning shouldBe null
+  }
+
   @Test fun `dropping an entry on another shelf moves every book in the entry`() = runTest {
     val books = setOf(BookId("one"), BookId("two"))
     var dropped: Pair<Set<BookId>, String>? = null

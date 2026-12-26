@@ -22,8 +22,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,10 +67,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -132,12 +137,9 @@ interface ListeningStatsProvider {
 @Composable
 fun ListeningStatsScreen() {
   val viewModel = retain { rootGraphAs<ListeningStatsGraph>().listeningStatsViewModel }
-  // Null until the first aggregation lands: rendering Empty here would flash "No listening data yet"
-  // at a user who has years of it.
-  val viewState = viewModel.viewState() ?: return
   val scope = rememberCoroutineScope()
   ListeningStatsScreen(
-    viewState = viewState,
+    viewState = viewModel.viewState(),
     onClose = viewModel::onClose,
     onChangeFinishDate = { book, date -> scope.launch { viewModel.changeFinishDate(book, date) } },
     onRate = { book, rating -> scope.launch { viewModel.rate(book, rating) } },
@@ -146,14 +148,13 @@ fun ListeningStatsScreen() {
 
 @Composable
 internal fun ListeningStatsScreen(
-  viewState: ListeningStatsViewState,
+  viewState: ListeningStatsViewState?,
   onClose: () -> Unit,
   modifier: Modifier = Modifier,
   onChangeFinishDate: (FinishedBookStats, LocalDate) -> Unit = { _, _ -> },
   onRate: (FinishedBookStats, Int?) -> Unit = { _, _ -> },
 ) {
   var selectedBook by remember { mutableStateOf<FinishedBookStats?>(null) }
-  val listening = viewState.totalLifetimeMs > 0L
   Scaffold(
     modifier = modifier.libraryMist(),
     containerColor = Color.Transparent,
@@ -168,38 +169,51 @@ internal fun ListeningStatsScreen(
       )
     },
   ) { paddingValues ->
+    // Keep the title and close button usable while the first aggregation is running.
+    if (viewState == null) return@Scaffold
     BoxWithConstraints(
       modifier = Modifier.fillMaxSize().padding(paddingValues),
       contentAlignment = Alignment.TopCenter,
     ) {
       val stacked = maxWidth.value < 312f * LocalConfiguration.current.fontScale
-      Column(
-        modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
+      val listening = viewState.totalLifetimeMs > 0L
+      val books = viewState.finishedBooks
+      var showAll by rememberSaveable { mutableStateOf(false) }
+      val selectBook: (FinishedBookStats) -> Unit = { selectedBook = it }
+      val section = Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)
+      LazyColumn(
+        modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth(),
+        contentPadding = PaddingValues(bottom = 14.dp),
       ) {
-        if (listening) {
-          TimeOverview(viewState)
-          RecentTotals(viewState, stacked)
-        } else {
-          EmptyActivity()
-        }
-        Column(
-          modifier = Modifier.padding(horizontal = 16.dp),
-          verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
+        item(key = "overview") {
           if (listening) {
-            ListeningTrend(viewState, stacked)
-            Streak(viewState, stacked)
+            TimeOverview(viewState)
+            RecentTotals(viewState, stacked)
+          } else {
+            EmptyActivity()
           }
-          if (viewState.finishedBooks.isNotEmpty()) {
-            FinishedBooks(viewState.finishedBooks, viewState.bookJackets) { selectedBook = it }
+        }
+        if (listening) {
+          item(key = "trend") { Box(section) { ListeningTrend(viewState, stacked) } }
+          item(key = "streak") { Box(section) { Streak(viewState, stacked) } }
+        }
+        if (books.isNotEmpty()) {
+          item(key = "finished") {
+            FinishedBooks(books, viewState.bookJackets, showAll, { showAll = !showAll }, selectBook)
           }
-          if (viewState.booksInLibrary > 0) LibraryProgress(viewState)
-          if (listening) Records(viewState)
-          Spacer(Modifier.height(14.dp))
+          if (showAll) finishedYears(viewState.finishedByYear, viewState.bookJackets, selectBook)
+          item(key = "finished-gap") { Spacer(Modifier.height(16.dp)) }
+        }
+        if (viewState.booksInLibrary > 0) {
+          item(key = "progress") { Box(section) { LibraryProgress(viewState) } }
+        }
+        if (listening) {
+          item(key = "records") { Box(section) { Records(viewState) } }
         }
       }
     }
   }
+  if (viewState == null) return
   selectedBook?.let { book ->
     FinishedBookDetailsSheet(
       book = book,
@@ -447,13 +461,14 @@ private fun Records(viewState: ListeningStatsViewState) {
 private fun FinishedBooks(
   books: List<FinishedBookStats>,
   jacket: Boolean,
+  showAll: Boolean,
+  onToggle: () -> Unit,
   onBookClick: (FinishedBookStats) -> Unit,
 ) {
-  var showAll by rememberSaveable { mutableStateOf(false) }
-  Column {
+  Column(Modifier.padding(horizontal = 16.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
       SectionTitle(stringResource(StringsR.string.listening_stats_finished), Modifier.weight(1f))
-      TextButton(onClick = { showAll = !showAll }) {
+      TextButton(onClick = onToggle) {
         Text(
           if (showAll) {
             stringResource(
@@ -467,21 +482,7 @@ private fun FinishedBooks(
         Icon(if (showAll) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, Modifier.size(18.dp), tint = libraryAccent())
       }
     }
-    if (showAll) {
-      books.groupBy { it.finishedDate?.year }.forEach { (year, group) ->
-        val label = if (year == null) {
-          stringResource(StringsR.string.listening_stats_undated)
-        } else {
-          pluralStringResource(StringsR.plurals.listening_stats_year_books, group.size, year.toString(), group.size)
-        }
-        Text(label, style = MaterialTheme.typography.labelLarge, color = libraryAccent(), modifier = Modifier.padding(vertical = 8.dp))
-        Column(Modifier.libraryGlass(RoundedCornerShape(20.dp)).padding(vertical = 6.dp)) {
-          group.forEach { book ->
-            FinishedBookRow(book, jacket) { onBookClick(book) }
-          }
-        }
-      }
-    } else {
+    if (!showAll) {
       LazyRow(
         contentPadding = PaddingValues(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -526,6 +527,44 @@ private fun FinishedBooks(
             }
           }
         }
+      }
+    }
+  }
+}
+
+private fun LazyListScope.finishedYears(
+  years: Map<Int?, List<FinishedBookStats>>,
+  jacket: Boolean,
+  onBookClick: (FinishedBookStats) -> Unit,
+) {
+  years.forEach { (year, group) ->
+    item(key = "year:$year", contentType = "year") {
+      val label = if (year == null) {
+        stringResource(StringsR.string.listening_stats_undated)
+      } else {
+        pluralStringResource(StringsR.plurals.listening_stats_year_books, group.size, year.toString(), group.size)
+      }
+      Text(label, style = MaterialTheme.typography.labelLarge, color = libraryAccent(), modifier = Modifier.padding(16.dp, 8.dp))
+    }
+    itemsIndexed(group, key = { _, book -> "book:${book.bookId.value}" }, contentType = { _, _ -> "book" }) { index, book ->
+      // Crop a uniform round rect at internal joins. This keeps one continuous glass surface
+      // without drawing a shadow and a separate path border through every row.
+      val above = if (index == 0) 0.dp else 20.dp
+      val below = if (index == group.lastIndex) 0.dp else 20.dp
+      Box(
+        Modifier
+          .clipToBounds()
+          .padding(horizontal = 16.dp)
+          .layout { measurable, constraints ->
+            val row = measurable.measure(constraints)
+            layout(row.width, row.height - above.roundToPx() - below.roundToPx()) {
+              row.placeRelative(0, -above.roundToPx())
+            }
+          }
+          .libraryGlass(RoundedCornerShape(20.dp))
+          .padding(top = maxOf(above, 6.dp), bottom = maxOf(below, 6.dp)),
+      ) {
+        FinishedBookRow(book, jacket) { onBookClick(book) }
       }
     }
   }

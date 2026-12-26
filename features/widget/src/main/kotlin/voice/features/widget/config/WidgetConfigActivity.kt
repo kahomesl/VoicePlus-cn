@@ -12,6 +12,8 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +35,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -181,10 +184,17 @@ class WidgetConfigActivity : ComponentActivity() {
                   }
                 }
 
+                val press = remember { MutableInteractionSource() }
                 Row(
                   modifier = Modifier
                     .fillMaxWidth()
-                    .toggleable(value = chapterButtons, role = Role.Switch, onValueChange = { chapterButtons = it })
+                    .toggleable(
+                      value = chapterButtons,
+                      role = Role.Switch,
+                      onValueChange = { chapterButtons = it },
+                      interactionSource = press,
+                      indication = LocalIndication.current,
+                    )
                     .padding(vertical = 8.dp),
                   verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -193,7 +203,7 @@ class WidgetConfigActivity : ComponentActivity() {
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                   )
-                  GlassSwitch(checked = chapterButtons, onCheckedChange = null)
+                  GlassSwitch(checked = chapterButtons, onCheckedChange = null, interactionSource = press)
                 }
               }
 

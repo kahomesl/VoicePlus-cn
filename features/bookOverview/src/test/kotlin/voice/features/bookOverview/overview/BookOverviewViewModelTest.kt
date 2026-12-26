@@ -10,15 +10,18 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import org.junit.Test
 import voice.core.common.DispatcherProvider
+import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.GridMode
 import voice.core.data.repo.BookContentRepo
@@ -34,6 +37,7 @@ import voice.core.scanner.DeviceHasStoragePermissionBug
 import voice.core.scanner.MediaScanTrigger
 import voice.core.search.BookSearch
 import voice.features.bookOverview.book
+import voice.features.bookOverview.search.BookSearchViewState
 import voice.navigation.Navigator
 
 class BookOverviewViewModelTest {
@@ -45,43 +49,7 @@ class BookOverviewViewModelTest {
     val library = MutableStateFlow(listOf(currentBook, otherBook))
     val livePlaybackFlow = MutableStateFlow<LivePlaybackState?>(null)
     val savedDensity = MutableSharedFlow<Int>(replay = 1)
-    val viewModel = BookOverviewViewModel(
-      repo = mockk<BookRepository> {
-        every { flow() } returns library
-      },
-      dispatcherProvider = StandardTestDispatcher(testScheduler).let { DispatcherProvider(it, it, it) },
-      mediaScanner = mockk<MediaScanTrigger> {
-        every { scannerActive } returns MutableStateFlow(false)
-        every { scan(any()) } just Runs
-      },
-      playStateManager = PlayStateManager(),
-      playerController = mockk<PlayerController> {
-        every { livePlaybackStateFlow(currentBook.id) } returns livePlaybackFlow
-      },
-      coverGlowStore = MemoryDataStore(false),
-      currentBookStoreDataStore = MemoryDataStore(currentBook.id),
-      gridModeStore = MemoryDataStore(GridMode.BOOKS),
-      upNextStore = MemoryDataStore(emptyList()),
-      booksPerRowStore = mockk { every { data } returns savedDensity },
-      navigator = mockk<Navigator>(),
-      recentBookSearchDao = mockk<RecentBookSearchDao> {
-        every { recentBookSearches() } returns MutableStateFlow(emptyList())
-      },
-      search = mockk<BookSearch> {
-        coEvery { search(any()) } returns emptyList()
-      },
-      contentRepo = mockk<BookContentRepo>(),
-      chapterNames = mockk { every { overridesForBook(any()) } returns MutableStateFlow(emptyList()) },
-      sessionRepo = mockk<ListeningSessionRepo> {
-        every { allSessions() } returns MutableStateFlow(emptyList())
-      },
-      deviceHasStoragePermissionBug = mockk<DeviceHasStoragePermissionBug> {
-        every { hasBug } returns MutableStateFlow(false)
-      },
-      folderPickerInSettingsFeatureFlag = MemoryFeatureFlag(false),
-      experimentalPlaybackPersistenceFeatureFlag = MemoryFeatureFlag(true),
-      organisationRepo = mockk { every { flow() } returns MutableStateFlow(voice.core.data.LibraryOrganisation()) },
-    )
+    val viewModel = viewModel(currentBook, library, livePlaybackFlow, savedDensity)
 
     backgroundScope.launchMolecule(RecompositionMode.Immediate) {
       viewModel.state()
@@ -125,6 +93,79 @@ class BookOverviewViewModelTest {
       initial.currentBook(otherBook.id).id shouldBe otherBook.id
       updated.currentBook(otherBook.id).id shouldBe otherBook.id
     }
+  }
+
+  @Test
+  fun `new query clears stale local results until the matching response arrives`() = runTest {
+    val first = book(name = "First")
+    val second = book(name = "Second")
+    val response = CompletableDeferred<List<Book>>()
+    val search = mockk<BookSearch> {
+      coEvery { search("First") } returns listOf(first)
+      coEvery { search("Second") } coAnswers { response.await() }
+    }
+    val viewModel = viewModel(first, bookSearch = search)
+    viewModel.onSearchActiveChange(true)
+    viewModel.onSearchQueryChange("First")
+    val results = backgroundScope.launchMolecule(RecompositionMode.Immediate) {
+      viewModel.bookSearchViewState(BookOverviewLayoutMode.Books, 2)
+    }
+    testScheduler.runCurrent()
+    (results.value as BookSearchViewState.SearchResults).books.single().id shouldBe first.id
+
+    viewModel.onSearchQueryChange("Second")
+    testScheduler.runCurrent()
+    val pending = results.value as BookSearchViewState.SearchResults
+    pending.query shouldBe "Second"
+    pending.searching shouldBe true
+    pending.books shouldBe emptyList<BookOverviewItemViewState>()
+    response.complete(listOf(second))
+    testScheduler.runCurrent()
+    (results.value as BookSearchViewState.SearchResults).books.single().id shouldBe second.id
+  }
+
+  private fun TestScope.viewModel(
+    currentBook: Book,
+    library: Flow<List<Book>> = MutableStateFlow(listOf(currentBook)),
+    livePlaybackFlow: Flow<LivePlaybackState?> = MutableStateFlow(null),
+    savedDensity: Flow<Int> = MutableStateFlow(2),
+    bookSearch: BookSearch = mockk(),
+  ): BookOverviewViewModel {
+    return BookOverviewViewModel(
+      repo = mockk<BookRepository> {
+        every { flow() } returns library
+      },
+      dispatcherProvider = StandardTestDispatcher(testScheduler).let { DispatcherProvider(it, it, it) },
+      mediaScanner = mockk<MediaScanTrigger> {
+        every { scannerActive } returns MutableStateFlow(false)
+        every { scan(any()) } just Runs
+      },
+      playStateManager = PlayStateManager(),
+      playerController = mockk<PlayerController> {
+        every { livePlaybackStateFlow(currentBook.id) } returns livePlaybackFlow
+      },
+      coverGlowStore = MemoryDataStore(false),
+      currentBookStoreDataStore = MemoryDataStore(currentBook.id),
+      gridModeStore = MemoryDataStore(GridMode.BOOKS),
+      upNextStore = MemoryDataStore(emptyList()),
+      booksPerRowStore = mockk { every { data } returns savedDensity },
+      navigator = mockk<Navigator>(),
+      recentBookSearchDao = mockk<RecentBookSearchDao> {
+        every { recentBookSearches() } returns MutableStateFlow(emptyList())
+      },
+      search = bookSearch,
+      contentRepo = mockk<BookContentRepo> { coEvery { all() } returns emptyList() },
+      chapterNames = mockk { every { overridesForBook(any()) } returns MutableStateFlow(emptyList()) },
+      sessionRepo = mockk<ListeningSessionRepo> {
+        every { allSessions() } returns MutableStateFlow(emptyList())
+      },
+      deviceHasStoragePermissionBug = mockk<DeviceHasStoragePermissionBug> {
+        every { hasBug } returns MutableStateFlow(false)
+      },
+      folderPickerInSettingsFeatureFlag = MemoryFeatureFlag(false),
+      experimentalPlaybackPersistenceFeatureFlag = MemoryFeatureFlag(true),
+      organisationRepo = mockk { every { flow() } returns MutableStateFlow(voice.core.data.LibraryOrganisation()) },
+    )
   }
 
   private fun BookOverviewViewState.currentBook(bookId: BookId): BookOverviewItemViewState {

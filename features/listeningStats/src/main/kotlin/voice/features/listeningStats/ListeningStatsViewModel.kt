@@ -6,8 +6,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import voice.core.data.Book
 import voice.core.data.BookId
@@ -51,8 +53,6 @@ class ListeningStatsViewModel(
    */
   @Composable
   fun viewState(): ListeningStatsViewState? {
-    // Covers follow the library's look, as the player's does: jackets in Books, the whole square art otherwise.
-    val gridMode by remember { gridModeStore.data }.collectAsState(initial = null)
     val combined by remember {
       // Only stable library metadata is consumed from bookRepo, but its flow re-emits on every
       // position save (~1/second while playing). Deriving and de-duplicating it here keeps the
@@ -83,10 +83,12 @@ class ListeningStatsViewModel(
           today = LocalDate.now(),
           locale = Locale.getDefault(),
         )
-      }
+      }.combine(gridModeStore.data.map { it.isBooks }.distinctUntilChanged()) { state, jackets ->
+        // A change in cover style must not re-run the entire session aggregation.
+        if (jackets) state.copy(bookJackets = true) else state
+      }.flowOn(Dispatchers.Default)
     }.collectAsState(initial = null)
-    val jackets = gridMode?.isBooks ?: return null
-    return remember(combined, jackets) { combined?.copy(bookJackets = jackets) }
+    return combined
   }
 
   fun onClose() {
@@ -533,6 +535,9 @@ data class ListeningStatsViewState(
   val dailyData: List<ChartDataPoint> = emptyList(),
   val asOf: LocalDate = LocalDate.now(),
 ) {
+  // Prepare the year groups alongside the stats, not when the user taps Show all.
+  val finishedByYear: Map<Int?, List<FinishedBookStats>> = finishedBooks.groupBy { it.finishedDate?.year }
+
   companion object {
     val Empty = ListeningStatsViewState(
       totalLifetimeMs = 0L,
