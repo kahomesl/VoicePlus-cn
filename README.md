@@ -1,14 +1,24 @@
 # VoicePlus 简体中文版
 
-**[直接下载 VoicePlus 2.0.0 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-2.0.0/VoicePlus-cn-2.0.0-release.apk)** · Android 9 及以上 · [本次更新](https://github.com/kahomesl/VoicePlus-cn/releases/tag/cn-2.0.0) · [历史版本](https://github.com/kahomesl/VoicePlus-cn/releases)
+**[直接下载 VoicePlus 2.0.1 正式版 APK](https://github.com/kahomesl/VoicePlus-cn/releases/download/cn-2.0.1/VoicePlus-cn-2.0.1-release.apk)** · Android 9 及以上 · [本次更新](https://github.com/kahomesl/VoicePlus-cn/releases/tag/cn-2.0.1) · [历史版本](https://github.com/kahomesl/VoicePlus-cn/releases)
 
 <img src="fastlane/metadata/android/en-US/images/icon.png" alt="戴着耳机的眠猫，VoicePlus 桌面图标" width="88" align="right">
 
-**从本仓库 1.35.2 升级**　直接下载上面的 APK，或在「设置 → 关于 → 检查更新」中下载，按系统提示覆盖安装。请保留原应用和书籍目录，无需卸载或重新导入。升级前建议先在「备份与恢复」中手动备份一次。
+**从本仓库 2.0.0 升级**　点上方链接下载 APK，按系统提示覆盖安装。请勿卸载原应用或删除书籍目录。建议升级前先在「备份与恢复」中手动备份一次。
+
+也可在「设置 → 关于 → 检查更新」中升级。分段下载和断点续传从 2.0.1 开始生效。如果 2.0.0 在应用内下载失败，请用上方链接手动安装。
 
 VoicePlus 是一款免费开源的 Android 本地有声书播放器，无需账号，没有广告或内购。你可以完全离线收听自己的有声书，也可以从 LibriVox 下载志愿者朗读的作品。
 
-### 2.0.0 更新内容
+### 2.0.1 更新内容
+
+- **下载更稳定**　常规下载地址连接失败时，会尝试 GitHub 官方附件接口。支持分段下载，遇到短暂网络故障会自动重试。
+- **中断后可继续**　再次下载同一份安装包时，会复用已保存的分段。更新面板会显示进度、速度和预计剩余时间。
+- **安装前校验**　继续核对文件大小、SHA-256、包名、签名和版本码。校验未通过时保留当前版本。
+
+仍由你手动检查并确认安装。开启「完全离线模式」后，应用不会检查更新。
+
+### 2.0 系列主要功能
 
 - **书库**　先看扫描结果，再决定怎么导入。已有单个音频时，再添加父目录可核对重叠章节，选择补充新章节、保留两版，或在确认匹配后合并。文件移动后可重新关联。
 - **字幕与章节**　在播放页打开「字幕与听读」，可手动选择 LRC、校准时间、搜索字幕、点句跳转、长按添加书签。长篇作品的目录支持搜索章节。
@@ -37,7 +47,7 @@ VoicePlus 是一款免费开源的 Android 本地有声书播放器，无需账�
 
 ## 应用截图
 
-以下是用 **2.0.0 正式版** 在 Android 13、17 模拟器上从 1.35.2 覆盖升级后的实际画面。书库、字幕和收听记录使用演示数据。点击图片可查看原图。
+以下是 Android 15 模拟器从 2.0.0 覆盖升级到 **2.0.1 正式版** 后的实际截图。书库、字幕和收听记录使用演示数据。点击图片可查看原图。
 
 <p align="center">
   <a href="docs/screenshots/zh-CN/library.png"><img src="docs/screenshots/zh-CN/library.png" width="32%" alt="书库和迷你播放栏"></a>
@@ -63,7 +73,7 @@ VoicePlus 是一款免费开源的 Android 本地有声书播放器，无需账�
 <p align="center">
   <a href="docs/screenshots/zh-CN/library-settings.png"><img src="docs/screenshots/zh-CN/library-settings.png" width="32%" alt="完全离线模式"></a>
   <a href="docs/screenshots/zh-CN/app-language.png"><img src="docs/screenshots/zh-CN/app-language.png" width="32%" alt="应用语言"></a>
-  <a href="docs/screenshots/zh-CN/app-updates.png"><img src="docs/screenshots/zh-CN/app-updates.png" width="32%" alt="设置与 2.0.0 版本号"></a>
+  <a href="docs/screenshots/zh-CN/app-updates.png"><img src="docs/screenshots/zh-CN/app-updates.png" width="32%" alt="设置与 2.0.1 版本号"></a>
 </p>
 
 <p align="center">
