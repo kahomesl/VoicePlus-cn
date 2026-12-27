@@ -45,6 +45,38 @@ class GithubReleasesTest {
   """.trimIndent()
 
   @Test
+  fun officialApiCanStreamBinaryAfterBrowserLinkFails() {
+    val json = metadata.replace("\"state\"", "\"id\":237,\"state\"")
+    val github = client { request ->
+      when (request.url.encodedPath.substringAfterLast("/")) {
+        "latest" -> response(request).body(json.toResponseBody()).build()
+        "237" -> {
+          assertEquals("application/octet-stream", request.header("Accept"))
+          response(request).body(bytes.toResponseBody()).build()
+        }
+        else -> throw IOException("connection reset")
+      }
+    }
+    runBlocking { github.download(github.latest(), target) {} }
+    assertArrayEquals(bytes, target.readBytes())
+  }
+
+  @Test
+  fun refusesInvalidAssetIdentifiersAndCrossRepositoryApiLinks() {
+    for (extra in listOf(
+      "\"id\":-1",
+      "\"id\":\"1\"",
+      "\"id\":0",
+      "\"id\":3,\"url\":\"https://api.github.com/repos/other/other/releases/assets/3\"",
+    )) {
+      val json = metadata.replace("\"state\"", "$extra,\"state\"")
+      assertThrows(IllegalArgumentException::class.java) {
+        runBlocking<ReleaseApk> { client { response(it).body(json.toResponseBody()).build() }.latest() }
+      }
+    }
+  }
+
+  @Test
   fun comparesNumericVersionsAndRejectsDowngrades() {
     assertTrue(GithubReleases.newer("1.32", "1.31"))
     assertTrue(GithubReleases.newer("1.34.10", "1.34.9"))
@@ -118,8 +150,8 @@ class GithubReleasesTest {
     val progress = mutableListOf<Int>()
     runBlocking {
       client.download(asset, target) {
-        assertEquals(it == 100, target.exists())
-        progress.add(it)
+        assertEquals(it.percent == 100, target.exists())
+        if (progress.lastOrNull() != it.percent) progress.add(it.percent)
       }
     }
     assertEquals(100, progress.last())
@@ -136,7 +168,7 @@ class GithubReleasesTest {
         assertEquals(url, it.url.toString())
         response(it, 302).header("Location", location).build()
       }
-      assertThrows(IllegalArgumentException::class.java) { runBlocking { client.download(asset, target) { } } }
+      assertThrows(UpdateDownloadException::class.java) { runBlocking { client.download(asset, target) { } } }
       assertTrue(folder.root.listFiles().isNullOrEmpty())
     }
   }
@@ -147,8 +179,8 @@ class GithubReleasesTest {
     target.writeBytes(previous)
     for (data in listOf(bytes.reversedArray(), bytes.copyOf(bytes.size - 1), bytes.copyOf(bytes.size + 1))) {
       val client = client { response(it).body(Buffer().write(data).asResponseBody()).build() }
-      assertThrows(IllegalArgumentException::class.java) {
-        runBlocking { client.download(asset, target) { assertTrue(it < 100) } }
+      assertThrows(UpdateDownloadException::class.java) {
+        runBlocking { client.download(asset, target) { assertTrue(it.percent < 100) } }
       }
       assertArrayEquals(previous, target.readBytes())
       assertEquals(listOf(target), folder.root.listFiles()?.toList())
@@ -156,12 +188,80 @@ class GithubReleasesTest {
   }
 
   @Test
-  fun cancelledDownloadDoesNotLeavePartialFiles() {
+  fun cancellingBeforeAnyBytesArriveLeavesNoFiles() {
     val client = client { response(it).body(bytes.toResponseBody()).build() }
     assertThrows(CancellationException::class.java) {
       runBlocking { client.download(asset, target) { throw CancellationException() } }
     }
     assertTrue(folder.root.listFiles().isNullOrEmpty())
+  }
+
+  @Test
+  fun validOfficialAssetIdIsRetainedForBinaryRequests() {
+    val base = "https://api.github.com/repos/kahomesl/VoicePlus-cn/releases/assets"
+    val json = metadata.replace("\"state\"", "\"id\":123,\"url\":\"$base/123\",\"state\"")
+    assertEquals(123L, runBlocking { client { response(it).body(json.toResponseBody()).build() }.latest().assetId })
+  }
+
+  @Test
+  fun changingAssetDiscardsPartialBytesEvenWithTheSameVersionAndLength() {
+    val partial = UpdateParts(target, asset) {}
+    partial.prepare()
+    val firstHash = File(folder.root, "parts-$digest-${bytes.size}")
+    File(firstHash, "0.part").writeBytes(bytes.take(32).toByteArray())
+    val data = bytes.reversedArray()
+    val changed = asset.copy(sha256 = MessageDigest.getInstance("SHA-256").digest(data).toHexString())
+    val downloads = client { response(it).body(data.toResponseBody()).build() }
+    runBlocking { downloads.download(changed, target) {} }
+    assertArrayEquals(data, target.readBytes())
+    assertFalse(firstHash.exists())
+  }
+
+  @Test
+  fun unavailableStorageDoesNotStartNetworkRequests() {
+    val badTarget = File(folder.newFile("no-directory"), "file.apk")
+    val noNetwork = client { error("Must not download") }
+    val result = assertThrows(UpdateDownloadException::class.java) {
+      runBlocking { noNetwork.download(asset, badTarget) {} }
+    }
+    assertEquals(UpdateFailure.STORAGE, result.reason)
+  }
+
+  @Test
+  fun assetApiCannotRedirectToAnArbitraryOrigin() {
+    val github = client {
+      if (it.url.toString() == url) throw IOException("No browser download")
+      assertEquals("api.github.com", it.url.host)
+      response(it, 302).header("Location", "https://attacker.invalid/download").build()
+    }
+    val result = assertThrows(UpdateDownloadException::class.java) {
+      runBlocking { github.download(asset.copy(assetId = 1), target) {} }
+    }
+    assertEquals(UpdateFailure.INTEGRITY, result.reason)
+    assertTrue(folder.root.listFiles().isNullOrEmpty())
+  }
+
+  @Test
+  fun transientMetadataFailureRetriesOnceWithoutChangingHosts() {
+    var calls = 0
+    val github = client { request ->
+      assertEquals("api.github.com", request.url.host)
+      if (++calls == 1) throw IOException("connection reset")
+      response(request).body(metadata.toResponseBody()).build()
+    }
+    assertEquals(asset, runBlocking { github.latest() })
+    assertEquals(2, calls)
+  }
+
+  @Test
+  fun noAutomaticRetryAfterApiRateLimit() {
+    var calls = 0
+    val github = client { request ->
+      calls++
+      response(request, 429).build()
+    }
+    assertThrows(IOException::class.java) { runBlocking<ReleaseApk> { github.latest() } }
+    assertEquals(1, calls)
   }
 
   private fun client(reply: (Request) -> Response): GithubReleaseClient {

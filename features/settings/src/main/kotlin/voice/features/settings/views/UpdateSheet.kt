@@ -2,6 +2,8 @@ package voice.features.settings.views
 
 import android.content.Intent
 import android.provider.Settings
+import android.text.format.DateUtils
+import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +22,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -40,6 +41,10 @@ import kotlinx.coroutines.CancellationException
 import voice.core.ui.GlassSheet
 import voice.features.settings.update.GithubReleases
 import voice.features.settings.update.ReleaseApk
+import voice.features.settings.update.TransferProgress
+import voice.features.settings.update.TransferStage
+import voice.features.settings.update.UpdateDownloadException
+import voice.features.settings.update.UpdateFailure
 import voice.features.settings.update.installerIntent
 import voice.features.settings.update.updateFile
 import voice.core.strings.R as StringsR
@@ -56,7 +61,8 @@ internal fun UpdateSheet(
   val lifecycle = LocalLifecycleOwner.current.lifecycle
   var step by remember { mutableStateOf(UpdateStep.CHECKING) }
   var release by remember { mutableStateOf<ReleaseApk?>(null) }
-  var percent by remember { mutableIntStateOf(0) }
+  var transfer by remember { mutableStateOf<TransferProgress?>(null) }
+  var failure by remember { mutableStateOf<UpdateFailure?>(null) }
   val preview = context.packageName.endsWith(".debug")
   val permission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
     step = if (context.packageManager.canRequestPackageInstalls()) UpdateStep.DOWNLOADING else UpdateStep.PERMISSION
@@ -64,6 +70,7 @@ internal fun UpdateSheet(
 
   // This sheet only exists after a tap. Dismissing it cancels any in-flight check or transfer.
   LaunchedEffect(step) {
+    var verified = false
     try {
       when (step) {
         UpdateStep.CHECKING -> {
@@ -73,8 +80,9 @@ internal fun UpdateSheet(
         }
         UpdateStep.DOWNLOADING -> {
           val latest = checkNotNull(release)
-          percent = 0
-          GithubReleases.download(latest, updateFile(context)) { percent = it }
+          transfer = null
+          GithubReleases.download(latest, updateFile(context)) { transfer = it }
+          verified = true
           val intent = installerIntent(context, latest)
           lifecycle.withResumed {
             context.startActivity(intent)
@@ -85,23 +93,38 @@ internal fun UpdateSheet(
       }
     } catch (cancelled: CancellationException) {
       throw cancelled
-    } catch (_: Exception) {
+    } catch (error: Exception) {
+      failure = (error as? UpdateDownloadException)?.reason
       step = when {
         step == UpdateStep.CHECKING -> UpdateStep.CHECK_FAILED
-        percent == 100 -> UpdateStep.INSTALL_FAILED
+        verified -> UpdateStep.INSTALL_FAILED
         else -> UpdateStep.FAILED
       }
     }
   }
 
   val version = release?.version.orEmpty()
+  val progress = transfer
+  val percent = progress?.percent ?: 0
   val text = when (step) {
     UpdateStep.CHECKING -> stringResource(StringsR.string.update_checking)
     UpdateStep.CURRENT -> stringResource(StringsR.string.update_current, installed, version)
     UpdateStep.AVAILABLE -> stringResource(StringsR.string.update_available, installed, version)
-    UpdateStep.DOWNLOADING -> stringResource(StringsR.string.update_downloading, percent)
+    UpdateStep.DOWNLOADING -> when (progress?.stage) {
+      TransferStage.PRIMARY, null -> stringResource(StringsR.string.update_downloading, percent)
+      TransferStage.FALLBACK -> stringResource(StringsR.string.update_fallback, percent)
+      TransferStage.RETRY -> stringResource(StringsR.string.update_retrying, percent)
+      TransferStage.VERIFYING -> stringResource(StringsR.string.update_verifying)
+    }
     UpdateStep.CHECK_FAILED -> stringResource(StringsR.string.update_check_failed)
-    UpdateStep.FAILED -> stringResource(StringsR.string.update_failed)
+    UpdateStep.FAILED -> stringResource(
+      when (failure) {
+        UpdateFailure.NETWORK -> StringsR.string.update_network_failure
+        UpdateFailure.STORAGE -> StringsR.string.update_storage_failure
+        UpdateFailure.INTEGRITY -> StringsR.string.update_integrity_failure
+        null -> StringsR.string.update_failed
+      },
+    )
     UpdateStep.INSTALL_FAILED -> stringResource(StringsR.string.update_install_failed)
     UpdateStep.PERMISSION -> stringResource(StringsR.string.update_permission)
   }
@@ -128,7 +151,10 @@ internal fun UpdateSheet(
       Text(text, style = MaterialTheme.typography.bodyLarge)
       when {
         step == UpdateStep.CHECKING -> LinearProgressIndicator(Modifier.fillMaxWidth())
-        step == UpdateStep.DOWNLOADING -> LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
+        step == UpdateStep.DOWNLOADING -> {
+          LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
+          TransferDetails(progress, checkNotNull(release).size)
+        }
         step == UpdateStep.CHECK_FAILED -> Button(onClick = { step = UpdateStep.CHECKING }) {
           Text(stringResource(StringsR.string.update_retry))
         }
@@ -152,10 +178,35 @@ internal fun UpdateSheet(
               }
             },
           ) {
-            Text(stringResource(StringsR.string.update_install))
+            Text(stringResource(if (step == UpdateStep.FAILED) StringsR.string.update_retry else StringsR.string.update_install))
           }
         }
       }
     }
   }
+}
+
+@Composable
+private fun TransferDetails(
+  progress: TransferProgress?,
+  size: Long,
+) {
+  val context = LocalContext.current
+  val amount = stringResource(
+    StringsR.string.update_amount,
+    Formatter.formatFileSize(context, progress?.bytes ?: 0L),
+    Formatter.formatFileSize(context, size),
+  )
+  val active = progress?.takeUnless { it.stage == TransferStage.VERIFYING }
+  val speed = active?.bytesPerSecond?.takeIf { it > 0 }?.let {
+    stringResource(StringsR.string.update_speed, Formatter.formatShortFileSize(context, it))
+  }
+  val eta = active?.remainingSeconds?.takeIf { it > 0 }?.let {
+    stringResource(StringsR.string.update_eta, DateUtils.formatElapsedTime(it))
+  }
+  Text(
+    text = listOfNotNull(amount, speed, eta).joinToString(" · "),
+    style = MaterialTheme.typography.bodySmall,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+  )
 }
